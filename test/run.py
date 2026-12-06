@@ -56,7 +56,7 @@ async def main():
             elif u.startswith('http://zm.local/'):
                 import os
                 path = '/home/claude/zona-morta/' + u.split('http://zm.local/')[1].split('?')[0].split('#')[0]
-                ct = 'text/html' if path.endswith('.html') else 'text/javascript' if path.endswith('.js') else 'application/json' if path.endswith('.json') else 'application/octet-stream'
+                ct = 'text/html' if path.endswith('.html') else 'text/javascript' if path.endswith('.js') else 'application/json' if path.endswith('.json') else 'image/jpeg' if path.endswith('.jpg') else 'application/octet-stream'
                 await r.fulfill(path=path, content_type=ct)
             else:
                 await r.fulfill(body='', status=200)

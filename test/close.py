@@ -12,7 +12,7 @@ async def main():
       if 'three' in u and 'zm.local' not in u: await r.fulfill(body=THREE, content_type='text/javascript')
       elif u.startswith('http://zm.local/'):
         path='/home/claude/zona-morta/'+u.split('http://zm.local/')[1]
-        await r.fulfill(path=path, content_type='text/javascript' if path.endswith('.js') else 'text/html' if path.endswith('html') else 'application/octet-stream')
+        await r.fulfill(path=path, content_type='text/javascript' if path.endswith('.js') else 'text/html' if path.endswith('html') else 'image/jpeg' if path.endswith('.jpg') else 'application/octet-stream')
       else: await r.fulfill(body='',status=200)
     await pg.route('**/*',route)
     await pg.goto('http://zm.local/index.html')

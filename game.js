@@ -127,6 +127,47 @@ function carGeo(col) {
   for (const [x, z] of [[1.3, 1], [-1.3, 1], [1.3, -1], [-1.3, -1]]) ps.push(part(Cy(.42, .42, .3, 10), '#1c1c1a', x, .4, z, PI / 2));
   return merge(ps);
 }
+/* --- texture fotografiche (Poly Haven, CC0) --- */
+const TL = new T.TextureLoader();
+function ldTex(name, srgb) { const t = TL.load('assets/tex/' + name + '.jpg'); t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t; }
+const TEXN = { grass: 'aerial_grass_rock', forest: 'forrest_ground_01', mud: 'brown_mud_leaves_01', asphalt: 'asphalt_02', concrete: 'concrete_floor_worn_001', plaster: 'painted_plaster_wall', brick: 'red_brick_03', roof: 'clay_roof_tiles_02', laminate: 'laminate_floor_02', tiles: 'floor_tiles_06', planks: 'weathered_planks', woodgrey: 'wood_planks_grey', rust: 'rusty_metal_02' };
+const TM = {};
+for (const k in TEXN) TM[k] = new T.MeshStandardMaterial({ map: ldTex(TEXN[k], true), normalMap: ldTex(TEXN[k] + '_n', false), normalScale: new T.Vector2(.9, .9), vertexColors: true, roughness: k === 'rust' ? .7 : .92, metalness: k === 'rust' ? .2 : 0 });
+// coordinate UV "a scatola": ogni faccia prende le coordinate del mondo, così la texture ha sempre la stessa scala
+function boxUV(g, tile) {
+  const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    const nx = Math.abs(n.getX(i)), ny = Math.abs(n.getY(i)), nz = Math.abs(n.getZ(i));
+    let u, v; if (ny >= nx && ny >= nz) { u = p.getX(i); v = p.getZ(i); } else if (nx >= nz) { u = p.getZ(i); v = p.getY(i); } else { u = p.getX(i); v = p.getY(i); }
+    uv[i * 2] = u / tile; uv[i * 2 + 1] = v / tile;
+  }
+  g.setAttribute('uv', new T.BufferAttribute(uv, 2)); return g;
+}
+const tpart = (tile, ...a) => boxUV(part(...a), tile);
+function mergeT(parts) {
+  let n = 0; for (const g of parts) n += g.attributes.position.count;
+  const P = new Float32Array(n * 3), C = new Float32Array(n * 3), U = new Float32Array(n * 2); let o = 0;
+  for (const g of parts) { const c = g.attributes.position.count; P.set(g.attributes.position.array, o * 3); C.set(g.attributes.color.array, o * 3); if (g.attributes.uv) U.set(g.attributes.uv.array, o * 2); o += c; g.dispose(); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('color', new T.BufferAttribute(C, 3)); g.setAttribute('uv', new T.BufferAttribute(U, 2)); g.computeVertexNormals(); return g;
+}
+function buckets() { const b = {}; b.add = (k, g) => { (b[k] = b[k] || []).push(g); }; return b; }
+function bucketGroup(b, ch) {
+  const grp = new T.Group();
+  for (const k in b) { if (k === 'add' || !b[k].length) continue; const geo = k === 'vm' ? merge(b[k]) : mergeT(b[k]); const m = new T.Mesh(geo, k === 'vm' ? VM : TM[k]); m.castShadow = m.receiveShadow = true; grp.add(m); ch.disp.push(geo); }
+  return grp;
+}
+/* --- modelli d'arredo (Poly Haven, CC0) --- */
+const PROPS = {};
+const PROP_LIST = ['Barrel_01', 'barrel_03', 'ammo_box', 'can_rusted', 'wooden_crate_01', 'wooden_crate_02', 'wooden_bookshelf_worn', 'painted_wooden_nightstand', 'round_wooden_table_01', 'Sofa_01', 'steel_frame_shelves_01'];
+const PROP_RY = {};
+const PROP_FOR = { libreria: 'wooden_bookshelf_worn', comodino: 'painted_wooden_nightstand', tavolo: 'round_wooden_table_01', divano: 'Sofa_01', scaffale: 'steel_frame_shelves_01' };
+function propInst(name, w, d) {
+  const src = PROPS[name]; if (!src) return null;
+  const o = src.clone(true), s = src.userData;
+  const k = Math.min(w / s.sx, d ? d / s.sz : 1e9); o.scale.setScalar(k);
+  o.position.set(-s.cx * k, -s.my * k, -s.cz * k);
+  const g = new T.Group(); g.add(o); return g;
+}
 const GEO = {
   pine: [0, 1].map(v => merge([part(Cy(.15, .22, 1.2, 6), '#5a3d22', 0, .6), part(Co(1.5, 1.9), v ? '#2b4a26' : '#244020', 0, 1.5), part(Co(1.15, 1.6), '#355a2c', 0, 2.5, 0, 0, .4), part(Co(.75, 1.3), v ? '#2b4a26' : '#1f3a1e', 0, 3.4, 0, 0, .8)])),
   oak: [0, 1].map(v => { const pal = v ? ['#8a7a2e', '#a3612a', '#5d7a2e'] : ['#4f6a2a', '#5d7a2e', '#6b7a2e']; const ps = [part(Cy(.18, .28, 1.8, 6), '#4f3520', 0, .9)]; for (let i = 0; i < 4; i++) ps.push(part(Ic(.9 + GR() * .4), pal[i % 3], (GR() - .5) * 1.3, 2.2 + GR() * .7, (GR() - .5) * 1.3, GR() * 3, GR() * 3, 0)); return merge(ps); }),
@@ -223,6 +264,11 @@ async function loadAssets(onp) {
       ASSETS.chars[files[i]] = sc;
     });
     for (const k in aj) ASSETS.clips[k] = T.AnimationClip.parse(aj[k]);
+    await Promise.all(PROP_LIST.map(n => new Promise(res => GL.load('assets/props/' + n + '.json', g => {
+      const sc = g.scene; sc.updateMatrixWorld(true); const b = new T.Box3().setFromObject(sc), sz = b.getSize(new T.Vector3());
+      sc.userData = { sx: sz.x || 1, sz: sz.z || 1, cx: (b.min.x + b.max.x) / 2, cz: (b.min.z + b.max.z) / 2, my: b.min.y, ry: PROP_RY[n] || 0 };
+      PROPS[n] = sc; res();
+    }, undefined, () => res()))));
     ASSETS.ok = !!(T.SkeletonUtils && ASSETS.clips.p_idle && ASSETS.clips.z_run);
   } catch (e) { console.warn('Modelli non caricati, uso quelli semplici', e); }
 }
@@ -310,9 +356,10 @@ const GROUND = { forest: ['#3d4f26', '#33441f', '#4a5a2c'], field: ['#62722f', '
 /* --- case --- */
 function genHouse(ch, r, hx, hz, rot, id, garage) {
   const W = garage ? 6 : (r() < .5 ? 9 : 10), D = garage ? 6 : (r() < .5 ? 7.5 : 8.5), H = 2.6, TH = .2;
-  const wc = [['#c9b48a', '#6b3a2a'], ['#a8b3a0', '#4a4a4e'], ['#b98a6a', '#4a3a2e'], ['#d6cfc0', '#7a5a3a']][(r() * 4) | 0];
+  const wc = [['#efe6d2', '#6b3a2a'], ['#dfe6da', '#4a4a4e'], ['#f0d8c4', '#4a3a2e'], ['#ffffff', '#7a5a3a']][(r() * 4) | 0];
+  const wallM = !garage && r() < .35 ? 'brick' : 'plaster';
   const flip = rot ? -1 : 1, wx = (lx) => hx + lx * flip, wz = (lz) => hz + lz * flip;
-  const rooms = [], gaps = [], full = [], cut = [], floor = [], furn = [], cols = [], doors = [];
+  const rooms = [], gaps = [], full = buckets(), cut = buckets(), floor = buckets(), cols = [], doors = [], propsIn = [];
   const X0 = -W / 2, X1 = W / 2, Z0 = -D / 2, Z1 = D / 2;
   if (garage) {
     rooms.push({ t: 'garage', x0: X0, x1: X1, z0: Z0, z1: Z1 });
@@ -334,15 +381,17 @@ function genHouse(ch, r, hx, hz, rot, id, garage) {
     if (end > s) segs.push([s, end]);
     for (const [p0, p1] of segs) {
       const len = p1 - p0, c = (p0 + p1) / 2, lx = axis === 'x' ? c : fixed, lz = axis === 'x' ? fixed : c, w = axis === 'x' ? len : TH, d = axis === 'x' ? TH : len;
-      full.push(part(Bx(w, H, d), wc[0], lx, H / 2, lz), part(Bx(w + .02, .25, d + .02), '#6a6258', lx, .125, lz));
-      cut.push(part(Bx(w, .9, d), wc[0], lx, .45, lz), part(Bx(w + .02, .05, d + .02), '#e8e0d0', lx, .92, lz));
-      if (ext && len > 1.8) { const ww = Math.min(1.1, len - .7); full.push(part(Bx(axis === 'x' ? ww : TH + .06, .85, axis === 'x' ? TH + .06 : ww), '#1e2830', lx, 1.6, lz)); full.push(part(Bx(axis === 'x' ? ww + .14 : TH + .1, .08, axis === 'x' ? TH + .1 : ww + .14), '#efe9dc', lx, 1.16, lz)); }
+      const wm = ext ? wallM : 'plaster', tint = wm === 'brick' ? '#ffffff' : wc[0];
+      full.add(wm, tpart(wm === 'brick' ? 1.6 : 2.2, Bx(w, H, d), tint, lx, H / 2, lz)); full.add('concrete', tpart(1.5, Bx(w + .02, .25, d + .02), '#9a948a', lx, .125, lz));
+      cut.add(wm, tpart(wm === 'brick' ? 1.6 : 2.2, Bx(w, .9, d), tint, lx, .45, lz)); cut.add('vm', part(Bx(w + .02, .05, d + .02), '#e8e0d0', lx, .92, lz));
+      if (ext && len > 1.8) { const ww = Math.min(1.1, len - .7); full.add('vm', part(Bx(axis === 'x' ? ww : TH + .06, .85, axis === 'x' ? TH + .06 : ww), '#1e2830', lx, 1.6, lz)); full.add('vm', part(Bx(axis === 'x' ? ww + .14 : TH + .1, .08, axis === 'x' ? TH + .1 : ww + .14), '#efe9dc', lx, 1.16, lz)); }
       cols.push({ t: 'b', x: wx(lx), z: wz(lz), hw: w / 2, hd: d / 2 });
     }
   }
   // pavimenti
-  for (const rm of rooms) floor.push(part(Bx(rm.x1 - rm.x0, .06, rm.z1 - rm.z0), FLOOR[rm.t], (rm.x0 + rm.x1) / 2, .03, (rm.z0 + rm.z1) / 2));
-  for (const g of gaps) if (g.ext) floor.push(part(Bx(g.w + .3, .14, .8), '#8c8478', g.x, .07, g.z + Math.sign(g.z) * .45));
+  const FM = { soggiorno: 'laminate', camera: 'laminate', cucina: 'tiles', bagno: 'tiles', garage: 'concrete' };
+  for (const rm of rooms) floor.add(FM[rm.t], tpart(FM[rm.t] === 'tiles' ? 1.4 : 2.5, Bx(rm.x1 - rm.x0, .06, rm.z1 - rm.z0), '#ffffff', (rm.x0 + rm.x1) / 2, .03, (rm.z0 + rm.z1) / 2));
+  for (const g of gaps) if (g.ext) floor.add('concrete', tpart(1.5, Bx(g.w + .3, .14, .8), '#ffffff', g.x, .07, g.z + Math.sign(g.z) * .45));
   // mobili
   const placed = [], conts = [];
   const gapPts = gaps.map(g => ({ x: g.x, z: g.z }));
@@ -365,7 +414,9 @@ function genHouse(ch, r, hx, hz, rot, id, garage) {
         placed.push(rc);
         M4.compose(V3.set(x, 0, z), Q.setFromEuler(E.set(0, ry, 0)), SC.set(1, 1, 1));
         const mtx = M4.clone();
-        for (const pp of F.p) { const g = part(pp[0], pp[1], pp[2], pp[3], pp[4]); g.applyMatrix4(mtx); furn.push(g); }
+        const pi = PROP_FOR[k] && propInst(PROP_FOR[k], F.w, F.d);
+        if (pi) { pi.position.set(x, 0, z); pi.rotation.y = ry + (PROPS[PROP_FOR[k]].userData.ry || 0); propsIn.push(pi); }
+        else for (const pp of F.p) { const g = part(pp[0], pp[1], pp[2], pp[3], pp[4]); g.applyMatrix4(mtx); floor.add('vm', g); }
         const chx = F.center ? F.w / 2 : hx, chz = F.center ? F.d / 2 : hzz;
         cols.push({ t: 'b', x: wx(x), z: wz(z), hw: chx, hd: chz });
         if (F.c) { const fx = Math.sin(ry), fz = Math.cos(ry), ix = x + fx * (F.d / 2 + .55), iz = z + fz * (F.d / 2 + .55); conts.push({ id: id + '/' + conts.length, k: F.c, x: wx(x), z: wz(z), ix: wx(ix), iz: wz(iz) }); }
@@ -374,11 +425,13 @@ function genHouse(ch, r, hx, hz, rot, id, garage) {
     }
   }
   // tetto
-  const rr = 1.7, roofG = merge([part(Cy(rr, rr, W + .7, 3), wc[1], 0, H + rr * .5, 0, -PI / 2, 0, PI / 2, (D + .8) / (2 * .866 * rr), 1, 1), part(Bx(W + .2, .2, D + .2), '#5a5248', 0, H + .05, 0)]);
+  const rr = 1.7, roofB = buckets();
+  roofB.add('roof', tpart(1.6, Cy(rr, rr, W + .7, 3), '#ffffff', 0, H + rr * .5, 0, -PI / 2, 0, PI / 2, (D + .8) / (2 * .866 * rr), 1, 1));
+  roofB.add('vm', part(Bx(W + .2, .2, D + .2), '#5a5248', 0, H + .05, 0));
   const grp = new T.Group(); grp.position.set(hx, 0, hz); grp.rotation.y = rot ? PI : 0;
-  const mF = new T.Mesh(merge(full), VM), mC = new T.Mesh(merge(cut), VM), mFl = new T.Mesh(merge(floor.concat(furn)), VM), mR = new T.Mesh(roofG, VM);
-  for (const m of [mF, mC, mFl, mR]) { m.castShadow = m.receiveShadow = true; grp.add(m); ch.disp.push(m.geometry); }
-  mC.visible = false; ch.group.add(grp);
+  const mF = bucketGroup(full, ch), mC = bucketGroup(cut, ch), mFl = bucketGroup(floor, ch), mR = bucketGroup(roofB, ch);
+  for (const pi of propsIn) { pi.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); mFl.add(pi); }
+  grp.add(mF, mC, mFl, mR); mC.visible = false; ch.group.add(grp);
   for (const g of gaps) if (g.ext) { const s = Math.sign(g.z); doors.push({ ox: wx(g.x), oz: wz(g.z + s * 1.1), ix: wx(g.x), iz: wz(g.z - s * 1.1) }); }
   const house = { id, x: hx, z: hz, hw: W / 2, hd: D / 2, full: mF, cut: mC, roof: mR, doors, rooms: rooms.map(rm => ({ x: wx((rm.x0 + rm.x1) / 2), z: wz((rm.z0 + rm.z1) / 2) })) };
   ch.houses.push(house); ch.col.push(...cols); ch.conts.push(...conts);
@@ -395,14 +448,16 @@ function genChunk(cx, cz) {
     const wx = pc.getX(i) + ox, wz = pc.getZ(i) + oz, n = vn(wx * .12, wz * .12, G.seed + 1);
     const bp = GROUND[biomeOf(Math.round(wx / CS), Math.round(wz / CS))];
     tc.copy(L(bp[0])).lerp(L(bp[1]), n).lerp(L(bp[2]), h01(Math.round(wx), Math.round(wz), G.seed) * .5);
+    tc.lerp(new T.Color(1, 1, 1), .62); const k = .78 + .22 * n; tc.multiplyScalar(k);
     cols.push(tc.r, tc.g, tc.b);
   }
   gg.setAttribute('color', new T.Float32BufferAttribute(cols, 3)); gg.translate(ox, 0, oz);
-  const ground = new T.Mesh(gg, VM); ground.receiveShadow = true; ch.group.add(ground); ch.disp.push(gg);
-  const roadParts = [];
-  if (rX) { roadParts.push(part(Bx(CS, .04, 6), '#3a3936', ox, .02, oz), part(Bx(CS, .03, .35), '#7a7668', ox, .03, oz - 3), part(Bx(CS, .03, .35), '#7a7668', ox, .03, oz + 3)); for (let i = 0; i < 4; i++) roadParts.push(part(Bx(3, .05, .16), '#d8c060', ox - 12 + i * 8, .035, oz)); }
-  if (rZ) { roadParts.push(part(Bx(6, .045, CS), '#3a3936', ox, .025, oz)); for (let i = 0; i < 4; i++) roadParts.push(part(Bx(.16, .055, 3), '#d8c060', ox, .04, oz - 12 + i * 8)); }
-  if (roadParts.length) { const rg = merge(roadParts), rm = new T.Mesh(rg, VM); rm.receiveShadow = true; ch.group.add(rm); ch.disp.push(rg); }
+  { const p = gg.attributes.position, uv = gg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 5, p.getZ(i) / 5); uv.needsUpdate = true; }
+  const ground = new T.Mesh(gg, TM[biome === 'forest' ? 'forest' : biome === 'lake' ? 'mud' : 'grass']); ground.receiveShadow = true; ch.group.add(ground); ch.disp.push(gg);
+  const rb = buckets();
+  if (rX) { rb.add('asphalt', tpart(5, Bx(CS, .04, 6), '#d8d8d8', ox, .02, oz)); rb.add('concrete', tpart(2, Bx(CS, .1, 1.1), '#ffffff', ox, .05, oz - 3.5)); rb.add('concrete', tpart(2, Bx(CS, .1, 1.1), '#ffffff', ox, .05, oz + 3.5)); for (let i = 0; i < 4; i++) rb.add('vm', part(Bx(3, .05, .16), '#c9b45a', ox - 12 + i * 8, .035, oz)); }
+  if (rZ) { rb.add('asphalt', tpart(5, Bx(6, .045, CS), '#d8d8d8', ox, .025, oz)); for (let i = 0; i < 4; i++) rb.add('vm', part(Bx(.16, .055, 3), '#c9b45a', ox, .04, oz - 12 + i * 8)); }
+  { const rg = bucketGroup(rb, ch); rg.traverse(o => { if (o.isMesh) o.castShadow = false; }); ch.group.add(rg); }
   const occ = [], spawn0 = cx === 0 && cz === 0;
   const ok = (x, z, rad, onRoad) => {
     if (Math.abs(x - ox) > CS / 2 - rad || Math.abs(z - oz) > CS / 2 - rad) return false;
@@ -454,9 +509,23 @@ function genChunk(cx, cz) {
   const nCr = town ? 1 : biome === 'field' ? (r() < .6 ? 1 : 0) : (r() < .35 ? 1 : 0);
   for (let i = 0; i < nCr; i++) for (let t = 0; t < 8; t++) {
     const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS; if (!ok(x, z, 1)) continue; occ.push({ x, z, hx: 1 });
-    const id = cx + ',' + cz + ',c' + i, m = new T.Mesh(GEO.crate[G.cont[id] ? 1 : 0], VM); m.position.set(x, 0, z); m.rotation.y = r() * 6; m.castShadow = true; ch.group.add(m);
+    const id = cx + ',' + cz + ',c' + i, pc2 = propInst(r() < .5 ? 'wooden_crate_01' : 'wooden_crate_02', 1);
+    let m = null; if (pc2) { pc2.position.set(x, 0, z); pc2.rotation.y = r() * 6; pc2.traverse(o => { if (o.isMesh) o.castShadow = true; }); ch.group.add(pc2); } else { m = new T.Mesh(GEO.crate[G.cont[id] ? 1 : 0], VM); m.position.set(x, 0, z); m.rotation.y = r() * 6; m.castShadow = true; ch.group.add(m); }
     ch.conts.push({ id, k: 'crate', x, z, ix: x, iz: z, mesh: m }); ch.col.push({ t: 'c', x, z, r: .6 }); break;
   }
+  // barili e scatole abbandonate
+  const nB = town ? 4 : rX || rZ ? 2 : (r() < .3 ? 1 : 0);
+  for (let i = 0; i < nB; i++) for (let t = 0; t < 6; t++) {
+    const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS; if (!ok(x, z, .6)) continue; occ.push({ x, z, hx: .6 });
+    const kind = r() < .7 ? (r() < .5 ? 'Barrel_01' : 'barrel_03') : 'ammo_box', b = propInst(kind, kind === 'ammo_box' ? .5 : .62);
+    if (!b) break; b.position.set(x, 0, z); b.rotation.y = r() * 6; b.traverse(o => { if (o.isMesh) o.castShadow = true; }); ch.group.add(b);
+    if (kind === 'ammo_box') ch.conts.push({ id: cx + ',' + cz + ',m' + i, k: 'garage', x, z, ix: x, iz: z }); else ch.col.push({ t: 'c', x, z, r: .35 });
+    break;
+  }
+  // lattine da raccogliere
+  ch.picks = [];
+  const nP = town ? 3 : 1;
+  for (let i = 0; i < nP; i++) { const id = cx + ',' + cz + ',p' + i; if (G.taken[id] != null || r() < .4) continue; const x = ox + (r() - .5) * (CS - 4), z = oz + (r() - .5) * (CS - 4); if (!ok(x, z, .3, 1)) continue; const pm = propInst('can_rusted', .12); if (!pm) break; pm.position.set(x, 0, z); pm.rotation.set(PI / 2 * (r() < .5 ? 1 : 0), r() * 6, 0); if (pm.rotation.x) pm.position.y = .05; ch.group.add(pm); ch.picks.push({ id, x, z, item: 'cibo', mesh: pm }); }
   // risorse
   const N = { forest: [40, 6, 9], field: [8, 8, 10], town: [5, 2, 3], lake: [12, 6, 7] }[biome];
   const inst = {};
@@ -764,7 +833,7 @@ $('bPlace').onclick = () => {
 };
 
 /* ================= AZIONI ================= */
-const LABEL = { hit: 'Colpisci', chop: 'Taglia', mine: 'Scava', pick: 'Raccogli', search: 'Fruga', open: 'Apri', drink: 'Bevi', sleep: 'Dormi', bench: 'Banco', air: 'Colpisci' };
+const LABEL = { grab: 'Raccogli', hit: 'Colpisci', chop: 'Taglia', mine: 'Scava', pick: 'Raccogli', search: 'Fruga', open: 'Apri', drink: 'Bevi', sleep: 'Dormi', bench: 'Banco', air: 'Colpisci' };
 function context() {
   const p = G.p, w = weapon(), wr = w ? w.rng : 1.6;
   let best = null, bd = 1e9;
@@ -781,6 +850,7 @@ function context() {
       if ((R.k === 'bush' ? R.berries : R.alive) && d < bd) { bd = d; best = { k: R.k === 'tree' ? 'chop' : R.k === 'rock' ? 'mine' : 'pick', tg: R }; }
     }
     if (ch.water) { const d = Math.hypot(ch.water.x - p.x, ch.water.z - p.z) - ch.water.r; if (d < 1.8 && d < bd) { bd = d; best = { k: 'drink', tg: ch.water }; } }
+    for (const pk of ch.picks || []) { if (pk.done) continue; const d = Math.hypot(pk.x - p.x, pk.z - p.z); if (d < 1.4 && d < bd + .3) { bd = d; best = { k: 'grab', tg: pk }; } }
   }
   for (const cp of corpses) { const d = Math.hypot(cp.c.x - p.x, cp.c.z - p.z); if (d < 1.8 && d < bd + .5 && G.cont[cp.c.id]) { bd = d; best = { k: 'open', tg: cp.c }; } }
   for (const b of builds) {
@@ -802,6 +872,7 @@ function act() {
   if (c.k === 'open') { S.hold = false; if (!G.cont[c.tg.id]) G.cont[c.tg.id] = []; openContainer(c.tg, c.cap || 6); return; }
   if (c.k === 'bench') { S.hold = false; openPanel('craft'); return; }
   if (c.k === 'sleep') { S.hold = false; sleep(); return; }
+  if (c.k === 'grab') { const pk = c.tg; if (gain(pk.item, 1, pk.x, pk.z, 1)) { pk.done = true; G.taken[pk.id] = G.t; pk.mesh.visible = false; S.swing = (S.swing || 0); S.cd = .3; } return; }
   S.sw = .3; S.swing = (S.swing || 0) + 1;
   if (c.k === 'hit' || c.k === 'air') {
     S.cd = .5;
