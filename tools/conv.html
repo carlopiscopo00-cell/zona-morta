@@ -1,0 +1,90 @@
+<!DOCTYPE html><html><body>
+<script src="http://local/three.min.js"></script>
+<script src="http://local/fflate.min.js"></script>
+<script src="http://local/FBXLoader.js"></script>
+<script src="http://local/GLTFExporter.js"></script>
+<script src="http://local/insp.js"></script>
+<script>
+const norm = n => n.replace(/^mixamorig\d*:?/, '');
+const loadFBX = url => new Promise((res, rej) => new THREE.FBXLoader().load(url, res, undefined, rej));
+function toB64(buf) { let s = '', b = new Uint8Array(buf); for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
+
+window.convChar = async (name, texSize) => {
+  const o = await loadFBX('http://local/src/' + name + '.fbx');
+  o.animations = [];
+  const texs = [];
+  o.traverse(m => { if (m.isMesh) (Array.isArray(m.material) ? m.material : [m.material]).forEach(mt => { for (const k of ['map', 'normalMap']) if (mt[k]) texs.push([mt, k]); }); });
+  const okImg = t => t.image && (t.image.complete === undefined || (t.image.complete && t.image.naturalWidth > 0));
+  for (let i = 0; i < 100 && !texs.every(([mt, k]) => okImg(mt[k])); i++) await new Promise(r => setTimeout(r, 100));
+  for (const [mt, k] of texs) if (!okImg(mt[k])) mt[k] = null;
+  // unifica gli scheletri duplicati (bug del caricatore FBX con più mesh)
+  const canon = {}, depth = {};
+  const walk = (n, d) => { if (n.isBone) { const k = n.name; if (!(k in depth) || d < depth[k]) { depth[k] = d; canon[k] = n; } } n.children.forEach(c => walk(c, d + 1)); };
+  walk(o, 0);
+  o.traverse(m => { if (m.isSkinnedMesh) { const sk = m.skeleton, nb = sk.bones.map(bn => canon[bn.name] || bn); m.bind(new THREE.Skeleton(nb, sk.boneInverses), m.bindMatrix); } });
+  const dup = []; o.traverse(n => { if (n.isBone && canon[n.name] !== n) dup.push(n); });
+  for (const n of dup) { const par = n.parent; for (const c of n.children.slice()) if (canon[c.name] === c) par.add(c); par.remove(n); }
+  let tris = 0, info = ['dups removed ' + dup.length];
+  // riunisce i gruppi della stessa geometria che usano lo stesso materiale (meno draw call)
+  o.traverse(m => {
+    if (!m.isMesh || !Array.isArray(m.material)) return;
+    let g = m.geometry; if (g.index) g = g.toNonIndexed();
+    const mats = m.material, key = mt => (mt.map && mt.map.uuid) || mt.uuid;
+    const uniq = [], idxOf = {}; mats.forEach((mt, i) => { const k = key(mt); if (!(k in idxOf)) { idxOf[k] = uniq.length; uniq.push(mt); } });
+    const groups = g.groups.length ? g.groups : [{ start: 0, count: g.attributes.position.count, materialIndex: 0 }];
+    const ng = new THREE.BufferGeometry(), names = Object.keys(g.attributes), out = {}; names.forEach(n => out[n] = []);
+    const newGroups = []; let start = 0;
+    uniq.forEach((u, ui) => {
+      let cnt = 0;
+      for (const gr of groups) { if (idxOf[key(mats[gr.materialIndex])] !== ui) continue;
+        for (const n of names) { const at = g.attributes[n], sz = at.itemSize; for (let v = gr.start; v < gr.start + gr.count; v++) for (let c = 0; c < sz; c++) out[n].push(at.array[v * sz + c]); }
+        cnt += gr.count; }
+      if (cnt) { newGroups.push({ start, count: cnt, materialIndex: ui }); start += cnt; }
+    });
+    names.forEach(n => { const at = g.attributes[n]; ng.setAttribute(n, new THREE.BufferAttribute(new at.array.constructor(out[n]), at.itemSize, at.normalized)); });
+    newGroups.forEach(gr => ng.addGroup(gr.start, gr.count, gr.materialIndex));
+    m.geometry = ng; m.material = uniq.length === 1 ? uniq[0] : uniq;
+    if (uniq.length === 1) ng.clearGroups();
+    info.push(m.name + ' groups ' + groups.length + ' -> ' + uniq.length);
+  });
+  o.traverse(m => {
+    if (m.isBone) m.name = norm(m.name);
+    if (m.isMesh) {
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      const nm = mats.map(src => {
+        const map = src.map || null, nrm = src.normalMap || null;
+        if (map) map.format = THREE.RGBFormat;
+        if (nrm) nrm.format = THREE.RGBFormat;
+        info.push(src.name + ' map:' + (map && map.image ? map.image.width : 0) + ' nrm:' + (nrm && nrm.image ? nrm.image.width : 0) + ' alpha:' + !!src.alphaMap + ' transp:' + src.transparent);
+        return new THREE.MeshStandardMaterial({ name: src.name, map, normalMap: nrm, color: map ? 0xffffff : src.color, roughness: .82, metalness: 0, skinning: true, transparent: false });
+      });
+      m.material = Array.isArray(m.material) ? nm : nm[0];
+      tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+    }
+  });
+  const box = new THREE.Box3().setFromObject(o), sz = box.getSize(new THREE.Vector3());
+  const glb = await new Promise(res => new THREE.GLTFExporter().parse(o, res, { binary: true, maxTextureSize: texSize, animations: [] }));
+  return { b64: toB64(glb), tris: Math.round(tris), h: sz.y, info };
+};
+
+window.convAnims = async (names) => {
+  const out = {};
+  for (const n of names) {
+    let o; try { o = await loadFBX('http://local/src/' + n + '.fbx'); } catch (e) { out['ERR_' + n] = String(e); continue; }
+    const clip = o.animations[0];
+    clip.name = n;
+    clip.tracks = clip.tracks.filter(t => !/Hand(Thumb|Index|Middle|Ring|Pinky)|Toe_End|HeadTop_End/.test(t.name));
+    for (const t of clip.tracks) {
+      t.name = norm(t.name);
+      if (t.name === 'Hips.position') { const v = t.values; const x0 = v[0], z0 = v[2]; for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; } }
+    }
+    clip.tracks = clip.tracks.filter(t => !/\.scale$/.test(t.name) && (t.name === 'Hips.position' || !/\.position$/.test(t.name)));
+    clip.optimize();
+    const j = THREE.AnimationClip.toJSON(clip);
+    for (const t of j.tracks) { t.times = t.times.map(x => +x.toFixed(3)); t.values = t.values.map(x => +x.toFixed(4)); }
+    out[n] = j;
+  }
+  return JSON.stringify(out);
+};
+window.ready = 1;
+</script></body></html>

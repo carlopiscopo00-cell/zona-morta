@@ -23,12 +23,16 @@ async def main():
             u = r.request.url
             if 'three' in u and u.startswith('http'):
                 await r.fulfill(body=THREE, content_type='text/javascript')
-            elif u.startswith('file://'):
-                await r.continue_()
+            elif u.startswith('http://zm.local/'):
+                import os
+                path = '/home/claude/zona-morta/' + u.split('http://zm.local/')[1].split('?')[0].split('#')[0]
+                ct = 'text/html' if path.endswith('.html') else 'text/javascript' if path.endswith('.js') else 'application/json' if path.endswith('.json') else 'application/octet-stream'
+                await r.fulfill(path=path, content_type=ct)
             else:
                 await r.fulfill(body='', status=200)
         await pg.route('**/*', route)
-        await pg.goto('file:///home/claude/zona-morta/index.html')
+        await pg.goto('http://zm.local/index.html')
+        await pg.wait_for_function('!document.getElementById("bNew").disabled', timeout=60000)
         await pg.wait_for_timeout(500)
         await pg.click('#bNew')
         await pg.wait_for_timeout(1500)

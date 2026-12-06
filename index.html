@@ -172,9 +172,11 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
   <div class="detail" id="detail" hidden></div>
 </div></div>
 <div class="ov" id="dead" hidden><div class="card"><h1>Sei<br><span>caduto</span></h1><p id="dsum"></p><button class="go2" id="bAgain">Ricomincia</button></div></div>
-<div class="ov" id="load"><div class="card"><h1>Zona<br><span>Morta</span></h1><p>Carico il mondo…</p></div></div>
+<div class="ov" id="load"><div class="card"><h1>Zona<br><span>Morta</span></h1><p id="loadMsg">Carico il mondo…</p></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="lib/SkeletonUtils.js"></script>
 <script src="icons.js"></script>
 <script src="game.js"></script>
 </body>

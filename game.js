@@ -205,8 +205,66 @@ function weaponMesh(id) {
   else { mk(Cy(.09, .05, .7, 7), mat(id === 'chiodata' ? '#6b4a26' : '#c9a46a'), 0, -.7, 0, w); if (id === 'chiodata') for (let i = 0; i < 5; i++) mk(Bx(.24, .03, .03), mat('#9a9a90'), 0, -.5 - i * .09, 0, w).rotation.y = i; }
   w.position.set(0, -.58, 0); w.rotation.x = 1.25; return w;
 }
-let hero;
+/* --- modelli Mixamo --- */
+const ASSETS = { ok: false, chars: {}, clips: {} };
+async function loadAssets(onp) {
+  try {
+    const GL = new T.GLTFLoader(), files = ['survivor', 'zgirl', 'zcop']; let done = 0;
+    const get = u => new Promise((res, rej) => GL.load(u, g => { onp(++done / 4); res(g); }, undefined, rej));
+    const [aj, ...gs] = await Promise.all([fetch('assets/anims.json').then(r => { if (!r.ok) throw new Error('anims'); return r.json(); }).then(j => { onp(++done / 4); return j; }), ...files.map(f => get('assets/' + f + '.glb'))]);
+    gs.forEach((g, i) => {
+      const sc = g.scene; sc.updateMatrixWorld(true);
+      let lo = 1e9, hi2 = -1e9; const wp = new T.Vector3();
+      sc.traverse(o => { if (o.isBone) { o.getWorldPosition(wp); lo = Math.min(lo, wp.y); hi2 = Math.max(hi2, wp.y); } });
+      const h = (hi2 - lo) * 1.04;
+      sc.userData.k = h > .01 ? 1.78 / h : 1;
+      sc.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; } });
+      ASSETS.chars[files[i]] = sc;
+    });
+    for (const k in aj) ASSETS.clips[k] = T.AnimationClip.parse(aj[k]);
+    ASSETS.ok = !!(T.SkeletonUtils && ASSETS.clips.p_idle && ASSETS.clips.z_run);
+  } catch (e) { console.warn('Modelli non caricati, uso quelli semplici', e); }
+}
+function makeMx(kind) {
+  const src = ASSETS.chars[kind], m = T.SkeletonUtils.clone(src), g = new T.Group();
+  m.scale.setScalar(src.userData.k); g.add(m);
+  const mixer = new T.AnimationMixer(m), acts = {}, pre = kind === 'survivor' ? 'p_' : 'z_';
+  if (!src.userData.clips) {
+    const names = new Set(); src.traverse(o => { if (o.isBone) names.add(o.name); });
+    src.userData.clips = {};
+    for (const k in ASSETS.clips) { const c = ASSETS.clips[k].clone(); c.tracks = c.tracks.filter(t => names.has(t.name.split('.')[0])); src.userData.clips[k] = c; }
+  }
+  const CL = src.userData.clips;
+  for (const k in CL) if (k.startsWith(pre)) acts[k.slice(2)] = mixer.clipAction(CL[k]);
+  if (!acts.walk && CL.z_run) { const c = CL.z_run.clone(); c.name = 'z_walk2'; acts.walk = mixer.clipAction(c); acts.walk.timeScale = .45; }
+  let hand = null; m.traverse(o => { if (o.isBone && o.name === 'RightHand') hand = o; });
+  scene.add(g);
+  return { g, m, mixer, acts, cur: null, kind: 'mx', hand, sid: -1 };
+}
+function playA(c, name, fade = .2, once = false, restart = false) {
+  if (c.cur === name && !restart) return;
+  const a = c.acts[name]; if (!a) return;
+  const prev = c.cur && c.acts[c.cur];
+  a.reset(); a.setLoop(once ? T.LoopOnce : T.LoopRepeat, Infinity); a.clampWhenFinished = once; a.play();
+  if (prev && prev !== a) a.crossFadeFrom(prev, fade, false);
+  c.cur = name;
+}
+let hero, heroWeapon = null;
 function refreshHero() {
+  if (ASSETS.ok) {
+    if (!hero || hero.kind !== 'mx') { if (hero) scene.remove(hero.g); hero = makeMx('survivor'); playA(hero, 'idle'); }
+    if (heroWeapon) heroWeapon.parent && heroWeapon.parent.remove(heroWeapon);
+    const id = G.eq.mano && G.eq.mano.id;
+    heroWeapon = null;
+    if (id && hero.hand) {
+      heroWeapon = weaponMesh(id); heroWeapon.position.set(0, 0, 0); heroWeapon.rotation.set(0, 0, 0);
+      const holder = new T.Group(); holder.add(heroWeapon); hero.hand.add(holder);
+      hero.m.updateMatrixWorld(true); const ws = new T.Vector3(); hero.hand.getWorldScale(ws);
+      holder.scale.setScalar(1 / ws.x); holder.position.set(0, 8, 2); holder.rotation.set(PI / 2, 0, 0);
+      heroWeapon.position.set(0, .35, 0); heroWeapon = holder;
+    }
+    return;
+  }
   if (hero) scene.remove(hero.g);
   const e = G.eq, id = k => e[k] && e[k].id;
   hero = person({ pants: id('gambe') ? '#3a5a8a' : '#2f3b4a', shirt: '#6b5a3a', skin: '#d9b48a', hair: id('testa') ? null : '#3a2a1a', vest: id('corpo') === 'giubbotto' ? '#2f3438' : id('corpo') === 'giacca' ? '#7a6440' : '#e2662b', pack: e.zaino ? IT[e.zaino.id].bag : 0, hat: id('testa'), boots: id('piedi') ? '#5a3e26' : null });
@@ -465,13 +523,16 @@ const zs = [];
 const ZC = [['#3a3a44', '#6a6a62'], ['#4a3a2a', '#5b6e7a'], ['#2f3b4a', '#7a5a4a'], ['#45452f', '#4d5a3a'], ['#3a2a2a', '#8a7a6a']];
 function spawnZombie(x, z, state) {
   const c = ZC[(RND() * ZC.length) | 0], day = Math.floor(G.t / CYC);
-  const m = person({ pants: c[0], shirt: c[1], arms: '#7d9455', skin: RND() < .5 ? '#86a05a' : '#9aa86a', hair: RND() < .5 ? '#2a2a1e' : null, eyes: 1 });
-  m.head.rotation.z = (RND() - .5) * .5;
+let m;
+  if (ASSETS.ok) { m = makeMx(RND() < .5 ? 'zgirl' : 'zcop'); playA(m, state === 'idle' ? 'idle' : 'walk'); if (m.acts.walk) m.acts.walk.time = RND() * 2; }
+  else { m = person({ pants: c[0], shirt: c[1], arms: '#7d9455', skin: RND() < .5 ? '#86a05a' : '#9aa86a', hair: RND() < .5 ? '#2a2a1e' : null, eyes: 1 }); m.head.rotation.z = (RND() - .5) * .5; }
   const hp = 40 + day * 6, icon = document.createElement('div'); icon.className = 'zi'; $('fx').appendChild(icon);
   zs.push({ x, z, rot: RND() * 6.28, hp, max: hp, state: state || 'wander', tx: x, tz: z, last: -99, atk: 0, wa: RND() * 6.28, ph: RND() * 6, look: 0, m, icon, hit: 0, sp: .9 + RND() * .25 });
 }
+const corpses = [];
 function killZombie(z, drop) {
-  scene.remove(z.m.g); z.icon.remove(); zs.splice(zs.indexOf(z), 1);
+  z.icon.remove(); zs.splice(zs.indexOf(z), 1);
+  if (drop && z.m.kind === 'mx') { playA(z.m, 'death', .15, true); corpses.push({ z, t: 4 }); } else scene.remove(z.m.g);
   if (drop) { G.kills++; floater(z.x, 2, z.z, '✕', '#ff6a5a'); if (RND() < .3) { const k = RND() < .5 ? 'stoffa' : 'cibo'; if (!addItem(k, 1)) floater(z.x, 2.6, z.z, '+1 ' + IT[k].n.toLowerCase(), '#efe6d2'); } }
 }
 const rings = [];
@@ -673,7 +734,7 @@ function act() {
   if (c.k === 'open') { S.hold = false; if (!G.cont[c.tg.id]) G.cont[c.tg.id] = []; openContainer(c.tg, c.cap || 6); return; }
   if (c.k === 'bench') { S.hold = false; openPanel('craft'); return; }
   if (c.k === 'sleep') { S.hold = false; sleep(); return; }
-  S.sw = .3;
+  S.sw = .3; S.swing = (S.swing || 0) + 1;
   if (c.k === 'hit' || c.k === 'air') {
     S.cd = .5;
     if (c.k === 'air') { noise(p.x, p.z, 3, false); return; }
@@ -763,7 +824,7 @@ function step(dt) {
   if (wasNight && nightW <= .5) { toast('Giorno ' + (Math.floor(G.t / CYC) + 1) + ': sei ancora vivo'); save(); }
   let jx = S.joy.x + ((S.keys.d || S.keys.arrowright) ? 1 : 0) - ((S.keys.a || S.keys.arrowleft) ? 1 : 0);
   let jy = S.joy.y + ((S.keys.s || S.keys.arrowdown) ? 1 : 0) - ((S.keys.w || S.keys.arrowup) ? 1 : 0);
-  const jm = Math.hypot(jx, jy); if (jm > 1) { jx /= jm; jy /= jm; }
+  const jm = Math.hypot(jx, jy); if (jm > 1) { jx /= jm; jy /= jm; } S.jm = jm;
   if (S.search && jm > .4) cancelSearch('Interrotto');
   const moving = jm > .15 && !S.search;
   if (moving) {
@@ -807,7 +868,8 @@ function step(dt) {
     if (hidden && !(z.state === 'chase' && d < 2.5)) range = 0;
     const zh = houseAt(z.x, z.z); if (zh !== inH && d > 2.5 && z.state !== 'chase') range = 0;
     const seen = d < range && (Math.abs(angDiff(Math.atan2(dx, dz), z.rot)) < 1.05 || d < 2 || z.state === 'chase');
-    if (seen) { if (z.state !== 'chase') { floater(z.x, 2.6, z.z, '!', '#ff6a5a'); noise(z.x, z.z, 6, false); } z.state = 'chase'; z.tx = p.x; z.tz = p.z; z.last = G.t; }
+    if (seen) { if (z.state !== 'chase') { floater(z.x, 2.6, z.z, '!', '#ff6a5a'); noise(z.x, z.z, 6, false); if (d > 5 && RND() < .5) z.scream = 1.4; } z.state = 'chase'; z.tx = p.x; z.tz = p.z; z.last = G.t; }
+    z.d = d; if (z.scream > 0) z.scream -= dt;
     else if (z.state === 'chase' && G.t - z.last > 3.5) z.state = 'inv';
     let ax = 0, az = 0, sp = 0;
     if (z.state === 'chase' || z.state === 'inv') {
@@ -819,6 +881,7 @@ function step(dt) {
     for (const f of flames) { const fx = z.x - f.x, fz = z.z - f.z, fd = Math.hypot(fx, fz); if (fd < 7.5 && fd > .01) { ax += fx / fd * 2.5; az += fz / fd * 2.5; sp = Math.max(sp, 2.5); } }
     for (const o of zs) if (o !== z) { const ox = z.x - o.x, oz2 = z.z - o.z, od = Math.hypot(ox, oz2); if (od < .9 && od > .01) { z.x += ox / od * (.9 - od) * .5; z.z += oz2 / od * (.9 - od) * .5; } }
     const am = Math.hypot(ax, az);
+    if (z.scream > 0) { sp = 0; z.rot += angDiff(Math.atan2(dx, dz), z.rot) * Math.min(1, dt * 6); }
     if (am > .01 && sp > 0) { ax /= am; az /= am; z.x += ax * sp * z.sp * dt; z.z += az * sp * z.sp * dt; z.rot += angDiff(Math.atan2(ax, az), z.rot) * Math.min(1, dt * 8); z.ph += dt * sp * 2.4; }
     const hb = collide(z, .38, true);
     if (hb && z.state === 'chase' && hb.hp < 900) { hb.hp -= dt * 15; if (hb.hp <= 0) { removeBuild(hb); toast(PIECES[hb.k].n + ' distrutto!', '#ff6a5a'); } }
@@ -838,7 +901,7 @@ function die() {
   S.dead = true; S.paused = true; cancelSearch(); stopBuild();
   try { localStorage.removeItem(SAVE); } catch (_) {}
   $('dsum').textContent = `Sei sopravvissuto fino al giorno ${Math.floor(G.t / CYC) + 1}, hai frugato ${G.loots} posti e abbattuto ${G.kills} zombie.`;
-  $('dead').hidden = false;
+  if (hero.kind === 'mx') { playA(hero, 'die', .2, true); setTimeout(() => { if (S.dead) $('dead').hidden = false; }, 2600); } else $('dead').hidden = false;
 }
 
 /* ================= DISEGNO ================= */
@@ -862,12 +925,31 @@ function animate(dt, t) {
   const p = G.p;
   hero.g.position.set(p.x, 0, p.z); hero.g.rotation.y = lerpAngle(hero.g.rotation.y, p.rot, Math.min(1, dt * 14));
   const mv = !S.paused && (Math.hypot(S.joy.x, S.joy.y) > .15 || S.keys.w || S.keys.a || S.keys.s || S.keys.d), sw = Math.sin(S.walk) * .6;
-  hero.legs[0].rotation.x = mv ? sw : 0; hero.legs[1].rotation.x = mv ? -sw : 0;
-  hero.body.position.y = S.sneak ? -.25 : 0; hero.body.rotation.x = S.sneak ? .35 : 0;
-  const swing = S.sw > 0 ? Math.sin((1 - S.sw / .3) * PI) : 0, srch = S.search ? Math.sin(t * 10) * .4 : 0;
-  hero.arms[0].rotation.x = -.5 - swing * 1.6 + (mv ? -sw * .4 : 0) + srch; hero.arms[1].rotation.x = (mv ? sw * .5 : .1) - srch;
+  if (hero.kind === 'mx') {
+    if (!S.dead) {
+      if (S.swing !== hero.sid) { hero.sid = S.swing; playA(hero, 'attack', .08, true, true); hero.acts.attack.timeScale = 2.4; }
+      else if (hero.cur !== 'attack' || !hero.acts.attack.isRunning()) playA(hero, S.search ? 'pick' : mv ? (S.sneak ? 'sneak' : (S.jm || 1) > .7 ? 'run' : 'walk') : 'idle', .2);
+    }
+    hero.mixer.update(dt);
+  } else {
+    hero.legs[0].rotation.x = mv ? sw : 0; hero.legs[1].rotation.x = mv ? -sw : 0;
+    hero.body.position.y = S.sneak ? -.25 : 0; hero.body.rotation.x = S.sneak ? .35 : 0;
+    const swing = S.sw > 0 ? Math.sin((1 - S.sw / .3) * PI) : 0, srch = S.search ? Math.sin(t * 10) * .4 : 0;
+    hero.arms[0].rotation.x = -.5 - swing * 1.6 + (mv ? -sw * .4 : 0) + srch; hero.arms[1].rotation.x = (mv ? sw * .5 : .1) - srch;
+  }
   hero.g.visible = !(S.hurt > 0 && Math.sin(t * 40) > .6);
+  for (let i = corpses.length - 1; i >= 0; i--) { const c = corpses[i]; c.t -= dt; c.z.m.mixer.update(dt); if (c.t < .6) c.z.m.g.position.y = -(.6 - c.t) * 1.5; if (c.t <= 0) { scene.remove(c.z.m.g); corpses.splice(i, 1); } }
   for (const z of zs) {
+    if (z.m.kind === 'mx') {
+      z.m.g.position.set(z.x, 0, z.z); z.m.g.rotation.y = z.rot;
+      const st = z.scream > 0 ? 'scream' : z.state === 'chase' ? (z.d < 1.6 ? 'attack' : 'run') : (z.state === 'inv' || z.state === 'wander') ? 'walk' : 'idle';
+      playA(z.m, st, .25);
+      if ((z.d || 0) < 40) z.m.mixer.update(dt * (z.sp || 1));
+      const ic = z.state === 'chase' ? '!' : (z.state === 'inv' || z.state === 'look') ? '?' : '';
+      if (ic !== z.ic) { z.ic = ic; z.icon.textContent = ic; z.icon.style.color = ic === '!' ? '#ff6a5a' : '#f0c14a'; }
+      if (ic) { const [x, y, vis] = toScreen(z.x, 2.3, z.z); z.icon.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; z.icon.style.display = vis ? '' : 'none'; }
+      continue;
+    }
     z.m.g.position.set(z.x, 0, z.z); z.m.g.rotation.y = z.rot;
     const s = Math.sin(z.ph) * .5; z.m.legs[0].rotation.x = s; z.m.legs[1].rotation.x = -s;
     z.m.arms[0].rotation.x = -1.45 + Math.sin(z.ph + 1) * .15; z.m.arms[1].rotation.x = -1.45 + Math.sin(z.ph + 2.5) * .15;
@@ -878,7 +960,7 @@ function animate(dt, t) {
   }
   for (let i = fls.length - 1; i >= 0; i--) { const f = fls[i]; f.t -= dt; f.y += dt * .9; const [x, y] = toScreen(f.x, f.y, f.z); f.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; f.e.style.opacity = Math.min(1, f.t * 1.5); if (f.t <= 0) { f.e.remove(); fls.splice(i, 1); } }
   camYaw = lerpAngle(camYaw, S.yaw, Math.min(1, dt * 12));
-  const el = S.inside ? 1.05 : .95, r = (innerWidth < innerHeight ? 19 : 17) * (S.inside ? .85 : 1);
+  const el = S.inside ? 1.05 : .95, r = (innerWidth < innerHeight ? 19 : 17) * (S.inside ? .85 : 1) * (S.zoom || 1);
   cam.position.set(p.x + Math.sin(camYaw) * Math.cos(el) * r, Math.sin(el) * r, p.z + Math.cos(camYaw) * Math.cos(el) * r); cam.lookAt(p.x, .8, p.z);
 }
 const mctx = $('map').getContext('2d');
@@ -919,6 +1001,7 @@ function clearWorld() {
   for (const [k, ch] of chunks) dropChunk(k, ch);
   while (zs.length) killZombie(zs[0], false); while (builds.length) removeBuild(builds[0]);
   fls.forEach(f => f.e.remove()); fls.length = 0; S.inside = null;
+  while (corpses.length) scene.remove(corpses.pop().z.m.g);
 }
 function begin(g) {
   clearWorld(); G = g; fitInv(); S.dead = false; S.search = null; S.sneak = false; $('bSneak').setAttribute('aria-pressed', 'false');
@@ -933,7 +1016,8 @@ $('bCont').onclick = () => { const s = loadSave(); begin(s || newG()); };
 $('bAgain').onclick = () => begin(newG());
 const sv = loadSave();
 if (sv) { $('bCont').hidden = false; $('bNew').classList.add('alt'); $('startNote').textContent = `Partita salvata: giorno ${Math.floor(sv.t / CYC) + 1}`; }
-$('load').remove();
-window.ZM = { get G() { return G; }, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+$('bNew').disabled = $('bCont').disabled = true;
+loadAssets(f => { $('loadMsg').textContent = 'Carico i modelli… ' + Math.round(f * 100) + '%'; }).then(() => { $('load').remove(); $('bNew').disabled = $('bCont').disabled = false; });
+window.ZM = { refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }
