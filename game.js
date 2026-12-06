@@ -57,6 +57,7 @@ const LOOT = {
   comodino: { n: 'Comodino', empty: .45, t: [['bende', 1, 1, .35], ['chiodi', 1, 4, .3], ['acqua', 1, 1, .25], ['medkit', 1, 1, .04]] },
   libreria: { n: 'Libreria', empty: .5, t: [['stoffa', 1, 1, .4], ['chiodi', 2, 4, .3], ['metallo', 1, 1, .25], ['legno', 1, 2, .3]] },
   lavabo: { n: 'Mobiletto del bagno', empty: .35, t: [['bende', 1, 2, .55], ['medkit', 1, 1, .1], ['acqua', 1, 1, .2]] },
+  zombie: { n: 'Zombie', empty: .45, t: [['stoffa', 1, 2, .5], ['cibo', 1, 1, .2], ['bende', 1, 1, .12], ['acqua', 1, 1, .12], ['chiodi', 1, 3, .15], ['cappello', 1, 1, .03], ['mazza', 1, 1, .02]] },
   garage: { n: 'Scaffale', empty: .25, t: [['metallo', 1, 3, .6], ['chiodi', 3, 8, .5], ['legno', 1, 3, .4], ['elmetto', 1, 1, .05], ['giubbotto', 1, 1, .03]] }
 };
 
@@ -532,8 +533,13 @@ let m;
 const corpses = [];
 function killZombie(z, drop) {
   z.icon.remove(); zs.splice(zs.indexOf(z), 1);
-  if (drop && z.m.kind === 'mx') { playA(z.m, 'death', .15, true); corpses.push({ z, t: 4 }); } else scene.remove(z.m.g);
-  if (drop) { G.kills++; floater(z.x, 2, z.z, '✕', '#ff6a5a'); if (RND() < .3) { const k = RND() < .5 ? 'stoffa' : 'cibo'; if (!addItem(k, 1)) floater(z.x, 2.6, z.z, '+1 ' + IT[k].n.toLowerCase(), '#efe6d2'); } }
+  if (drop) {
+    G.kills++; floater(z.x, 2, z.z, '✕', '#ff6a5a');
+    const id = 'corpo' + (G.cid = (G.cid || 0) + 1);
+    G.cont[id] = roll('zombie');
+    if (z.m.kind === 'mx') playA(z.m, 'death', .15, true); else { z.m.body.rotation.x = -PI / 2; z.m.body.position.y = .25; }
+    corpses.push({ z, t: 120, c: { id, k: 'zombie', x: z.x, z: z.z, ix: z.x, iz: z.z, corpse: 1 } });
+  } else scene.remove(z.m.g);
 }
 const rings = [];
 function noise(x, z, r, show) {
@@ -664,9 +670,46 @@ $('detail').addEventListener('click', e => {
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; sel = null; renderPanel(); }));
 function openPanel(t) { if (S.dead) return; cancelSearch(); panelMode = 'bag'; tab = t; sel = null; S.paused = true; renderPanel(); $('bag').hidden = false; }
 function openContainer(c, cap) { panelMode = 'cont'; openCont = Object.assign({}, c, { cap }); sel = null; S.paused = true; renderPanel(); $('bag').hidden = false; }
-function closePanel() { $('bag').hidden = true; S.paused = false; sel = null; }
+function closePanel() { $('bag').hidden = true; S.paused = false; sel = null; hotSig = ''; }
 $('bClose').onclick = closePanel; $('bag').addEventListener('click', e => { if (e.target.id === 'bag') closePanel(); });
-$('bBag').onclick = () => openPanel('inv'); $('bBuild').onclick = () => openPanel('build');
+/* --- barra rapida stile Minecraft --- */
+let hotSig = '';
+function hotbar() {
+  const items = [G.eq.mano, G.inv[0], G.inv[1], G.inv[2], G.inv[3]];
+  const sig = items.map(s => s ? s.id + s.n + (s.d || '') : '-').join('|');
+  if (sig === hotSig) return; hotSig = sig;
+  const cell = (s, i) => { const it = s && IT[s.id]; return `<button class="hs ${i === 0 ? 'hand' : ''}" data-h="${i}" aria-label="${it ? it.n : 'vuoto'}">${s ? ico(s.id) : ''}${s && s.n > 1 ? `<em>${s.n}</em>` : ''}${s && it.dur ? `<i><b style="width:${Math.max(4, s.d / it.dur * 100)}%"></b></i>` : ''}</button>`; };
+  $('hotbar').innerHTML = items.map(cell).join('') + '<span class="sep"></span><button class="hs bag" data-h="bag" aria-label="Zaino">' + ico(G.eq.zaino ? G.eq.zaino.id : 'zaino') + '</button>';
+}
+$('hotbar').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || S.dead || S.paused) return;
+  const h = b.dataset.h;
+  if (h === 'bag') { openPanel('inv'); return; }
+  if (h === '0') { if (G.eq.mano) { const i = G.inv.indexOf(null); if (i >= 0 && i < capacity()) { G.inv[i] = G.eq.mano; G.eq.mano = null; refreshHero(); toast('Mani libere'); } } }
+  else { const i = +h - 1, s = G.inv[i]; if (!s) return; const it = IT[s.id];
+    if (it.use) useItem(s, i);
+    else if (it.slot === 'mano') { G.inv[i] = G.eq.mano; G.eq.mano = s; refreshHero(); toast('Impugni: ' + it.n); }
+    else if (it.slot) equip(i);
+    else toast(it.n); }
+  hotSig = ''; hotbar(); save();
+});
+/* --- pausa e impostazioni --- */
+const SET = Object.assign({ q: 'media', sens: 1, dist: 1 }, (() => { try { return JSON.parse(localStorage.getItem('zm_settings')) || {}; } catch (_) { return {}; } })());
+function applySettings() {
+  const dpr = devicePixelRatio || 1;
+  ren.setPixelRatio(SET.q === 'bassa' ? 1 : SET.q === 'media' ? Math.min(1.4, dpr) : Math.min(2, dpr));
+  sun.castShadow = SET.q !== 'bassa'; const ms = SET.q === 'alta' ? 2048 : 1024;
+  if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  document.querySelectorAll('#segQ button').forEach(b => b.setAttribute('aria-pressed', b.dataset.q === SET.q));
+  $('rSens').value = SET.sens; $('rDist').value = SET.dist; S.zoomSet = SET.dist; resize();
+  try { localStorage.setItem('zm_settings', JSON.stringify(SET)); } catch (_) {}
+}
+$('segQ').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { SET.q = b.dataset.q; applySettings(); } });
+$('rSens').addEventListener('input', e => { SET.sens = +e.target.value; applySettings(); });
+$('rDist').addEventListener('input', e => { SET.dist = +e.target.value; applySettings(); });
+$('bPause').onclick = () => { if (!G || S.dead) return; cancelSearch(); S.paused = true; $('pauseMenu').hidden = false; };
+$('bResume').onclick = () => { $('pauseMenu').hidden = true; S.paused = false; };
+$('bQuit').onclick = () => { save(); $('pauseMenu').hidden = true; S.paused = true; const sv2 = loadSave(); if (sv2) { $('bCont').hidden = false; $('bNew').classList.add('alt'); $('startNote').textContent = `Partita salvata: giorno ${Math.floor(sv2.t / CYC) + 1}`; } $('start').hidden = false; };
 $('bSneak').onclick = () => { S.sneak = !S.sneak; $('bSneak').setAttribute('aria-pressed', S.sneak); };
 
 /* ================= COSTRUZIONE ================= */
@@ -715,6 +758,7 @@ function context() {
     }
     if (ch.water) { const d = Math.hypot(ch.water.x - p.x, ch.water.z - p.z) - ch.water.r; if (d < 1.8 && d < bd) { bd = d; best = { k: 'drink', tg: ch.water }; } }
   }
+  for (const cp of corpses) { const d = Math.hypot(cp.c.x - p.x, cp.c.z - p.z); if (d < 1.8 && d < bd + .5 && G.cont[cp.c.id]) { bd = d; best = { k: 'open', tg: cp.c }; } }
   for (const b of builds) {
     const d = Math.hypot(b.x - p.x, b.z - p.z);
     if (d < 2 && d < bd + .6) {
@@ -791,7 +835,7 @@ cv.addEventListener('pointerdown', e => {
 });
 cv.addEventListener('pointermove', e => {
   if (e.pointerId === jid) { let x = e.clientX - jc.x, y = e.clientY - jc.y; const d = Math.hypot(x, y), mx = 48; if (d > mx) { x = x / d * mx; y = y / d * mx; } knob.style.transform = `translate(${x}px,${y}px)`; S.joy = { x: x / mx, y: y / mx }; }
-  else if (e.pointerId === camId) { S.yaw -= (e.clientX - camX) * .008; camX = e.clientX; }
+  else if (e.pointerId === camId) { S.yaw -= (e.clientX - camX) * .008 * (SET.sens || 1); camX = e.clientX; }
 });
 const pEnd = e => { if (e.pointerId === jid) { jid = null; S.joy = { x: 0, y: 0 }; jHome(); } if (e.pointerId === camId) camId = null; };
 cv.addEventListener('pointerup', pEnd); cv.addEventListener('pointercancel', pEnd);
@@ -938,7 +982,7 @@ function animate(dt, t) {
     hero.arms[0].rotation.x = -.5 - swing * 1.6 + (mv ? -sw * .4 : 0) + srch; hero.arms[1].rotation.x = (mv ? sw * .5 : .1) - srch;
   }
   hero.g.visible = !(S.hurt > 0 && Math.sin(t * 40) > .6);
-  for (let i = corpses.length - 1; i >= 0; i--) { const c = corpses[i]; c.t -= dt; c.z.m.mixer.update(dt); if (c.t < .6) c.z.m.g.position.y = -(.6 - c.t) * 1.5; if (c.t <= 0) { scene.remove(c.z.m.g); corpses.splice(i, 1); } }
+  for (let i = corpses.length - 1; i >= 0; i--) { const c = corpses[i]; c.t -= dt; if (c.z.m.mixer) c.z.m.mixer.update(dt); if (c.t <= 0 || (c.t < 110 && G.cont[c.c.id] && !G.cont[c.c.id].some(x => x) && Math.hypot(c.z.x - G.p.x, c.z.z - G.p.z) > 3)) { delete G.cont[c.c.id]; c.t = Math.min(c.t, .6); } if (c.t < .6) c.z.m.g.position.y = -(.6 - c.t) * 1.5; if (c.t <= 0) { scene.remove(c.z.m.g); corpses.splice(i, 1); } }
   for (const z of zs) {
     if (z.m.kind === 'mx') {
       z.m.g.position.set(z.x, 0, z.z); z.m.g.rotation.y = z.rot;
@@ -960,7 +1004,7 @@ function animate(dt, t) {
   }
   for (let i = fls.length - 1; i >= 0; i--) { const f = fls[i]; f.t -= dt; f.y += dt * .9; const [x, y] = toScreen(f.x, f.y, f.z); f.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; f.e.style.opacity = Math.min(1, f.t * 1.5); if (f.t <= 0) { f.e.remove(); fls.splice(i, 1); } }
   camYaw = lerpAngle(camYaw, S.yaw, Math.min(1, dt * 12));
-  const el = S.inside ? 1.05 : .95, r = (innerWidth < innerHeight ? 19 : 17) * (S.inside ? .85 : 1) * (S.zoom || 1);
+  const el = S.inside ? 1.05 : .95, r = (innerWidth < innerHeight ? 19 : 17) * (S.inside ? .85 : 1) * (S.zoom || 1) * (S.zoomSet || 1);
   cam.position.set(p.x + Math.sin(camYaw) * Math.cos(el) * r, Math.sin(el) * r, p.z + Math.cos(camYaw) * Math.cos(el) * r); cam.lookAt(p.x, .8, p.z);
 }
 const mctx = $('map').getContext('2d');
@@ -989,7 +1033,7 @@ function loop(now) {
   if (G && !S.paused) step(dt);
   if (G) {
     light(t); animate(dt, t);
-    S.uiT -= dt; if (S.uiT <= 0) { S.uiT = .2; bars(); if (S.ctx) { const l = LABEL[S.ctx.k]; if (bA.textContent !== l) bA.textContent = l; } }
+    S.uiT -= dt; if (S.uiT <= 0) { S.uiT = .2; bars(); hotbar(); if (S.ctx) { const l = LABEL[S.ctx.k]; if (bA.textContent !== l) bA.textContent = l; } }
     S.mapT -= dt; if (S.mapT <= 0) { S.mapT = .3; drawMap(); }
     ren.render(scene, cam);
   }
@@ -1006,7 +1050,7 @@ function clearWorld() {
 function begin(g) {
   clearWorld(); G = g; fitInv(); S.dead = false; S.search = null; S.sneak = false; $('bSneak').setAttribute('aria-pressed', 'false');
   refreshHero(); for (const b of G.builds.slice()) addBuild(b); syncBuilds();
-  updateChunks(); bars(); drawMap();
+  updateChunks(); bars(); hotSig = ''; hotbar(); drawMap(); applySettings();
   $('start').hidden = true; $('dead').hidden = true; S.paused = false;
   toast('Giorno ' + (Math.floor(G.t / CYC) + 1) + '. Trova cibo, acqua e uno zaino.');
   save();

@@ -25,7 +25,7 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
 #c{position:fixed;inset:0;display:block;width:100%;height:100%}
 .hud{position:fixed;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 10px) max(12px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 14px) max(12px,env(safe-area-inset-left))}
 .top{display:flex;gap:10px;align-items:flex-start}
-.bars{display:grid;gap:5px;width:min(44vw,200px)}
+.bars{display:grid;gap:5px;width:min(38vw,200px)}
 .bar{height:15px;border-radius:8px;background:rgba(0,0,0,.5);border:1px solid var(--line);overflow:hidden;position:relative}
 .bar i{position:absolute;inset:0 auto 0 0;transition:width .3s}
 .bar span{position:relative;font-size:12px;font-weight:700;padding-left:7px;line-height:14px;text-shadow:0 1px 2px #000}
@@ -37,7 +37,7 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
 #map{width:112px;height:112px;border-radius:50%;border:2px solid var(--line);background:#1d2316}
 .chip{display:inline-block;margin-top:7px;padding:3px 10px;border-radius:12px;background:var(--panel);font-weight:700;font-size:14px;border:1px solid var(--line)}
 .chip.ok{color:#9fd67a}.chip.warn{color:#f0c14a}.chip.bad{color:#ff6a5a;border-color:#ff6a5a}
-.joy{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:calc(env(safe-area-inset-bottom) + 30px);width:116px;height:116px;border-radius:50%;border:2px solid rgba(239,230,210,.3);background:rgba(0,0,0,.2)}
+.joy{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:calc(env(safe-area-inset-bottom) + 84px);width:116px;height:116px;border-radius:50%;border:2px solid rgba(239,230,210,.3);background:rgba(0,0,0,.2)}
 .joy i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:rgba(239,230,210,.6);box-shadow:0 2px 8px rgba(0,0,0,.5)}
 #toast{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);font:21px "Black Ops One",sans-serif;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .35s;pointer-events:none;text-align:center;max-width:90vw}
 .fl{position:fixed;left:0;top:0;pointer-events:none;font-weight:700;font-size:16px;text-shadow:0 1px 3px #000;white-space:nowrap;transform:translate(-50%,-50%)}
@@ -65,22 +65,53 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
 <div id="toast"></div>
 
 <style>
-.acts{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 24px);display:grid;grid-template-columns:auto auto;gap:12px;align-items:end}
+.acts{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 80px);display:grid;grid-template-columns:auto auto;gap:12px;align-items:end}
 .side{display:grid;gap:10px}
 .rb{width:60px;height:60px;border-radius:50%;background:var(--panel);border:2px solid var(--line);font-weight:700;font-size:14px;line-height:1.05;box-shadow:0 3px 10px rgba(0,0,0,.4)}
 .rb[aria-pressed=true]{background:#2f5a2a;border-color:#9fd67a}
-.big{width:96px;height:96px;border-radius:50%;background:conic-gradient(#ffd36a calc(var(--p,0)*1%),var(--rust) 0);border:3px solid #ffb48a;color:#1d1207;font:17px "Black Ops One",sans-serif;grid-row:span 3;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.big{width:92px;height:92px;border-radius:50%;background:conic-gradient(#ffd36a calc(var(--p,0)*1%),var(--rust) 0);border:3px solid #ffb48a;color:#1d1207;font:17px "Black Ops One",sans-serif;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
 .rb:active,.big:active{transform:scale(.95)}
-.buildbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 24px);display:flex;gap:10px;align-items:center;background:var(--panel);padding:10px;border-radius:16px;border:1px solid var(--line)}
+.buildbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 80px);z-index:3;display:flex;gap:10px;align-items:center;background:var(--panel);padding:10px;border-radius:16px;border:1px solid var(--line)}
 .buildbar[hidden],.acts[hidden]{display:none}
 .buildbar b{font-size:16px;padding:0 6px;white-space:nowrap}
 .bb{min-height:48px;padding:0 16px;border-radius:12px;background:#3a3f2e;font-weight:700}
 .bb.go{background:var(--rust);color:#1d1207}
 </style>
 <div class="acts" id="acts">
-  <div class="side"><button class="rb" id="bSneak" aria-pressed="false">Furtivo</button><button class="rb" id="bBag">Zaino</button><button class="rb" id="bBuild">Base</button></div>
+  <div class="side"><button class="rb" id="bSneak" aria-pressed="false">Furtivo</button></div>
   <button class="big" id="bAct">Colpisci</button>
 </div>
+<style>
+.hotbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 10px);display:flex;gap:4px;padding:4px;background:rgba(10,12,8,.72);border:2px solid rgba(239,230,210,.25);border-radius:10px;z-index:2}
+.hs{position:relative;width:clamp(40px,11vw,52px);height:clamp(40px,11vw,52px);border-radius:6px;background:rgba(239,230,210,.08);border:2px solid rgba(239,230,210,.16);padding:5px;display:grid;place-items:center}
+.hs svg{width:100%;height:100%}
+.hs em{position:absolute;right:3px;bottom:0;font-style:normal;font-weight:700;font-size:13px;text-shadow:0 1px 2px #000}
+.hs i{position:absolute;left:5px;right:5px;bottom:3px;height:3px;background:#000a;border-radius:2px;overflow:hidden}.hs i b{display:block;height:100%;background:#9fd67a}
+.hs.hand{border-color:#ffd36a;background:rgba(255,211,106,.14)}
+.hs.hand::after{content:"";position:absolute;inset:-5px;border:2px solid #ffd36a;border-radius:8px;pointer-events:none}
+.hs.bag{background:#3a2e1a;border-color:#8a6232}
+.sep{width:2px;background:rgba(239,230,210,.2);margin:4px 2px}
+.pause{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 8px);width:44px;height:44px;border-radius:10px;background:var(--panel);border:2px solid var(--line);display:grid;place-items:center;z-index:2}
+.menu{display:grid;gap:10px;max-width:340px;width:100%}
+.menu h2{font:30px "Black Ops One",sans-serif;text-align:center;margin:0 0 6px}
+.set{background:#1f241a;border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px}
+.set label{display:grid;gap:4px;font-weight:700}
+.set .seg{display:flex;gap:4px}.set .seg button{flex:1;min-height:42px;border-radius:8px;background:#3a3f2e;font-weight:700}
+.set .seg button[aria-pressed=true]{background:var(--rust);color:#1d1207}
+.set input[type=range]{width:100%;accent-color:#e2662b;height:28px}
+</style>
+<button class="pause" id="bPause" aria-label="Pausa"><svg width="20" height="20" viewBox="0 0 20 20" fill="#efe6d2"><rect x="4" y="3" width="4" height="14" rx="1"/><rect x="12" y="3" width="4" height="14" rx="1"/></svg></button>
+<div class="hotbar" id="hotbar"></div>
+<div class="ov" id="pauseMenu" hidden><div class="menu">
+  <h2>Pausa</h2>
+  <button class="go2" id="bResume">Riprendi</button>
+  <div class="set">
+    <label>Qualità grafica<div class="seg" id="segQ"><button data-q="bassa">Bassa</button><button data-q="media">Media</button><button data-q="alta">Alta</button></div></label>
+    <label>Sensibilità telecamera<input type="range" id="rSens" min="0.4" max="2" step="0.1"></label>
+    <label>Distanza visuale<input type="range" id="rDist" min="0.6" max="1.4" step="0.05"></label>
+  </div>
+  <button class="go2 alt" id="bQuit">Salva ed esci</button>
+</div></div>
 <div class="buildbar" id="buildbar" hidden><b id="bName">Muro</b><button class="bb" id="bRot">Ruota</button><button class="bb go" id="bPlace">Piazza</button><button class="bb" id="bStop">Fine</button></div>
 
 <style>
