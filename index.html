@@ -112,6 +112,17 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
   </div>
   <button class="go2 alt" id="bQuit">Salva ed esci</button>
 </div></div>
+<style>
+.nl{position:fixed;left:0;top:0;pointer-events:none;font-weight:700;font-size:14px;text-shadow:0 1px 3px #000,0 0 2px #000;white-space:nowrap}
+#dlg{align-items:end;background:linear-gradient(transparent 30%,rgba(10,10,8,.85))}
+.dlg{width:100%;max-width:520px;background:#1f241a;border:1px solid var(--line);border-radius:18px 18px 12px 12px;padding:16px;margin-bottom:calc(env(safe-area-inset-bottom) + 8px)}
+.dh{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}.dh b{font:24px "Black Ops One",sans-serif}.dh small{color:#a89f8a;font-size:14px}
+.dlg p{font-size:18px;margin:0 0 12px;line-height:1.35}
+.dopts{display:grid;gap:8px}
+.dob{min-height:46px;border-radius:10px;background:#3a3f2e;font-weight:700;font-size:17px;text-align:left;padding:8px 14px}
+.dob:disabled{opacity:.45}.dob.red{background:#5a2a22}
+</style>
+<div class="ov" id="dlg" hidden><div class="dlg"><div class="dh"><b id="dName"></b><small id="dTag"></small></div><p id="dText"></p><div class="dopts" id="dOpts"></div></div></div>
 <div class="buildbar" id="buildbar" hidden><b id="bName">Muro</b><button class="bb" id="bRot">Ruota</button><button class="bb go" id="bPlace">Piazza</button><button class="bb" id="bStop">Fine</button></div>
 
 <style>

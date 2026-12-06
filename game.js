@@ -57,6 +57,8 @@ const LOOT = {
   comodino: { n: 'Comodino', empty: .45, t: [['bende', 1, 1, .35], ['chiodi', 1, 4, .3], ['acqua', 1, 1, .25], ['medkit', 1, 1, .04]] },
   libreria: { n: 'Libreria', empty: .5, t: [['stoffa', 1, 1, .4], ['chiodi', 2, 4, .3], ['metallo', 1, 1, .25], ['legno', 1, 2, .3]] },
   lavabo: { n: 'Mobiletto del bagno', empty: .35, t: [['bende', 1, 2, .55], ['medkit', 1, 1, .1], ['acqua', 1, 1, .2]] },
+  bandit: { n: 'Bandito', empty: 0, t: [['cibo', 1, 3, .7], ['acqua', 1, 2, .6], ['bende', 1, 2, .45], ['chiodi', 3, 8, .4], ['metallo', 1, 3, .4], ['medkit', 1, 1, .15], ['giacca', 1, 1, .12], ['elmetto', 1, 1, .06]] },
+  npc: { n: 'Sopravvissuto', empty: .2, t: [['cibo', 1, 1, .4], ['acqua', 1, 1, .4], ['stoffa', 1, 2, .4]] },
   zombie: { n: 'Zombie', empty: .45, t: [['stoffa', 1, 2, .5], ['cibo', 1, 1, .2], ['bende', 1, 1, .12], ['acqua', 1, 1, .12], ['chiodi', 1, 3, .15], ['cappello', 1, 1, .03], ['mazza', 1, 1, .02]] },
   garage: { n: 'Scaffale', empty: .25, t: [['metallo', 1, 3, .6], ['chiodi', 3, 8, .5], ['legno', 1, 3, .4], ['elmetto', 1, 1, .05], ['giubbotto', 1, 1, .03]] }
 };
@@ -65,7 +67,7 @@ const LOOT = {
 let G = null;
 const S = { sneak: false, search: null, build: null, hold: false, cd: 0, sw: 0, hurt: 0, walk: 0, noiseT: 0, paused: true, dead: false, joy: { x: 0, y: 0 }, keys: {}, uiT: 0, mapT: 0, saveT: 0, ctx: null, yaw: .75, inside: null, spawnT: 0 };
 function newG() {
-  const g = { v: 2, seed: (Math.random() * 1e9) | 0, t: 20, bid: 1, p: { x: 6, z: 6, rot: PI, hp: 100, hun: 85, thi: 80 }, inv: [], eq: { testa: null, corpo: null, gambe: null, piedi: null, mano: null, zaino: null }, cont: {}, taken: {}, builds: [], kills: 0, loots: 0 };
+  const g = { v: 2, seed: (Math.random() * 1e9) | 0, t: 20, bid: 1, p: { x: 6, z: 6, rot: PI, hp: 100, hun: 85, thi: 80 }, inv: [], eq: { testa: null, corpo: null, gambe: null, piedi: null, mano: null, zaino: null }, cont: {}, taken: {}, builds: [], kills: 0, loots: 0, npcGone: {}, followers: [] };
   g.inv = Array(4).fill(null); g.inv[0] = { id: 'bacche', n: 3 }; g.inv[1] = { id: 'acqua', n: 1 };
   return g;
 }
@@ -275,7 +277,7 @@ async function loadAssets(onp) {
 function makeMx(kind, into) {
   const src = ASSETS.chars[kind], m = T.SkeletonUtils.clone(src), g = new T.Group();
   m.scale.setScalar(src.userData.k); g.add(m);
-  const mixer = new T.AnimationMixer(m), acts = {}, pre = kind === 'survivor' ? 'p_' : 'z_';
+  const mixer = new T.AnimationMixer(m), acts = {}, pre = ZK.has(kind) ? 'z_' : 'p_';
   if (!src.userData.clips) {
     const names = new Set(); src.traverse(o => { if (o.isBone) names.add(o.name); });
     src.userData.clips = {};
@@ -549,11 +551,12 @@ function genChunk(cx, cz) {
   const ng = town ? 25 : 80, gm = new T.InstancedMesh(GEO.grass, VM, ng); gm.frustumCulled = false; gm.receiveShadow = true;
   for (let i = 0; i < ng; i++) { const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS; const bad = (rX && Math.abs(z - oz) < 3.4) || (rZ && Math.abs(x - ox) < 3.4) || (ch.water && Math.hypot(x - ch.water.x, z - ch.water.z) < ch.water.r + 1.3) || ch.houses.some(h => Math.abs(x - h.x) < h.hw + .3 && Math.abs(z - h.z) < h.hd + .3); dm.position.set(x, 0, z); dm.rotation.set(0, r() * 6, 0); dm.scale.setScalar(bad ? 0 : .7 + r() * .8); dm.updateMatrix(); gm.setMatrixAt(i, dm.matrix); }
   ch.group.add(gm);
+  ch.npcs = 1; genEncounter(ch, cx, cz, ok, occ);
   chunks.set(cx + ',' + cz, ch);
   return ch;
 }
 function setInst(R, show, berry) { const im = berry ? R.bim : R.im, ii = berry ? R.bii : R.ii; if (!im) return; const d = new T.Object3D(); d.position.set(R.x, 0, R.z); d.rotation.set(0, R.rot, 0); d.scale.setScalar(show ? R.s : 0); d.updateMatrix(); im.setMatrixAt(ii, d.matrix); im.instanceMatrix.needsUpdate = true; }
-function dropChunk(k, ch) { scene.remove(ch.group); ch.group.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); for (const g of ch.disp) g.dispose(); chunks.delete(k); }
+function dropChunk(k, ch) { for (const n of npcs.slice()) if (n.chunk === k && !n.follow) removeNpc(n); scene.remove(ch.group); ch.group.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); for (const g of ch.disp) g.dispose(); chunks.delete(k); }
 function updateChunks() {
   const pcx = Math.round(G.p.x / CS), pcz = Math.round(G.p.z / CS);
   for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) if (!chunks.has((pcx + dx) + ',' + (pcz + dz))) {
@@ -623,10 +626,10 @@ let m;
   zs.push({ x, z, rot: RND() * 6.28, hp, max: hp, state: state || 'wander', tx: x, tz: z, last: -99, atk: 0, wa: RND() * 6.28, ph: RND() * 6, look: 0, m, icon, hit: 0, sp: .9 + RND() * .25 });
 }
 const corpses = [];
-function killZombie(z, drop) {
+function killZombie(z, drop, byNpc) {
   z.icon.remove(); zs.splice(zs.indexOf(z), 1);
-  if (drop) {
-    G.kills++; floater(z.x, 2, z.z, '✕', '#ff6a5a');
+  if (drop || byNpc) {
+    if (!byNpc) G.kills++; floater(z.x, 2, z.z, '✕', '#ff6a5a');
     const id = 'corpo' + (G.cid = (G.cid || 0) + 1);
     G.cont[id] = roll('zombie');
     if (z.m.kind === 'mx') playA(z.m, 'death', .15, true); else { z.m.body.rotation.x = -PI / 2; z.m.body.position.y = .25; }
@@ -833,11 +836,14 @@ $('bPlace').onclick = () => {
 };
 
 /* ================= AZIONI ================= */
-const LABEL = { grab: 'Raccogli', hit: 'Colpisci', chop: 'Taglia', mine: 'Scava', pick: 'Raccogli', search: 'Fruga', open: 'Apri', drink: 'Bevi', sleep: 'Dormi', bench: 'Banco', air: 'Colpisci' };
+const LABEL = { talk: 'Parla', grab: 'Raccogli', hit: 'Colpisci', chop: 'Taglia', mine: 'Scava', pick: 'Raccogli', search: 'Fruga', open: 'Apri', drink: 'Bevi', sleep: 'Dormi', bench: 'Banco', air: 'Colpisci' };
 function context() {
   const p = G.p, w = weapon(), wr = w ? w.rng : 1.6;
   let best = null, bd = 1e9;
   for (const z of zs) { const d = Math.hypot(z.x - p.x, z.z - p.z); if (d < wr + .5 && d < bd) { bd = d; best = { k: 'hit', tg: z }; } }
+  for (const n of npcs) { const d = Math.hypot(n.x - p.x, n.z - p.z); if ((n.hostile || n.stealing || (n.type === 'bandit' && !n.paid)) && d < wr + .5 && d < bd) { bd = d; best = { k: 'hit', tg: n }; } }
+  if (best) return best;
+  for (const n of npcs) { if (n.hostile || n.stealing || (n.type === 'bandit' && !n.paid)) continue; const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 2.2 && d < bd) { bd = d; best = { k: 'talk', tg: n }; } }
   if (best) return best;
   bd = 2.4;
   for (const ch of chunks.values()) {
@@ -872,12 +878,14 @@ function act() {
   if (c.k === 'open') { S.hold = false; if (!G.cont[c.tg.id]) G.cont[c.tg.id] = []; openContainer(c.tg, c.cap || 6); return; }
   if (c.k === 'bench') { S.hold = false; openPanel('craft'); return; }
   if (c.k === 'sleep') { S.hold = false; sleep(); return; }
+  if (c.k === 'talk') { S.hold = false; openDialog(c.tg); return; }
   if (c.k === 'grab') { const pk = c.tg; if (gain(pk.item, 1, pk.x, pk.z, 1)) { pk.done = true; G.taken[pk.id] = G.t; pk.mesh.visible = false; S.swing = (S.swing || 0); S.cd = .3; } return; }
   S.sw = .3; S.swing = (S.swing || 0) + 1;
   if (c.k === 'hit' || c.k === 'air') {
     S.cd = .5;
     if (c.k === 'air') { noise(p.x, p.z, 3, false); return; }
     const z = c.tg; face(z.x, z.z);
+    if (z.isNpc) { const sn = !z.hostile && !z.stealing; npcHit(z, (w ? w.dmg : 8) * (sn ? 2 : 1), true); wear(); noise(p.x, p.z, 7, true); return; }
     const sneaky = z.state !== 'chase', dmg = (w ? w.dmg : 8) * (sneaky ? 3 : 1);
     z.hp -= dmg; z.hit = .18; wear(); const d = Math.hypot(z.x - p.x, z.z - p.z) || 1; z.x += (z.x - p.x) / d * .7; z.z += (z.z - p.z) / d * .7;
     if (sneaky) floater(z.x, 2.5, z.z, 'Colpo furtivo!', '#9fd67a');
@@ -920,6 +928,212 @@ function finishSearch(c) {
   openContainer(c, 6); save();
 }
 
+/* ================= SOPRAVVISSUTI (fase 3) ================= */
+const NAMES = ['Marco', 'Giulia', 'Luca', 'Sara', 'Paolo', 'Elena', 'Davide', 'Chiara', 'Andrea', 'Francesca', 'Matteo', 'Valentina', 'Stefano', 'Martina', 'Roberto', 'Alessia', 'Giorgio', 'Federica', 'Nicola', 'Ilaria', 'Tommaso', 'Rita', 'Bruno', 'Anna'];
+const BANDIT_NAMES = ['Lo Sfregiato', 'Ratto', 'Il Corvo', 'Dente', 'Mastino', 'Il Muto', 'Vipera', 'Sciacallo'];
+const NPC_KIND = { civ: ['jody', 'leonard'], trait: ['jody', 'leonard'], bandit: ['gasmask'] };
+const VAL = { legno: 1, pietra: 1, metallo: 2, stoffa: 1, chiodi: .4, bacche: 1, cibo: 3, acqua: 3, bende: 3, medkit: 9 };
+const LINES = {
+  hello: ['Calmo, calmo. Non sono uno di loro.', 'Un altro vivo! Pensavo di essere rimasto solo.', 'Abbassa l\'arma, per favore. Voglio solo parlare.', 'Ehi. Hai l\'aria di chi sa cavarsela.'],
+  who_civ: ['Ero un infermiere. Adesso sono solo uno che scappa.', 'Cerco mia sorella, l\'ho persa al ponte quando è cominciato tutto.', 'Vivevo in questa zona. Non è rimasto niente di casa mia.', 'Facevo il meccanico. Le auto qui intorno le conosco tutte.'],
+  who_trait: ['Io? Commerciante, più o meno. Tu invece hai una base, vero? Ben fornita?', 'Mi sono perso. Hai un posto sicuro? Con scorte, acqua, tutto quanto?', 'Ero con un gruppo, ma… è andata male. Tu da quanto tempo sopravvivi da solo?'],
+  clue_trait: ['Continua a fissare il tuo zaino.', 'Gli spunta una lama dalla manica.', 'Ti fa troppe domande sulla tua base e sulle tue scorte.', 'Sorride, ma non ti guarda mai negli occhi.'],
+  clue_civ: ['Gli tremano le mani: sembra solo spaventato.', 'Ha fame, si vede da come guarda il cibo.', 'Stringe una vecchia foto di famiglia.', 'Ha una benda sporca sul braccio, ma niente armi nascoste.'],
+  clue_vague: ['Difficile capire cosa pensi.', 'Ti guarda in modo strano… o forse è solo stanco.']
+};
+const npcs = [];
+const ZK = new Set(['zgirl', 'zcop', 'yaku', 'warzombie']);
+function tintModel(c, col) { const t = new T.Color(col); c.m.traverse(o => { if (o.isMesh) { const f = m => { const n = m.clone(); n.color.multiply(t); return n; }; o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material); } }); }
+function npcModel(type, kind, r) {
+  if (!ASSETS.ok) return null;
+  if (kind && ASSETS.chars[kind]) return makeMx(kind);
+  const c = makeMx('survivor');
+  tintModel(c, type === 'bandit' ? '#9a7070' : ['#a8b8ff', '#ffd8a8', '#c8ffc8', '#e0c8ff'][(r() * 4) | 0]);
+  return c;
+}
+function spawnNpc(o) {
+  const r = rng(hi((o.x * 10) | 0, (o.z * 10) | 0, 7));
+  const opts = (NPC_KIND[o.type] || []).filter(k => ASSETS.chars[k]);
+  const kind = o.kind || (opts.length ? opts[(r() * opts.length) | 0] : null);
+  const c = npcModel(o.type, kind, r); if (!c) return null;
+  if (o.weapon) attachWeapon(c, o.weapon);
+  const lab = document.createElement('div'); lab.className = 'nl'; $('fx').appendChild(lab);
+  const n = Object.assign({ isNpc: true, hp: o.type === 'bandit' ? 70 : 80, max: 80, rot: r() * 6.28, cd: 0, atkT: 0, c, lab, kind, mode: 'follow', inv: [] }, o);
+  if (!n.inv.length && n.type !== 'bandit') { const pool = ['bende', 'acqua', 'cibo', 'chiodi', 'medkit', 'stoffa', 'metallo']; for (let i = 0; i < 2 + ((r() * 2) | 0); i++) { const id = pool[(r() * pool.length) | 0]; if (!n.inv.find(s => s.id === id)) n.inv.push({ id, n: id === 'chiodi' ? 6 : id === 'medkit' ? 1 : 2 }); } }
+  playA(c, o.sit && c.acts.sit ? 'sit' : 'idle'); c.g.position.set(n.x, 0, n.z);
+  npcs.push(n); return n;
+}
+function removeNpc(n) { scene.remove(n.c.g); n.lab.remove(); const i = npcs.indexOf(n); if (i >= 0) npcs.splice(i, 1); }
+function genEncounter(ch, cx, cz, ok, occ) {
+  const er = rng(hi(cx, cz, G.seed + 99)), roll = er();
+  if (cx === 0 && cz === 0) return;
+  const pickType = () => { const t = er(); return t < .45 ? 'civ' : t < .75 ? 'bandit' : 'trait'; };
+  const id0 = cx + ',' + cz + ',n';
+  if (roll < .18 && ch.biome !== 'lake') {
+    for (let t = 0; t < 10; t++) {
+      const x = ch.ox + (er() - .5) * (CS - 10), z = ch.oz + (er() - .5) * (CS - 10); if (!ok(x, z, 3.5)) continue;
+      occ.push({ x, z, hx: 3.5 });
+      const type = pickType(), n = type === 'bandit' ? 2 : 1 + (er() < .35 ? 1 : 0);
+      const fm = new T.Mesh(GEO.falo, VM); fm.position.set(x, 0, z); ch.group.add(fm);
+      const fl = new T.Mesh(Co(.3, .9, 6), new T.MeshBasicMaterial({ color: '#ff8a2a' })); fl.position.set(x, .6, z); ch.group.add(fl);
+      const tent = merge([part(Cy(1.2, 1.2, 2.4, 3), type === 'bandit' ? '#5a5a48' : '#9c8a5c', 0, .6, 0, 0, 0, PI / 2, 1, 1, .9)]); const tm = new T.Mesh(tent, VM); tm.position.set(x + 2.4, 0, z - 1); tm.rotation.y = er() * 6; tm.castShadow = true; ch.group.add(tm); ch.disp.push(tent);
+      ch.col.push({ t: 'c', x: x + 2.4, z: z - 1, r: 1 });
+      for (let k = 0; k < n; k++) {
+        const id = id0 + k; if (G.npcGone[id] || npcs.some(q => q.id === id)) continue;
+        const a = k * 2.4 + er(), nx = x + Math.cos(a) * 1.6, nz = z + Math.sin(a) * 1.6;
+        spawnNpc({ id, chunk: cx + ',' + cz, type, name: type === 'bandit' ? BANDIT_NAMES[(er() * BANDIT_NAMES.length) | 0] : NAMES[(er() * NAMES.length) | 0], x: nx, z: nz, hx: x, hz: z, sit: true, weapon: type === 'bandit' ? (er() < .5 ? 'chiodata' : 'mazza') : (er() < .5 ? 'ascia' : null) });
+      }
+      return;
+    }
+  } else if (roll < .28 && (roadX(cx, cz) || roadZ(cx, cz))) {
+    const id = id0 + 'w'; if (G.npcGone[id] || npcs.some(q => q.id === id)) return;
+    const type = pickType(), along = roadX(cx, cz), x = along ? ch.ox + (er() - .5) * 20 : ch.ox + 2, z = along ? ch.oz + 2 : ch.oz + (er() - .5) * 20;
+    spawnNpc({ id, chunk: cx + ',' + cz, type, name: type === 'bandit' ? BANDIT_NAMES[(er() * BANDIT_NAMES.length) | 0] : NAMES[(er() * NAMES.length) | 0], x, z, hx: x, hz: z, roam: 1, weapon: type === 'bandit' ? 'mazza' : null });
+  }
+}
+function npcSees(n, d, night, hidden) {
+  let range = (night ? 8 : 14) * (S.sneak ? .55 : 1); if (hidden) return false;
+  if (houseAt(n.x, n.z) !== S.inside && d > 2.5) return false;
+  return d < range && (Math.abs(angDiff(Math.atan2(G.p.x - n.x, G.p.z - n.z), n.rot)) < 1.3 || d < 3);
+}
+function npcHit(n, dmg, byPlayer) {
+  n.hp -= dmg; n.hit = .2; floater(n.x, 2.3, n.z, '-' + Math.round(dmg), '#ffb48a');
+  if (byPlayer && n.type === 'bandit') npcs.forEach(q => { if (q.type === 'bandit' && Math.hypot(q.x - n.x, q.z - n.z) < 14) { q.hostile = true; q.sit = false; } });
+  if (byPlayer && !n.hostile && !n.stealing) { n.hostile = true; n.follow = false; if (n.type !== 'bandit') toast(n.name + ' ora è ostile!', '#ff6a5a'); }
+  if (n.hp <= 0) npcDie(n);
+}
+function npcDie(n) {
+  n.dead = true; G.npcGone[n.id] = 1; n.lab.remove(); npcs.splice(npcs.indexOf(n), 1);
+  if (n.follow) toast(n.name + ' è morto.', '#ff6a5a');
+  const id = 'npc' + n.id;
+  const loot = roll(n.type === 'bandit' ? 'bandit' : 'npc'); for (const s of n.inv) addTo(loot, s.id, s.n, 8); if (n.weapon && RND() < .6) addTo(loot, n.weapon, 1, 8);
+  G.cont[id] = loot; playA(n.c, 'die', .15, true);
+  corpses.push({ z: { m: n.c, x: n.x, z: n.z }, t: 180, c: { id, k: n.type === 'bandit' ? 'bandit' : 'npc', x: n.x, z: n.z, ix: n.x, iz: n.z, corpse: 1 } });
+  saveFollowers();
+}
+function betray(n) {
+  n.follow = false; n.stealing = true; n.betrayT = null;
+  const slots = G.inv.map((s, i) => s ? i : -1).filter(i => i >= 0).sort(() => RND() - .5).slice(0, 2);
+  const names = [];
+  for (const i of slots) { const s = G.inv[i]; n.inv.push({ id: s.id, n: s.n, d: s.d }); names.push(IT[s.id].n.toLowerCase()); G.inv[i] = null; }
+  toast(names.length ? `${n.name} ti ha derubato (${names.join(', ')}) ed è scappato!` : `${n.name} ha provato a derubarti ed è scappato!`, '#ff6a5a');
+  floater(n.x, 2.4, n.z, 'Grazie per le provviste!', '#ff6a5a'); hotSig = ''; saveFollowers(); save();
+}
+const followers = () => npcs.filter(n => n.follow);
+function saveFollowers() { if (G) G.followers = followers().map(n => ({ id: n.id, type: n.type, name: n.name, kind: n.kind, hp: n.hp, weapon: n.weapon, mode: n.mode, betrayT: n.betrayT, inv: n.inv })); }
+function updateNpcs(dt, night, hidden) {
+  const p = G.p, bench = builds.find(b => b.k === 'banco');
+  for (let i = npcs.length - 1; i >= 0; i--) {
+    const n = npcs[i], dx = p.x - n.x, dz = p.z - n.z, d = Math.hypot(dx, dz); n.d = d; n.cd -= dt; n.hit = (n.hit || 0) - dt;
+    if (d > 60 && !n.follow) { if (n.stealing) G.npcGone[n.id] = 1; removeNpc(n); continue; }
+    let tx = null, tz = null, sp = 0, st = n.sit ? 'sit' : 'idle';
+    let zt = null, zd = n.follow ? 9 : 6; for (const z of zs) { const q = Math.hypot(z.x - n.x, z.z - n.z); if (q < zd) { zd = q; zt = z; } }
+    if (n.stealing) { const k = 1 / (d || 1); tx = n.x - dx * k * 5; tz = n.z - dz * k * 5; sp = 4.8; st = 'run'; }
+    else if (n.type === 'bandit' && n.hostile) {
+      n.sit = false; tx = p.x; tz = p.z; sp = d > 2 ? 4.2 : 0; st = sp ? 'run' : 'idle';
+      if (d < 1.6) { n.rot = Math.atan2(dx, dz); if (n.cd <= 0) { n.cd = 1; n.atkT = .5; playA(n.c, 'attack', .08, true, true); n.c.acts.attack && (n.c.acts.attack.timeScale = 2.2); const dmg = Math.round(12 * (1 - Math.min(.6, armor() / 100))); p.hp -= dmg; S.hurt = .3; floater(p.x, 2.2, p.z, '-' + dmg, '#ff6a5a'); cancelSearch(); noise(p.x, p.z, 6, false); } }
+    } else if (n.type === 'bandit' && !n.paid) {
+      if (!n.alert && npcSees(n, d, night, hidden)) { n.alert = true; n.sit = false; floater(n.x, 2.5, n.z, '!', '#ff6a5a'); }
+      if (n.alert) { if (d > 3.2) { tx = p.x; tz = p.z; sp = 3.2; st = 'walk'; } else if (!n.demanded) { n.demanded = true; S.hold = false; openDialog(n, 'demand'); } }
+    } else if (n.paid) { tx = n.hx + 30; tz = n.hz + 30; sp = 2; st = 'walk'; }
+    else if (zt && (n.follow || zd < 4)) {
+      n.sit = false; tx = zt.x; tz = zt.z; sp = zd > 1.4 ? 3.8 : 0; st = sp ? 'run' : 'idle';
+      if (zd < 1.6 && n.cd <= 0) { n.cd = .9; n.atkT = .5; playA(n.c, 'attack', .08, true, true); n.c.acts.attack && (n.c.acts.attack.timeScale = 2.4); n.rot = Math.atan2(zt.x - n.x, zt.z - n.z); zt.hp -= n.weapon ? 20 : 11; zt.hit = .18; if (zt.state !== 'chase') { zt.state = 'inv'; zt.tx = n.x; zt.tz = n.z; } noise(n.x, n.z, 5, false); if (zt.hp <= 0) killZombie(zt, false, true); }
+    } else if (n.follow) {
+      n.sit = false;
+      const goal = n.mode === 'base' && bench ? { x: bench.x + 1.5, z: bench.z + 1.5 } : n.mode === 'wait' ? { x: n.wx, z: n.wz } : null;
+      if (goal) { const gd = Math.hypot(goal.x - n.x, goal.z - n.z); if (gd > 1) { tx = goal.x; tz = goal.z; sp = gd > 6 ? 4.4 : 2.4; st = sp > 3 ? 'run' : 'walk'; } }
+      else if (d > 2.8) { tx = p.x - dx / d * 2; tz = p.z - dz / d * 2; sp = d > 7 ? 4.6 : 2.8; st = sp > 3 ? 'run' : 'walk'; if (d > 30) { n.x = p.x - 2; n.z = p.z - 2; } }
+      if (n.betrayT != null) { n.betrayT -= dt; if (n.betrayT <= 0 || (p.hp < 40 && zs.some(z => z.state === 'chase'))) betray(n); }
+    } else {
+      if (d < 7) { n.rot += angDiff(Math.atan2(dx, dz), n.rot) * Math.min(1, dt * 3); if (n.sit && d < 4) n.sit = false; }
+      else if (n.roam) { n.wa = n.wa ?? RND() * 6.28; if (RND() < dt * .3) n.wa += (RND() - .5) * 2; tx = n.x + Math.sin(n.wa); tz = n.z + Math.cos(n.wa); if (Math.hypot(n.x - n.hx, n.z - n.hz) > 12) { tx = n.hx; tz = n.hz; } sp = 1.2; st = 'walk'; }
+    }
+    if (tx != null && sp > 0) { const vx = tx - n.x, vz = tz - n.z, vd = Math.hypot(vx, vz); if (vd > .2) { n.x += vx / vd * sp * dt; n.z += vz / vd * sp * dt; n.rot += angDiff(Math.atan2(vx, vz), n.rot) * Math.min(1, dt * 8); } }
+    collide(n, .35, false);
+    const pd = Math.hypot(n.x - p.x, n.z - p.z); if (pd < .75 && pd > .01) { n.x += (n.x - p.x) / pd * (.75 - pd); n.z += (n.z - p.z) / pd * (.75 - pd); }
+    n.atkT -= dt; if (n.atkT <= 0) playA(n.c, n.c.acts[st] ? st : 'idle', .25);
+  }
+}
+function animNpcs(dt) {
+  for (const n of npcs) {
+    n.c.g.position.set(n.x, n.hit > 0 ? .1 : 0, n.z); n.c.g.rotation.y = n.rot;
+    if (n.d < 45) n.c.mixer.update(dt);
+    const show = n.d < 14 && !S.paused;
+    if (show) {
+      const col = n.hostile || n.stealing ? '#ff6a5a' : n.follow ? '#9fd67a' : n.type === 'bandit' && n.alert ? '#ffb48a' : '#efe6d2';
+      const txt = n.name + (n.follow ? ' ★' : '');
+      if (n.lab.textContent !== txt) n.lab.textContent = txt; n.lab.style.color = col;
+      const [x, y, vis] = toScreen(n.x, 2.25, n.z); n.lab.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; n.lab.style.display = vis ? '' : 'none';
+    } else n.lab.style.display = 'none';
+  }
+}
+/* --- dialoghi --- */
+let DLG = null;
+function dlgShow(n, text, opts) {
+  DLG = { n, opts };
+  $('dName').textContent = n.name; $('dTag').textContent = n.follow ? 'Nel tuo gruppo' : n.type === 'bandit' ? 'Bandito' : 'Sopravvissuto';
+  $('dText').textContent = text;
+  $('dOpts').innerHTML = opts.map((o, i) => `<button class="dob ${o.cls || ''}" data-i="${i}" ${o.dis ? 'disabled' : ''}>${o.t}</button>`).join('');
+  $('dlg').hidden = false; S.paused = true;
+  if (n.c.acts.talk && !n.hostile) playA(n.c, 'talk', .2);
+}
+function dlgClose() { $('dlg').hidden = true; S.paused = false; DLG = null; hotSig = ''; save(); }
+$('dOpts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !DLG) return; DLG.opts[+b.dataset.i].f(); });
+const pickLine = a => a[(RND() * a.length) | 0];
+function openDialog(n, mode) {
+  n.rot = Math.atan2(G.p.x - n.x, G.p.z - n.z);
+  if (mode === 'demand') {
+    return dlgShow(n, 'Fermo lì. Metà del tuo cibo e della tua acqua, e nessuno si fa male.', [
+      { t: 'Paga', f: () => { for (const k of ['cibo', 'acqua', 'bacche']) { const c = count(k); if (c) take(k, Math.ceil(c / 2)); } npcs.filter(q => q.type === 'bandit' && Math.hypot(q.x - n.x, q.z - n.z) < 10).forEach(q => { q.paid = true; q.alert = false; }); dlgShow(n, 'Bravo. Ora sparisci, prima che cambi idea.', [{ t: 'Vai', f: dlgClose }]); } },
+      { t: 'Rifiuta e combatti', cls: 'red', f: () => { npcs.filter(q => q.type === 'bandit' && Math.hypot(q.x - n.x, q.z - n.z) < 12).forEach(q => { q.hostile = true; q.sit = false; }); dlgClose(); toast('Preparati a combattere!', '#ff6a5a'); } }
+    ]);
+  }
+  if (n.follow) {
+    const hasBench = builds.some(b => b.k === 'banco');
+    return dlgShow(n, n.mode === 'wait' ? 'Resto qui finché non mi chiami.' : n.mode === 'base' ? 'Tengo d\'occhio la base.' : 'Sono con te. Cosa facciamo?', [
+      { t: 'Seguimi', f: () => { n.mode = 'follow'; saveFollowers(); dlgClose(); } },
+      { t: 'Aspetta qui', f: () => { n.mode = 'wait'; n.wx = n.x; n.wz = n.z; saveFollowers(); dlgClose(); } },
+      { t: 'Difendi la base', dis: !hasBench, f: () => { n.mode = 'base'; saveFollowers(); dlgClose(); } },
+      { t: 'Lascia il gruppo', cls: 'red', f: () => { n.follow = false; n.betrayT = null; n.hx = n.x; n.hz = n.z; n.roam = 1; saveFollowers(); dlgClose(); } },
+      { t: 'Chiudi', f: dlgClose }
+    ]);
+  }
+  talkMenu(n, pickLine(LINES.hello));
+}
+function talkMenu(n, text) {
+  const opts = [
+    { t: 'Chi sei?', f: () => talkMenu(n, pickLine(n.type === 'trait' ? LINES.who_trait : LINES.who_civ)) },
+    { t: 'Osserva bene', dis: n.observed, f: () => { n.observed = true; const r = RND(); const line = n.type === 'trait' ? (r < .75 ? pickLine(LINES.clue_trait) : pickLine(LINES.clue_vague)) : (r < .85 ? pickLine(LINES.clue_civ) : pickLine(LINES.clue_vague)); talkMenu(n, '(' + line + ')'); } },
+    { t: 'Scambiamo?', dis: !n.inv.length, f: () => tradeMenu(n) },
+    { t: 'Unisciti a me', f: () => recruitMenu(n) },
+    { t: 'Ciao', f: dlgClose }
+  ];
+  dlgShow(n, text, opts);
+}
+function tradeMenu(n) {
+  const mats = ['legno', 'pietra', 'metallo', 'stoffa', 'chiodi', 'cibo', 'acqua', 'bacche'].filter(k => count(k) > 0).sort((a, b) => count(b) * VAL[b] - count(a) * VAL[a]);
+  const opts = n.inv.map((s, i) => {
+    const val = (VAL[s.id] || 3) * 1, want = mats.find(k => k !== s.id && count(k) >= Math.ceil(val / VAL[k])) || null, q = want ? Math.ceil(val / VAL[want]) : 0;
+    return { t: want ? `Prendi 1 ${IT[s.id].n.toLowerCase()} per ${q} ${IT[want].n.toLowerCase()}` : `${IT[s.id].n}: non hai niente da dare`, dis: !want, f: () => {
+      if (addItem(s.id, 1)) { toast('Inventario pieno', '#ff6a5a'); return; }
+      take(want, q); s.n--; if (!s.n) n.inv.splice(i, 1); toast('Scambio fatto'); tradeMenu(n);
+    } };
+  });
+  opts.push({ t: 'Basta così', f: () => talkMenu(n, 'Torna quando vuoi.') });
+  dlgShow(n, n.inv.length ? 'Ecco cosa posso darti.' : 'Non mi è rimasto niente.', opts);
+}
+function recruitMenu(n) {
+  if (followers().length >= 3) return talkMenu(n, 'Siete già in tanti. Troppe bocche da sfamare.');
+  if (n.type === 'trait') return dlgShow(n, 'Certo, volentieri! Non serve niente. Allora… dove tieni le tue scorte?', [
+    { t: 'Andiamo', f: () => { n.follow = true; n.mode = 'follow'; n.sit = false; n.roam = 0; n.betrayT = 60 + RND() * 120; saveFollowers(); dlgClose(); toast(n.name + ' si unisce a te'); } },
+    { t: 'Ci ho ripensato', f: () => talkMenu(n, 'Peccato. Sarà per un\'altra volta.') }]);
+  const can = count('cibo') >= 2 && count('acqua') >= 1;
+  dlgShow(n, 'Mi unisco, ma ho bisogno di mangiare. Due scatolette e una bottiglia d\'acqua, e sono con te.', [
+    { t: 'Dai 2 scatolette e 1 acqua', dis: !can, f: () => { take('cibo', 2); take('acqua', 1); n.follow = true; n.mode = 'follow'; n.sit = false; n.roam = 0; saveFollowers(); dlgClose(); toast(n.name + ' si unisce a te'); } },
+    { t: can ? 'Non ora' : 'Non le ho', f: () => talkMenu(n, 'Torna quando le avrai. Io resto qui.') }]);
+}
+
 /* ================= INPUT ================= */
 const joy = $('joy'), knob = joy.firstChild, bA = $('bAct'); let jid = null, jc = { x: 0, y: 0 }, camId = null, camX = 0;
 const jHome = () => { joy.style.left = ''; joy.style.top = ''; joy.style.bottom = ''; knob.style.transform = ''; };
@@ -949,7 +1163,7 @@ addEventListener('keyup', e => S.keys[e.key.toLowerCase()] = false);
 addEventListener('blur', () => { S.keys = {}; S.hold = false; });
 
 /* ================= SALVATAGGIO ================= */
-function save() { if (!G || S.dead) return; try { localStorage.setItem(SAVE, JSON.stringify(G)); } catch (_) {} }
+function save() { if (!G || S.dead) return; saveFollowers(); try { localStorage.setItem(SAVE, JSON.stringify(G)); } catch (_) {} }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE)); return s && s.v === 2 ? s : null; } catch (_) { return null; } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
@@ -1019,6 +1233,7 @@ function step(dt) {
     else { if (RND() < dt * .4) z.wa += (RND() - .5) * 2; ax = Math.sin(z.wa); az = Math.cos(z.wa); sp = 1.1; }
     for (const f of flames) { const fx = z.x - f.x, fz = z.z - f.z, fd = Math.hypot(fx, fz); if (fd < 7.5 && fd > .01) { ax += fx / fd * 2.5; az += fz / fd * 2.5; sp = Math.max(sp, 2.5); } }
     for (const o of zs) if (o !== z) { const ox = z.x - o.x, oz2 = z.z - o.z, od = Math.hypot(ox, oz2); if (od < .9 && od > .01) { z.x += ox / od * (.9 - od) * .5; z.z += oz2 / od * (.9 - od) * .5; } }
+    if (z.state !== 'chase' && npcs.length) { let tn = null, td = 7; for (const q of npcs) { const qd = Math.hypot(q.x - z.x, q.z - z.z); if (qd < td) { td = qd; tn = q; } } if (tn) { ax = (tn.x - z.x) / (td || 1); az = (tn.z - z.z) / (td || 1); sp = 3; if (td < 1.4) { z.atkN = (z.atkN || 0) + dt; if (z.atkN > .8) { z.atkN = 0; npcHit(tn, 8, false); } } } }
     const am = Math.hypot(ax, az);
     if (z.scream > 0) { sp = 0; z.rot += angDiff(Math.atan2(dx, dz), z.rot) * Math.min(1, dt * 6); }
     if (am > .01 && sp > 0) { ax /= am; az /= am; z.x += ax * sp * z.sp * dt; z.z += az * sp * z.sp * dt; z.rot += angDiff(Math.atan2(ax, az), z.rot) * Math.min(1, dt * 8); z.ph += dt * sp * 2.4; }
@@ -1028,6 +1243,8 @@ function step(dt) {
     if (z.state === 'chase') chasing++; else if (z.state === 'inv' || z.state === 'look') sus++;
     z.hit -= dt;
   }
+  updateNpcs(dt, night, hidden);
+  if (npcs.some(n => n.hostile && n.d < 20)) chasing++;
   if (chasing) setStealth('Ti hanno visto!', 'bad'); else if (hidden) setStealth('Nascosto', 'ok'); else if (sus) setStealth('Sospetto…', 'warn'); else setStealth(S.sneak ? 'Furtivo' : 'Visibile', S.sneak ? 'ok' : '');
   if (p.hp <= 0) die();
   for (let i = rings.length - 1; i >= 0; i--) { const R = rings[i]; R.t += dt * 1.6; const s = Math.max(.01, R.r * R.t); R.m.scale.set(s, s, 1); R.m.material.opacity = .55 * (1 - R.t); if (R.t >= 1) { scene.remove(R.m); R.m.geometry.dispose(); R.m.material.dispose(); rings.splice(i, 1); } }
@@ -1077,6 +1294,7 @@ function animate(dt, t) {
     hero.arms[0].rotation.x = -.5 - swing * 1.6 + (mv ? -sw * .4 : 0) + srch; hero.arms[1].rotation.x = (mv ? sw * .5 : .1) - srch;
   }
   hero.g.visible = !(S.hurt > 0 && Math.sin(t * 40) > .6);
+  animNpcs(dt);
   for (let i = corpses.length - 1; i >= 0; i--) { const c = corpses[i]; c.t -= dt; if (c.z.m.mixer) c.z.m.mixer.update(dt); if (c.t <= 0 || (c.t < 110 && G.cont[c.c.id] && !G.cont[c.c.id].some(x => x) && Math.hypot(c.z.x - G.p.x, c.z.z - G.p.z) > 3)) { delete G.cont[c.c.id]; c.t = Math.min(c.t, .6); } if (c.t < .6) c.z.m.g.position.y = -(.6 - c.t) * 1.5; if (c.t <= 0) { scene.remove(c.z.m.g); corpses.splice(i, 1); } }
   for (const z of zs) {
     if (z.m.kind === 'mx') {
@@ -1116,6 +1334,7 @@ function drawMap() {
     for (const k of ch.conts) if (k.car || k.k === 'crate') { c.fillStyle = G.cont[k.id] ? '#6a6a62' : '#e9b34a'; c.fillRect(k.x - 1.5, k.z - 1.5, 3, 3); }
   }
   c.fillStyle = '#8a6232'; for (const b of builds) c.fillRect(b.x - 1, b.z - 1, 2, 2);
+  for (const n of npcs) { c.fillStyle = n.hostile || n.stealing ? '#ff4a3a' : n.follow ? '#9fd67a' : n.type === 'bandit' && n.alert ? '#ffb48a' : '#7ab8ff'; c.beginPath(); c.arc(n.x, n.z, 1.4, 0, 7); c.fill(); }
   for (const z of zs) if (Math.hypot(z.x - p.x, z.z - p.z) < 22) { c.fillStyle = z.state === 'chase' ? '#ff4a3a' : '#a33'; c.beginPath(); c.arc(z.x, z.z, 1, 0, 7); c.fill(); }
   c.restore();
   c.save(); c.translate(W / 2, W / 2); c.rotate(PI - p.rot + camYaw); c.fillStyle = '#efe6d2'; c.beginPath(); c.moveTo(0, -9); c.lineTo(6, 6); c.lineTo(0, 3); c.lineTo(-6, 6); c.closePath(); c.fill(); c.restore();
@@ -1141,10 +1360,13 @@ function clearWorld() {
   while (zs.length) killZombie(zs[0], false); while (builds.length) removeBuild(builds[0]);
   fls.forEach(f => f.e.remove()); fls.length = 0; S.inside = null;
   while (corpses.length) scene.remove(corpses.pop().z.m.g);
+  while (npcs.length) removeNpc(npcs[0]);
 }
 function begin(g) {
   clearWorld(); G = g; fitInv(); S.dead = false; S.search = null; S.sneak = false; $('bSneak').setAttribute('aria-pressed', 'false');
+  G.npcGone = G.npcGone || {}; G.followers = G.followers || [];
   refreshHero(); for (const b of G.builds.slice()) addBuild(b); syncBuilds();
+  for (const f of G.followers) spawnNpc(Object.assign({}, f, { x: G.p.x - 1.5 - RND(), z: G.p.z - 1.5 - RND(), follow: true, chunk: 'follow' }));
   updateChunks(); bars(); hotSig = ''; hotbar(); drawMap(); applySettings();
   $('start').hidden = true; $('dead').hidden = true; S.paused = false;
   toast('Giorno ' + (Math.floor(G.t / CYC) + 1) + '. Trova cibo, acqua e uno zaino.');
@@ -1157,6 +1379,6 @@ const sv = loadSave();
 if (sv) { $('bCont').hidden = false; $('bNew').classList.add('alt'); $('startNote').textContent = `Partita salvata: giorno ${Math.floor(sv.t / CYC) + 1}`; }
 $('bNew').disabled = $('bCont').disabled = true;
 loadAssets(f => { $('loadMsg').textContent = 'Carico i modelli… ' + Math.round(f * 100) + '%'; }).then(() => { $('load').remove(); $('bNew').disabled = $('bCont').disabled = false; });
-window.ZM = { refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }
