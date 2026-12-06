@@ -25,7 +25,7 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
 #c{position:fixed;inset:0;display:block;width:100%;height:100%}
 .hud{position:fixed;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 10px) max(12px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 14px) max(12px,env(safe-area-inset-left))}
 .top{display:flex;gap:10px;align-items:flex-start}
-.bars{display:grid;gap:5px;flex:1;max-width:200px}
+.bars{display:grid;gap:5px;width:min(44vw,200px)}
 .bar{height:15px;border-radius:8px;background:rgba(0,0,0,.5);border:1px solid var(--line);overflow:hidden;position:relative}
 .bar i{position:absolute;inset:0 auto 0 0;transition:width .3s}
 .bar span{position:relative;font-size:12px;font-weight:700;padding-left:7px;line-height:14px;text-shadow:0 1px 2px #000}
@@ -78,7 +78,7 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
 .bb.go{background:var(--rust);color:#1d1207}
 </style>
 <div class="acts" id="acts">
-  <div class="side"><button class="rb" id="bSneak" aria-pressed="false">Furtivo</button><button class="rb" id="bBag">Zaino</button><button class="rb" id="bBuild">Costruisci</button></div>
+  <div class="side"><button class="rb" id="bSneak" aria-pressed="false">Furtivo</button><button class="rb" id="bBag">Zaino</button><button class="rb" id="bBuild">Base</button></div>
   <button class="big" id="bAct">Colpisci</button>
 </div>
 <div class="buildbar" id="buildbar" hidden><b id="bName">Muro</b><button class="bb" id="bRot">Ruota</button><button class="bb go" id="bPlace">Piazza</button><button class="bb" id="bStop">Fine</button></div>
@@ -111,12 +111,52 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
 .row button{background:var(--rust);color:#1d1207;font-weight:700;padding:8px 16px;border-radius:9px;min-height:44px;min-width:80px}
 .row button:disabled{background:#4a4a3e;color:#8c8775}
 .empty{color:#a89f8a;padding:14px 0}
+.ptitle{flex:1;font:22px "Black Ops One",sans-serif;padding:8px 0}
+.ptitle[hidden],.tabs[hidden]{display:none}
+.eqw{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;margin:8px 0 6px}
+.eqcol{display:grid;gap:8px}
+.fig{display:grid;place-items:center}
+.fig svg{width:min(130px,32vw);height:auto}
+.stats{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-size:14px;color:#d6ccb5;margin-bottom:8px}
+.stats b{color:var(--bone)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px}
+.cell{position:relative;aspect-ratio:1;border-radius:10px;background:#1a1e15;border:2px solid rgba(239,230,210,.14);display:grid;place-items:center;padding:6px;min-height:52px}
+.cell svg{width:100%;height:100%}
+.cell.eq{width:58px;height:58px;aspect-ratio:auto}
+.cell.eq small{position:absolute;bottom:-1px;left:0;right:0;font-size:10px;color:#a89f8a;text-align:center;text-transform:lowercase}
+.cell.eq.has small{display:none}
+.cell.sel{border-color:var(--rust);background:#2a2216}
+.cell.lock{opacity:.28;border-style:dashed}
+.cell em{position:absolute;right:4px;bottom:1px;font-style:normal;font-weight:700;font-size:14px;text-shadow:0 1px 2px #000}
+.cell i{position:absolute;left:6px;right:6px;bottom:4px;height:4px;border-radius:2px;background:#000a;overflow:hidden}
+.cell i b{display:block;height:100%;background:#9fd67a}
+.sec{font-weight:700;color:#a89f8a;margin:12px 0 6px;font-size:15px;display:flex;justify-content:space-between;gap:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.card2{background:#1a1e15;border:2px solid rgba(239,230,210,.14);border-radius:12px;padding:8px;text-align:left;display:grid;gap:4px}
+.card2:disabled{opacity:.55}
+.card2 .ic{width:54px;height:54px;margin:0 auto}
+.card2 b{font-size:16px;text-align:center;line-height:1.1}
+.card2 .need{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.need span{display:inline-flex;align-items:center;gap:2px;font-size:13px;font-weight:700;background:#0005;border-radius:6px;padding:1px 4px}
+.need span svg{width:18px;height:18px}
+.need span.no{color:#ff6a5a}
+.lockb{font-size:12px;color:#f0c14a;text-align:center}
+.detail{border-top:1px solid var(--line);background:#1f241a;padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 12px;align-items:center}
+.detail[hidden]{display:none}
+.detail .dic{width:52px;height:52px;grid-row:span 2}
+.detail b{font-size:18px}.detail small{color:#a89f8a;font-size:14px}
+.detail .btns{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.detail .btns button{flex:1;min-height:44px;border-radius:10px;background:#3a3f2e;font-weight:700;padding:0 12px}
+.detail .btns button.go{background:var(--rust);color:#1d1207}
+.mini{background:#3a3f2e;border-radius:8px;padding:6px 12px;font-weight:700;min-height:40px}
+
 </style>
 <div class="ov" id="start"><div class="card">
   <h1>Zona<br><span>Morta</span></h1>
   <p>Il mondo è finito. Tu no, per ora.</p>
   <ul class="tips">
-    <li>Muoviti col joystick, o con WASD</li>
+    <li>Joystick a sinistra per muoverti, trascina a destra per girare la visuale</li>
+    <li>Entra nelle case e fruga i mobili: non sempre trovi qualcosa</li>
     <li><b>Furtivo</b>: ti muovi piano e fai meno rumore; nei cespugli sparisci</li>
     <li>Fruga auto, case e casse, ma il rumore attira gli zombie</li>
     <li>Gli zombie con <b style="color:#f0c14a">?</b> ti cercano, con <b style="color:#ff6a5a">!</b> ti hanno visto</li>
@@ -127,13 +167,15 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
   <div class="note" id="startNote"></div>
 </div></div>
 <div class="ov" id="bag" hidden><div class="panel">
-  <div class="ph"><div class="tabs" role="tablist"><button class="tab" data-t="inv" role="tab">Zaino</button><button class="tab" data-t="craft" role="tab">Crea</button><button class="tab" data-t="build" role="tab">Costruisci</button></div><button class="x" id="bClose" aria-label="Chiudi">×</button></div>
+  <div class="ph"><div class="tabs" id="tabs" role="tablist"><button class="tab" data-t="inv" role="tab">Zaino</button><button class="tab" data-t="craft" role="tab">Crea</button><button class="tab" data-t="build" role="tab">Base</button></div><b class="ptitle" id="ptitle" hidden></b><button class="x" id="bClose" aria-label="Chiudi">×</button></div>
   <div class="pb" id="pbody"></div>
+  <div class="detail" id="detail" hidden></div>
 </div></div>
 <div class="ov" id="dead" hidden><div class="card"><h1>Sei<br><span>caduto</span></h1><p id="dsum"></p><button class="go2" id="bAgain">Ricomincia</button></div></div>
 <div class="ov" id="load"><div class="card"><h1>Zona<br><span>Morta</span></h1><p>Carico il mondo…</p></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="icons.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
