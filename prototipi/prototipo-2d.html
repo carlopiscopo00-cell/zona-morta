@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Zona Morta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Barlow+Condensed:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: gritty, tense, a little playful — un survival da giocare col pollice.
+   IDEA: un taccuino da campo di un sopravvissuto sopra una mappa al tramonto.
+   PICTURE: il mondo stesso, top-down, con alberi, rocce, falò e zombie disegnati a mano in canvas.
+   COLOUR and TYPE: terra oliva #3d4a2c, osso #efe6d2, ruggine #e2662b come unico accento; Black Ops One + Barlow Condensed.
+   LAYOUT: gioco a tutto schermo, HUD in alto, joystick in basso a sinistra, azioni in basso a destra. */
+:root{color-scheme:dark;--bg:#1d2316;--olive:#3d4a2c;--bone:#efe6d2;--rust:#e2662b;--ink:#efe6d2;--panel:rgba(22,26,17,.88)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:500 16px/1.4 "Barlow Condensed",system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#g{position:fixed;inset:0;display:block}
+.hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));display:grid;gap:6px;pointer-events:none}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar{flex:1 1 120px;max-width:220px;height:18px;border-radius:9px;background:rgba(0,0,0,.45);border:1px solid rgba(239,230,210,.25);position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0;width:100%;transform-origin:left;transition:width .2s}
+.bar span{position:relative;font-size:13px;padding-left:8px;line-height:17px;font-weight:700;text-shadow:0 1px 2px #000}
+#hp i{background:linear-gradient(#e6574a,#a8281f)}#hu i{background:linear-gradient(#e9b34a,#b47318)}
+.day{margin-left:auto;background:var(--panel);border:1px solid rgba(239,230,210,.2);padding:3px 12px;border-radius:20px;font-weight:700;white-space:nowrap}
+.inv{display:flex;gap:6px;flex-wrap:wrap}
+.inv b{background:var(--panel);border-radius:8px;padding:2px 9px;font-size:14px;font-weight:700;white-space:nowrap;border:1px solid rgba(239,230,210,.12)}
+.inv b em{font-style:normal;color:var(--rust);margin-left:4px}
+#toast{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);font:22px "Black Ops One",sans-serif;color:var(--bone);text-shadow:0 2px 8px #000;opacity:0;transition:opacity .4s;pointer-events:none;text-align:center;white-space:nowrap}
+</style>
+<canvas id="g"></canvas>
+<div class="hud">
+  <div class="row"><div class="bar" id="hp"><i></i><span>Vita</span></div><div class="bar" id="hu"><i></i><span>Fame</span></div><div class="day" id="day">Giorno 1</div></div>
+  <div class="inv" id="inv"></div>
+</div>
+<div id="toast"></div>
+
+<style>
+.joy{position:fixed;width:120px;height:120px;border-radius:50%;border:2px solid rgba(239,230,210,.3);background:rgba(0,0,0,.18);left:max(28px,env(safe-area-inset-left));bottom:calc(env(safe-area-inset-bottom) + 34px);pointer-events:none}
+.joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:rgba(239,230,210,.55);box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.acts{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 28px);display:grid;grid-template-columns:auto auto;gap:12px;align-items:end}
+.btn{width:62px;height:62px;border-radius:50%;background:var(--panel);border:2px solid rgba(239,230,210,.3);font-weight:700;font-size:15px;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.btn.big{width:92px;height:92px;background:var(--rust);border-color:#ffb48a;font:19px "Black Ops One",sans-serif;grid-row:span 2}
+.btn:active{transform:scale(.94)}
+.btn:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
+.side{display:grid;gap:12px}
+</style>
+<div class="joy" id="joy"><i></i></div>
+<div class="acts"><div class="side"><button class="btn" id="bCraft">Crea</button><button class="btn" id="bEat">Mangia</button></div><button class="btn big" id="bAct">Usa</button></div>
+
+<style>
+.ov{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,rgba(61,74,44,.92),rgba(14,17,10,.97));padding:24px;z-index:5}
+.ov[hidden]{display:none}
+.card{max-width:420px;width:100%;text-align:center}
+.card h1{font:clamp(40px,11vw,64px)/1 "Black Ops One",sans-serif;margin:0 0 8px;color:var(--bone);text-wrap:balance}
+.card h1 span{color:var(--rust)}
+.card p{margin:0 0 14px;font-size:17px;color:#d6ccb5}
+.card ul{text-align:left;margin:0 auto 18px;padding-left:20px;max-width:330px;font-size:16px;color:#d6ccb5}
+.go{background:var(--rust);color:#1d1207;font:22px "Black Ops One",sans-serif;padding:14px 40px;border-radius:12px;min-height:44px;box-shadow:0 4px 0 #8f3a12}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #8f3a12}
+.best{margin-top:14px;font-size:15px;color:#a89f8a}
+.panel{background:#20261a;border:1px solid rgba(239,230,210,.2);border-radius:16px;padding:16px;max-width:440px;width:100%;max-height:86vh;overflow:auto}
+.panel h2{font:26px "Black Ops One",sans-serif;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+.x{background:none;font-size:30px;width:44px;height:44px;line-height:1}
+.rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid rgba(239,230,210,.12)}
+.rec b{font-size:19px}.rec small{display:block;color:#a89f8a;font-size:14px}
+.rec .cost{font-size:14px;color:#d6ccb5}.rec .cost .no{color:#e6574a}
+.rec button{background:var(--rust);color:#1d1207;font-weight:700;padding:8px 16px;border-radius:9px;min-height:44px;grid-row:span 2}
+.rec button:disabled{background:#4a4a3e;color:#8c8775}
+</style>
+<div class="ov" id="start"><div class="card">
+  <h1>Zona<br><span>Morta</span></h1>
+  <p>Raccogli, costruisci, sopravvivi. Di notte arrivano loro.</p>
+  <ul><li>Trascina a sinistra per muoverti (o WASD)</li><li><b>Usa</b> per tagliare, scavare e colpire (o Spazio)</li><li>Mangia bacche prima che la fame ti uccida</li><li>Accendi un falò: cura e tiene lontani gli zombie</li></ul>
+  <button class="go" id="play">Gioca</button>
+  <div class="best" id="best"></div>
+</div></div>
+<div class="ov" id="craft" hidden><div class="panel"><h2>Crea <button class="x" id="cx" aria-label="Chiudi">×</button></h2><div id="recs"></div></div></div>
+<div class="ov" id="dead" hidden><div class="card"><h1>Sei<br><span>caduto</span></h1><p id="dsum"></p><button class="go" id="again">Riprova</button><div class="best" id="best2"></div></div></div>
+
+<script>
+{
+const cv=document.getElementById('g'),ctx=cv.getContext('2d'),dk=document.createElement('canvas'),dx=dk.getContext('2d');
+const $=id=>document.getElementById(id);
+let W,H,DPR;
+const resize=()=>{DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;for(const c of [cv,dk]){c.width=W*DPR;c.height=H*DPR}cv.style.width=W+'px';cv.style.height=H+'px'};
+addEventListener('resize',resize);resize();
+
+const WS=2600,R=Math.random,DAY=150,NIGHT=80,CYC=DAY+NIGHT;
+const RAD={tree:24,rock:19,bush:15,crate:14,wall:20,fire:16};
+const HPS={tree:5,rock:6,bush:1,crate:1,wall:80,fire:1};
+const NAMES={legno:'Legno',pietra:'Pietra',bacche:'Bacche',stoffa:'Stoffa'};
+const REC=[
+ {id:'ascia',n:'Ascia',d:'Doppio legno e colpi più forti',c:{legno:4,pietra:2},tool:1},
+ {id:'piccone',n:'Piccone',d:'Doppia pietra dalle rocce',c:{legno:4,pietra:4},tool:1},
+ {id:'lancia',n:'Lancia',d:'Danno alto e più portata',c:{legno:6,pietra:3,stoffa:1},tool:1},
+ {id:'bende',n:'Bende',d:'+35 vita subito',c:{stoffa:2}},
+ {id:'muro',n:'Palizzata',d:'Blocca gli zombie davanti a te',c:{legno:5}},
+ {id:'fuoco',n:'Falò',d:'Luce e cure; gli zombie lo evitano',c:{legno:6,pietra:4}}
+];
+let S,keys={},joyV={x:0,y:0},hold=false,paused=true,best=0;
+try{best=+localStorage.getItem('zm_best')||0}catch(e){}
+
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function add(k,x,y){
+  if(x==null){do{x=60+R()*(WS-120);y=60+R()*(WS-120)}while(S&&Math.hypot(x-S.p.x,y-S.p.y)<180)}
+  const o={k,x,y,r:RAD[k],hp:HPS[k],s:Array.from({length:8},()=>.75+R()*.35),life:k=='fire'?150:0,v:R()};
+  S.obj.push(o);return o;
+}
+function newGame(){
+  S={p:{x:WS/2,y:WS/2,r:14,hp:100,hun:100,dir:0,cd:0,hurt:0,sw:0},inv:{legno:0,pietra:0,bacche:3,stoffa:0},tools:{},obj:[],zs:[],fx:[],resp:[],t:5,kills:0,night:false,over:false,spawnT:0};
+  const n=[['tree',190],['rock',110],['bush',75],['crate',28]];
+  for(const [k,c] of n)for(let i=0;i<c;i++)add(k);
+  S.deco=Array.from({length:520},()=>({x:R()*WS,y:R()*WS,r:20+R()*70,c:R()<.5?'rgba(74,88,52,.55)':R()<.6?'rgba(52,62,36,.6)':'rgba(92,80,56,.45)'}));
+  ui();
+}
+function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.opacity=0,1800)}
+function fx(x,y,txt,c){S.fx.push({x,y,txt,c,t:1})}
+
+/* ---- azioni ---- */
+const dmg=()=>S.tools.lancia?24:S.tools.ascia?13:7, rng=()=>S.tools.lancia?74:56;
+function act(){
+  const p=S.p;if(p.cd>0)return;
+  let tgt=null,bd=1e9;
+  for(const z of S.zs){const d=dist(p,z)-z.r;if(d<rng()&&d<bd){tgt=z;bd=d}}
+  if(!tgt)for(const o of S.obj){if(o.k=='wall'||o.k=='fire')continue;const d=dist(p,o)-o.r;if(d<rng()-14&&d<bd){tgt=o;bd=d}}
+  p.sw=.2;
+  if(!tgt){p.cd=.25;return}
+  p.dir=Math.atan2(tgt.y-p.y,tgt.x-p.x);p.cd=.38;
+  if(tgt.z){
+    tgt.hp-=dmg();tgt.hit=.15;tgt.x+=Math.cos(p.dir)*16;tgt.y+=Math.sin(p.dir)*16;
+    if(tgt.hp<=0){S.zs.splice(S.zs.indexOf(tgt),1);S.kills++;fx(tgt.x,tgt.y,'✕','#e6574a');if(R()<.35){S.inv.stoffa++;fx(tgt.x,tgt.y-18,'+1 stoffa','#efe6d2')}}
+    return;
+  }
+  const o=tgt;o.hit=.15;let get={};
+  if(o.k=='tree'){get.legno=S.tools.ascia?2:1;o.hp--}
+  else if(o.k=='rock'){get.pietra=S.tools.piccone?2:1;o.hp--}
+  else if(o.k=='bush'){get.bacche=2+(R()*2|0);o.hp=0}
+  else if(o.k=='crate'){get.stoffa=1+(R()*2|0);if(R()<.5)get.bacche=2;else get.pietra=2;o.hp=0}
+  let off=0;for(const k in get){S.inv[k]+=get[k];fx(o.x,o.y-20-off,'+'+get[k]+' '+k,'#efe6d2');off+=18}
+  if(o.hp<=0){S.obj.splice(S.obj.indexOf(o),1);S.resp.push({k:o.k,t:o.k=='crate'?90:45})}
+  ui();
+}
+function eat(){if(S.inv.bacche<=0){toast('Niente bacche!');return}if(S.p.hun>=99){toast('Sei sazio');return}S.inv.bacche--;S.p.hun=Math.min(100,S.p.hun+18);fx(S.p.x,S.p.y-24,'+fame','#e9b34a');ui()}
+const can=c=>Object.entries(c).every(([k,v])=>S.inv[k]>=v);
+function craft(id){
+  const r=REC.find(r=>r.id==id);if(!can(r.c)||(r.tool&&S.tools[id]))return;
+  for(const k in r.c)S.inv[k]-=r.c[k];
+  const p=S.p,fx2=p.x+Math.cos(p.dir)*46,fy=p.y+Math.sin(p.dir)*46;
+  if(r.tool){S.tools[id]=1;toast(r.n+' pronta')}
+  else if(id=='bende'){p.hp=Math.min(100,p.hp+35);toast('Ferite curate')}
+  else{add(id=='muro'?'wall':'fire',fx2,fy);toast(r.n+' piazzat'+(id=='muro'?'a':'o'))}
+  ui();renderRecs();
+}
+function renderRecs(){
+  $('recs').innerHTML=REC.map(r=>{const own=r.tool&&S.tools[r.id];
+    const cost=Object.entries(r.c).map(([k,v])=>`<span class="${S.inv[k]<v?'no':''}">${v} ${NAMES[k].toLowerCase()}</span>`).join(' · ');
+    return `<div class="rec"><div><b>${r.n}</b><small>${r.d}</small></div><button data-id="${r.id}" ${own||!can(r.c)?'disabled':''}>${own?'Fatto':'Crea'}</button><div class="cost">${cost}</div></div>`}).join('');
+}
+$('recs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)craft(b.dataset.id)});
+
+/* ---- HUD ---- */
+function ui(){
+  const p=S.p;$('hp').firstChild.style.width=Math.max(0,p.hp)+'%';$('hu').firstChild.style.width=Math.max(0,p.hun)+'%';
+  const tools=['ascia','piccone','lancia'].filter(t=>S.tools[t]).map(t=>`<b>${t[0].toUpperCase()+t.slice(1)}</b>`).join('');
+  $('inv').innerHTML=Object.keys(NAMES).map(k=>`<b>${NAMES[k]}<em>${S.inv[k]}</em></b>`).join('')+tools;
+}
+
+/* ---- loop ---- */
+function step(dt){
+  const p=S.p;S.t+=dt;
+  const tc=S.t%CYC,night=tc>=DAY,day=Math.floor(S.t/CYC)+1;
+  if(night!=S.night){S.night=night;toast(night?'Cala la notte…':'Giorno '+day+' — ce l\'hai fatta')}
+  S.day=day;
+  // movimento
+  let mx=joyV.x+((keys.d||keys.arrowright)?1:0)-((keys.a||keys.arrowleft)?1:0),my=joyV.y+((keys.s||keys.arrowdown)?1:0)-((keys.w||keys.arrowup)?1:0);
+  const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
+  if(m>.1){p.x+=mx*160*dt;p.y+=my*160*dt;p.dir=Math.atan2(my,mx);p.walk=(p.walk||0)+dt*10}
+  p.x=Math.max(20,Math.min(WS-20,p.x));p.y=Math.max(20,Math.min(WS-20,p.y));
+  for(const o of S.obj)if(o.k!='fire')push(p,o);
+  p.cd-=dt;p.sw-=dt;p.hurt-=dt;
+  if(hold||keys[' '])act();
+  // fame e vita
+  p.hun-=dt*.55;if(p.hun<=0){p.hun=0;p.hp-=dt*2.5}else if(p.hun>55&&p.hp<100)p.hp+=dt*.6;
+  let nearFire=false;
+  for(let i=S.obj.length-1;i>=0;i--){const o=S.obj[i];o.hit=(o.hit||0)-dt;if(o.k=='fire'){o.life-=dt;if(o.life<=0){S.obj.splice(i,1);continue}if(dist(o,p)<120)nearFire=true}}
+  if(nearFire)p.hp=Math.min(100,p.hp+dt*3);
+  // respawn risorse
+  for(let i=S.resp.length-1;i>=0;i--){if((S.resp[i].t-=dt)<=0){add(S.resp[i].k);S.resp.splice(i,1)}}
+  // zombie
+  const want=night?6+day*3:2+day,cap=Math.min(want,45);
+  S.spawnT-=dt;
+  if(S.zs.length<cap&&S.spawnT<=0){S.spawnT=night?1.2:4;const a=R()*Math.PI*2,d=Math.max(W,H)*.6+80;
+    const x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d;
+    if(x>0&&y>0&&x<WS&&y<WS)S.zs.push({z:1,x,y,r:15,hp:28+day*6,max:28+day*6,wa:R()*6.3,sp:(night?78:52)+day*2.5+R()*12,ph:R()*6})}
+  for(const z of S.zs){
+    const d=dist(z,p),aggro=night?650:320;let ax,ay;
+    if(d<aggro){ax=(p.x-z.x)/d;ay=(p.y-z.y)/d}else{if(R()<dt*.5)z.wa+=R()*2-1;ax=Math.cos(z.wa);ay=Math.sin(z.wa)}
+    for(const o of S.obj)if(o.k=='fire'){const fd=dist(z,o);if(fd<140){ax+=(z.x-o.x)/fd*2.2;ay+=(z.y-o.y)/fd*2.2}}
+    const am=Math.hypot(ax,ay)||1;z.x+=ax/am*z.sp*dt;z.y+=ay/am*z.sp*dt;z.ph+=dt*6;z.hit=(z.hit||0)-dt;z.dir=Math.atan2(ay,ax);
+    for(const o of S.obj)if(o.k!='fire'&&push(z,o)&&o.k=='wall'){o.hp-=dt*12;o.hit=.1}
+    if(d<z.r+p.r+4){p.hp-=dt*(night?13:9);p.hurt=.2}
+    if(d>1600)z.gone=1;
+  }
+  S.zs=S.zs.filter(z=>!z.gone);
+  for(let i=S.obj.length-1;i>=0;i--)if(S.obj[i].k=='wall'&&S.obj[i].hp<=0){S.obj.splice(i,1);toast('Palizzata distrutta!')}
+  for(const f of S.fx){f.t-=dt*1.1;f.y-=dt*30}S.fx=S.fx.filter(f=>f.t>0);
+  if(p.hp<=0)die();
+}
+function push(e,o){const dxx=e.x-o.x,dy=e.y-o.y,d=Math.hypot(dxx,dy)||.01,mn=e.r+o.r*.8;if(d<mn){e.x=o.x+dxx/d*mn;e.y=o.y+dy/d*mn;return true}return false}
+function die(){
+  S.over=true;paused=true;const days=S.day-1+((S.t%CYC)/CYC);
+  if(S.day>best){best=S.day;try{localStorage.setItem('zm_best',best)}catch(e){}}
+  $('dsum').textContent=`Sei arrivato al giorno ${S.day} e hai abbattuto ${S.kills} zombie.`;
+  $('best2').textContent='Record: giorno '+best;$('dead').hidden=false;
+}
+
+/* ---- disegno ---- */
+function draw(){
+  const p=S.p,cx=Math.max(0,Math.min(WS-W,p.x-W/2)),cy=Math.max(0,Math.min(WS-H,p.y-H/2)),T=performance.now()/1000;
+  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#3d4a2c';ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.translate(-cx,-cy);
+  const vis=o=>o.x>cx-90&&o.x<cx+W+90&&o.y>cy-90&&o.y<cy+H+90;
+  for(const d of S.deco)if(vis(d)){ctx.fillStyle=d.c;ctx.beginPath();ctx.ellipse(d.x,d.y,d.r,d.r*.6,0,0,7);ctx.fill()}
+  ctx.strokeStyle='#1d2316';ctx.lineWidth=8;ctx.strokeRect(0,0,WS,WS);
+  const list=S.obj.filter(vis).concat(S.zs.filter(vis),[p]).sort((a,b)=>a.y-b.y);
+  for(const o of list){
+    ctx.save();ctx.translate(o.x,o.y);if(o.hit>0)ctx.translate(R()*4-2,R()*4-2);
+    ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(4,(o.r||14)*.7,(o.r||14)*1.05,(o.r||14)*.45,0,0,7);ctx.fill();
+    if(o===p)drawP(o,T);else if(o.z)drawZ(o);else drawO(o,T);
+    ctx.restore();
+  }
+  for(const f of S.fx){ctx.globalAlpha=Math.min(1,f.t*2);ctx.fillStyle=f.c;ctx.font='700 16px "Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.fillText(f.txt,f.x,f.y)}
+  ctx.globalAlpha=1;ctx.restore();
+  // buio
+  const tc=S.t%CYC;let a=tc<DAY?Math.max(0,(tc-(DAY-15))/15)*.86:tc>CYC-15?(CYC-tc)/15*.86:.86;
+  if(tc<12&&S.t>CYC)a=Math.max(a,(12-tc)/12*.5);
+  if(a>.01){
+    dx.setTransform(DPR,0,0,DPR,0,0);dx.globalCompositeOperation='source-over';dx.clearRect(0,0,W,H);dx.fillStyle=`rgba(8,10,24,${a})`;dx.fillRect(0,0,W,H);
+    dx.globalCompositeOperation='destination-out';
+    const hole=(x,y,r)=>{const g=dx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.6,'rgba(0,0,0,.7)');g.addColorStop(1,'rgba(0,0,0,0)');dx.fillStyle=g;dx.fillRect(x-r,y-r,r*2,r*2)};
+    hole(p.x-cx,p.y-cy,170);
+    for(const o of S.obj)if(o.k=='fire'&&vis(o))hole(o.x-cx,o.y-cy,200+Math.sin(T*9+o.v*9)*10);
+    ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(dk,0,0);
+  }
+  if(p.hurt>0||p.hp<25){ctx.setTransform(DPR,0,0,DPR,0,0);const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);g.addColorStop(0,'rgba(160,20,20,0)');g.addColorStop(1,`rgba(160,20,20,${p.hurt>0?.45:.25+Math.sin(T*5)*.1})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+}
+function drawO(o,T){
+  const c=ctx;
+  if(o.k=='tree'){c.fillStyle='#5a3d22';c.fillRect(-4,-2,8,16);c.fillStyle='#22361b';c.beginPath();c.arc(0,-10,o.r,0,7);c.fill();c.fillStyle='#2f4a24';c.beginPath();c.arc(-5,-15,o.r*.72,0,7);c.fill();c.fillStyle='#4a6a32';c.beginPath();c.arc(-9,-20,o.r*.35,0,7);c.fill()}
+  else if(o.k=='rock'){c.beginPath();o.s.forEach((s,i)=>{const a=i/8*Math.PI*2;c.lineTo(Math.cos(a)*o.r*s,Math.sin(a)*o.r*s*.8-4)});c.closePath();c.fillStyle='#6f7068';c.fill();c.fillStyle='#9a9a90';c.beginPath();c.ellipse(-5,-10,o.r*.4,o.r*.22,-.4,0,7);c.fill()}
+  else if(o.k=='bush'){c.fillStyle='#2c4420';c.beginPath();c.arc(-6,0,10,0,7);c.arc(6,-2,11,0,7);c.arc(0,-8,10,0,7);c.fill();c.fillStyle='#d23a3a';for(const [x,y] of [[-6,-4],[4,-8],[7,1],[-1,2]]){c.beginPath();c.arc(x,y,2.6,0,7);c.fill()}}
+  else if(o.k=='crate'){c.fillStyle='#8a6232';c.fillRect(-13,-18,26,24);c.strokeStyle='#5a3d1c';c.lineWidth=2;c.strokeRect(-13,-18,26,24);c.beginPath();c.moveTo(-13,-18);c.lineTo(13,6);c.stroke();c.fillStyle='#e2662b';c.fillRect(-3,-22,6,4)}
+  else if(o.k=='wall'){for(let i=-2;i<=2;i++){c.fillStyle=i%2?'#6b4a26':'#7d5a30';c.fillRect(i*8-4,-26,8,32);c.beginPath();c.moveTo(i*8-4,-26);c.lineTo(i*8,-33);c.lineTo(i*8+4,-26);c.fill()}c.fillStyle='#4a321a';c.fillRect(-20,-14,40,4);if(o.hp<80){c.fillStyle='#000a';c.fillRect(-18,-42,36,4);c.fillStyle='#e2662b';c.fillRect(-18,-42,36*o.hp/80,4)}}
+  else if(o.k=='fire'){c.fillStyle='#55554e';for(let i=0;i<7;i++){const a=i/7*6.28;c.beginPath();c.arc(Math.cos(a)*13,Math.sin(a)*8,4,0,7);c.fill()}const f=Math.min(1,o.life/30),h=(14+Math.sin(T*12+o.v*9)*3)*f;c.fillStyle='#e2662b';c.beginPath();c.moveTo(-8*f,0);c.quadraticCurveTo(0,-h*2.2,8*f,0);c.fill();c.fillStyle='#ffd36a';c.beginPath();c.moveTo(-4*f,0);c.quadraticCurveTo(0,-h*1.3,4*f,0);c.fill()}
+}
+function drawP(p,T){
+  const c=ctx,b=Math.sin(p.walk||0)*2;c.rotate(0);
+  c.fillStyle=p.hurt>0?'#ff7a6a':'#6b5a3a';c.beginPath();c.ellipse(0,-6+b*.3,13,11,0,0,7);c.fill();
+  c.fillStyle='#e2662b';c.fillRect(-11,-10,22,4);
+  c.fillStyle='#d9b48a';c.beginPath();c.arc(0,-20,8,0,7);c.fill();c.fillStyle='#3a2a1a';c.beginPath();c.arc(0,-22,8,Math.PI,0);c.fill();
+  const sw=p.sw>0?Math.sin(p.sw/.2*Math.PI)*1.1:0,a=p.dir-.6+sw*1.2,len=S.tools.lancia?34:S.tools.ascia||S.tools.piccone?24:14;
+  c.strokeStyle='#5a3d22';c.lineWidth=3;c.beginPath();c.moveTo(0,-8);c.lineTo(Math.cos(a)*len,-8+Math.sin(a)*len);c.stroke();
+  if(len>14){c.fillStyle=S.tools.lancia?'#cfcfc4':'#9a9a90';c.beginPath();c.arc(Math.cos(a)*len,-8+Math.sin(a)*len,4,0,7);c.fill()}
+}
+function drawZ(z){
+  const c=ctx,w=Math.sin(z.ph)*3;
+  c.strokeStyle='#5f7a3e';c.lineWidth=4;c.lineCap='round';for(const s of [-1,1]){c.beginPath();c.moveTo(s*8,-8);c.lineTo(s*8+Math.cos(z.dir)*16,-8+Math.sin(z.dir)*16+s*w);c.stroke()}
+  c.fillStyle=z.hit>0?'#fff':'#4d5e33';c.beginPath();c.ellipse(0,-6,12,10,0,0,7);c.fill();
+  c.fillStyle=z.hit>0?'#fff':'#7d9455';c.beginPath();c.arc(0,-19,8,0,7);c.fill();
+  c.fillStyle='#ff3a2a';c.fillRect(-4+Math.cos(z.dir)*2,-21,2.5,2.5);c.fillRect(2+Math.cos(z.dir)*2,-21,2.5,2.5);
+  if(z.hp<z.max){c.fillStyle='#000a';c.fillRect(-14,-34,28,4);c.fillStyle='#e6574a';c.fillRect(-14,-34,28*z.hp/z.max,4)}
+}
+let last=0,uiT=0;
+function loop(t){
+  const dt=Math.min(.05,(t-last)/1000||0);last=t;
+  if(!paused&&!S.over){step(dt);uiT-=dt;if(uiT<=0){uiT=.15;ui();const tc=S.t%CYC;$('day').textContent=`Giorno ${S.day} · ${tc<DAY?'giorno':'notte'} ${Math.ceil(((tc<DAY?DAY:CYC)-tc))}s`}}
+  if(S)draw();requestAnimationFrame(loop);
+}
+
+/* ---- input ---- */
+const joy=$('joy'),knob=joy.firstChild;let jid=null,jc={x:0,y:0};
+const home=()=>{joy.style.left='';joy.style.top='';joy.style.bottom='';knob.style.transform=''};
+cv.addEventListener('pointerdown',e=>{if(jid!==null||e.clientX>W*.6)return;jid=e.pointerId;jc={x:e.clientX,y:e.clientY};joy.style.left=(e.clientX-60)+'px';joy.style.top=(e.clientY-60)+'px';joy.style.bottom='auto';cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(e.pointerId!==jid)return;let x=e.clientX-jc.x,y=e.clientY-jc.y;const d=Math.hypot(x,y),mx=46;if(d>mx){x=x/d*mx;y=y/d*mx}knob.style.transform=`translate(${x}px,${y}px)`;joyV={x:x/mx,y:y/mx}});
+const jend=e=>{if(e.pointerId!==jid)return;jid=null;joyV={x:0,y:0};home()};
+cv.addEventListener('pointerup',jend);cv.addEventListener('pointercancel',jend);
+const bA=$('bAct');bA.addEventListener('pointerdown',e=>{e.preventDefault();hold=true});
+for(const ev of ['pointerup','pointerleave','pointercancel'])bA.addEventListener(ev,()=>hold=false);
+$('bEat').addEventListener('click',()=>!paused&&eat());
+const openCraft=()=>{if(S.over)return;paused=true;renderRecs();$('craft').hidden=false};
+const closeCraft=()=>{$('craft').hidden=true;paused=false};
+$('bCraft').addEventListener('click',openCraft);$('cx').addEventListener('click',closeCraft);
+$('craft').addEventListener('click',e=>{if(e.target.id=='craft')closeCraft()});
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(k==' ')e.preventDefault();if(k=='e'&&!paused)eat();if(k=='c')$('craft').hidden?openCraft():closeCraft()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+addEventListener('blur',()=>{keys={};hold=false});
+const start=()=>{newGame();$('start').hidden=true;$('dead').hidden=true;paused=false;toast('Giorno 1')};
+$('play').addEventListener('click',start);$('again').addEventListener('click',start);
+$('best').textContent=best?'Record: giorno '+best:'';
+newGame();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
