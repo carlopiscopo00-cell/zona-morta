@@ -109,6 +109,8 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
     <label>Qualità grafica<div class="seg" id="segQ"><button data-q="bassa">Bassa</button><button data-q="media">Media</button><button data-q="alta">Alta</button></div></label>
     <label>Sensibilità telecamera<input type="range" id="rSens" min="0.4" max="2" step="0.1"></label>
     <label>Distanza visuale<input type="range" id="rDist" min="0.6" max="1.4" step="0.05"></label>
+    <label>Volume effetti<input type="range" id="rVol" min="0" max="1" step="0.05"></label>
+    <label>Volume musica<input type="range" id="rMus" min="0" max="1" step="0.05"></label>
   </div>
   <button class="go2 alt" id="bQuit">Salva ed esci</button>
 </div></div>
@@ -221,6 +223,7 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/SkeletonUtils.js"></script>
 <script src="icons.js"></script>
+<script src="audio.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

@@ -567,6 +567,8 @@ function updateChunks() {
   for (const [k, ch] of chunks) if (Math.abs(ch.cx - pcx) > 2 || Math.abs(ch.cz - pcz) > 2) dropChunk(k, ch);
 }
 const chunkAt = (x, z) => chunks.get(Math.round(x / CS) + ',' + Math.round(z / CS));
+function onRoad(x, z) { const ch = chunkAt(x, z); return !!ch && ((roadX(ch.cx, ch.cz) && Math.abs(z - ch.oz) < 3.2) || (roadZ(ch.cx, ch.cz) && Math.abs(x - ch.ox) < 3.2)); }
+function panOf(o) { const dx = o.x - G.p.x, dz = o.z - G.p.z; return Math.max(-1, Math.min(1, (dx * Math.cos(S.yaw) - dz * Math.sin(S.yaw)) / 10)); }
 function houseAt(x, z) {
   for (const ch of chunks.values()) { if (Math.abs(ch.ox - x) > CS || Math.abs(ch.oz - z) > CS) continue; for (const h of ch.houses) if (Math.abs(x - h.x) < h.hw && Math.abs(z - h.z) < h.hd) return h; }
   return null;
@@ -720,7 +722,7 @@ function renderDetail() {
 function useItem(s, i) {
   const u = IT[s.id].use, p = G.p;
   p.hp = Math.min(100, p.hp + (u.hp || 0)); p.hun = Math.min(100, p.hun + (u.hun || 0)); p.thi = Math.min(100, p.thi + (u.thi || 0));
-  s.n--; if (!s.n) { G.inv[i] = null; sel = null; } toast(s.id === 'acqua' ? 'Bevi' : u.hp ? 'Ti curi le ferite' : 'Mangi'); bars();
+  (s.id === 'acqua' ? SFX.drink : SFX.eat)(); s.n--; if (!s.n) { G.inv[i] = null; sel = null; } toast(s.id === 'acqua' ? 'Bevi' : u.hp ? 'Ti curi le ferite' : 'Mangi'); bars();
 }
 function equip(i) {
   const s = G.inv[i], it = IT[s.id], old = G.eq[it.slot];
@@ -751,7 +753,7 @@ $('pbody').addEventListener('click', e => {
   if (b.dataset.craft) {
     const r = RECIPES.find(x => x.id === b.dataset.craft); if (!hasAll(r.c) || (r.bench && !nearBench())) return;
     if (IT[r.id].st === 1 && G.inv.indexOf(null) < 0 && !Object.keys(r.c).some(k => count(k) === r.c[k])) { toast('Non hai spazio', '#ff6a5a'); return; }
-    for (const k in r.c) take(k, r.c[k]);
+    for (const k in r.c) take(k, r.c[k]); SFX.craft();
     const left = addItem(r.id, r.n || 1); if (left) toast('Inventario pieno: ' + IT[r.id].n + ' persa', '#ff6a5a'); else toast(IT[r.id].n + ' pronta');
     noise(G.p.x, G.p.z, 3, false); renderPanel(); save(); return;
   }
@@ -790,19 +792,23 @@ $('hotbar').addEventListener('click', e => {
   hotSig = ''; hotbar(); save();
 });
 /* --- pausa e impostazioni --- */
-const SET = Object.assign({ q: 'media', sens: 1, dist: 1 }, (() => { try { return JSON.parse(localStorage.getItem('zm_settings')) || {}; } catch (_) { return {}; } })());
+const SET = Object.assign({ q: 'media', sens: 1, dist: 1, vol: .8, mus: .6 }, (() => { try { return JSON.parse(localStorage.getItem('zm_settings')) || {}; } catch (_) { return {}; } })());
 function applySettings() {
   const dpr = devicePixelRatio || 1;
   ren.setPixelRatio(SET.q === 'bassa' ? 1 : SET.q === 'media' ? Math.min(1.4, dpr) : Math.min(2, dpr));
   sun.castShadow = SET.q !== 'bassa'; const ms = SET.q === 'alta' ? 2048 : 1024;
   if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   document.querySelectorAll('#segQ button').forEach(b => b.setAttribute('aria-pressed', b.dataset.q === SET.q));
-  $('rSens').value = SET.sens; $('rDist').value = SET.dist; S.zoomSet = SET.dist; resize();
+  $('rSens').value = SET.sens; $('rDist').value = SET.dist; $('rVol').value = SET.vol; $('rMus').value = SET.mus; SFX.setVolume(SET.vol, SET.mus); S.zoomSet = SET.dist; resize();
   try { localStorage.setItem('zm_settings', JSON.stringify(SET)); } catch (_) {}
 }
 $('segQ').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { SET.q = b.dataset.q; applySettings(); } });
 $('rSens').addEventListener('input', e => { SET.sens = +e.target.value; applySettings(); });
 $('rDist').addEventListener('input', e => { SET.dist = +e.target.value; applySettings(); });
+$('rVol').addEventListener('input', e => { SET.vol = +e.target.value; applySettings(); });
+$('rMus').addEventListener('input', e => { SET.mus = +e.target.value; applySettings(); });
+addEventListener('pointerdown', () => SFX.init(), true); addEventListener('keydown', () => SFX.init(), true);
+document.addEventListener('click', e => { if (e.target.closest('button,.hs,.slot')) SFX.click(); }, true);
 $('bPause').onclick = () => { if (!G || S.dead) return; cancelSearch(); S.paused = true; $('pauseMenu').hidden = false; };
 $('bResume').onclick = () => { $('pauseMenu').hidden = true; S.paused = false; };
 $('bQuit').onclick = () => { save(); $('pauseMenu').hidden = true; S.paused = true; const sv2 = loadSave(); if (sv2) { $('bCont').hidden = false; $('bNew').classList.add('alt'); $('startNote').textContent = `Partita salvata: giorno ${Math.floor(sv2.t / CYC) + 1}`; } $('start').hidden = false; };
@@ -830,7 +836,7 @@ $('bPlace').onclick = () => {
   const b = S.build; if (!b) return; const P = PIECES[b.k];
   if (!b.ok) { toast(!hasAll(P.c) ? 'Materiali insufficienti' : P.bench && !nearBench() ? 'Serve un banco da lavoro vicino' : 'Non c\'è spazio qui', '#ff6a5a'); return; }
   for (const k in P.c) take(k, P.c[k]);
-  addBuild({ id: G.bid++, k: b.k, x: b.x, z: b.z, rot: b.rot, hp: P.hp }); syncBuilds();
+  addBuild({ id: G.bid++, k: b.k, x: b.x, z: b.z, rot: b.rot, hp: P.hp }); syncBuilds(); SFX.build();
   noise(b.x, b.z, 7, true); save();
   if (!hasAll(P.c)) { toast('Materiali finiti'); stopBuild(); }
 };
@@ -879,15 +885,15 @@ function act() {
   if (c.k === 'bench') { S.hold = false; openPanel('craft'); return; }
   if (c.k === 'sleep') { S.hold = false; sleep(); return; }
   if (c.k === 'talk') { S.hold = false; openDialog(c.tg); return; }
-  if (c.k === 'grab') { const pk = c.tg; if (gain(pk.item, 1, pk.x, pk.z, 1)) { pk.done = true; G.taken[pk.id] = G.t; pk.mesh.visible = false; S.swing = (S.swing || 0); S.cd = .3; } return; }
+  if (c.k === 'grab') { const pk = c.tg; if (gain(pk.item, 1, pk.x, pk.z, 1)) { SFX.pickup(); pk.done = true; G.taken[pk.id] = G.t; pk.mesh.visible = false; S.swing = (S.swing || 0); S.cd = .3; } return; }
   S.sw = .3; S.swing = (S.swing || 0) + 1;
   if (c.k === 'hit' || c.k === 'air') {
     S.cd = .5;
-    if (c.k === 'air') { noise(p.x, p.z, 3, false); return; }
+    SFX.swing(); if (c.k === 'air') { noise(p.x, p.z, 3, false); return; }
     const z = c.tg; face(z.x, z.z);
-    if (z.isNpc) { const sn = !z.hostile && !z.stealing; npcHit(z, (w ? w.dmg : 8) * (sn ? 2 : 1), true); wear(); noise(p.x, p.z, 7, true); return; }
+    if (z.isNpc) { const sn = !z.hostile && !z.stealing; SFX.hit(sn); npcHit(z, (w ? w.dmg : 8) * (sn ? 2 : 1), true); wear(); noise(p.x, p.z, 7, true); return; }
     const sneaky = z.state !== 'chase', dmg = (w ? w.dmg : 8) * (sneaky ? 3 : 1);
-    z.hp -= dmg; z.hit = .18; wear(); const d = Math.hypot(z.x - p.x, z.z - p.z) || 1; z.x += (z.x - p.x) / d * .7; z.z += (z.z - p.z) / d * .7;
+    z.hp -= dmg; z.hit = .18; wear(); SFX.hit(sneaky); const d = Math.hypot(z.x - p.x, z.z - p.z) || 1; z.x += (z.x - p.x) / d * .7; z.z += (z.z - p.z) / d * .7;
     if (sneaky) floater(z.x, 2.5, z.z, 'Colpo furtivo!', '#9fd67a');
     noise(p.x, p.z, sneaky ? 4 : 7, !sneaky);
     if (z.hp <= 0) killZombie(z, true); else { z.state = 'chase'; z.last = G.t; z.tx = p.x; z.tz = p.z; }
@@ -895,10 +901,10 @@ function act() {
   }
   S.cd = .45;
   const R = c.tg; face(R.x, R.z);
-  if (c.k === 'chop') { const n = w && w.tool === 'axe' ? 2 : 1; if (gain('legno', n, R.x, R.z, 2.5)) { R.hp -= n; if (w && w.tool === 'axe') wear(); } noise(p.x, p.z, 6, true); if (R.hp <= 0) { R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
-  else if (c.k === 'mine') { const n = w && w.tool === 'pick' ? 2 : 1; if (gain('pietra', n, R.x, R.z, 1.5)) { R.hp -= n; if (w && w.tool === 'pick') wear(); } noise(p.x, p.z, 7, true); if (R.hp <= 0) { R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
-  else if (c.k === 'pick') { if (gain('bacche', 2 + ((RND() * 2) | 0), R.x, R.z, 1.4)) { R.berries = false; G.taken[R.id] = G.t; setInst(R, false, true); } noise(p.x, p.z, 1.5, false); }
-  else if (c.k === 'drink') { p.thi = Math.min(100, p.thi + 22); floater(p.x, 2.2, p.z, '+sete', '#5fb0d9'); S.cd = .7; noise(p.x, p.z, 2, false); }
+  if (c.k === 'chop') { SFX.chop(); const n = w && w.tool === 'axe' ? 2 : 1; if (gain('legno', n, R.x, R.z, 2.5)) { R.hp -= n; if (w && w.tool === 'axe') wear(); } noise(p.x, p.z, 6, true); if (R.hp <= 0) { R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
+  else if (c.k === 'mine') { SFX.stone(); const n = w && w.tool === 'pick' ? 2 : 1; if (gain('pietra', n, R.x, R.z, 1.5)) { R.hp -= n; if (w && w.tool === 'pick') wear(); } noise(p.x, p.z, 7, true); if (R.hp <= 0) { R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
+  else if (c.k === 'pick') { SFX.rustle(); if (gain('bacche', 2 + ((RND() * 2) | 0), R.x, R.z, 1.4)) { R.berries = false; G.taken[R.id] = G.t; setInst(R, false, true); } noise(p.x, p.z, 1.5, false); }
+  else if (c.k === 'drink') { SFX.drink(); p.thi = Math.min(100, p.thi + 22); floater(p.x, 2.2, p.z, '+sete', '#5fb0d9'); S.cd = .7; noise(p.x, p.z, 2, false); }
 }
 function sleep() {
   if (nightW < .5) { toast('Dormi solo di notte'); return; }
@@ -909,9 +915,9 @@ function sleep() {
 }
 const DUR = { auto: 2.2, crate: 1.4, frigo: 1.4, credenza: 1.8, armadio: 2, comodino: 1.2, libreria: 1.6, lavabo: 1.2, garage: 1.8 };
 function startSearch(c) {
-  face(c.x, c.z); S.search = { c, t: 0, dur: DUR[c.k] || 1.5, nt: 0 };
+  face(c.x, c.z); S.search = { c, t: 0, dur: DUR[c.k] || 1.5, nt: 0 }; SFX.rustle();
   noise(G.p.x, G.p.z, c.car ? 4 : 3, true);
-  if (c.car && RND() < .15) { noise(c.x, c.z, 30, true); toast('ALLARME! Scappa o preparati', '#ff6a5a'); }
+  if (c.car && RND() < .15) { SFX.alarm(); noise(c.x, c.z, 30, true); toast('ALLARME! Scappa o preparati', '#ff6a5a'); }
 }
 function cancelSearch(msg) { if (!S.search) return; S.search = null; bA.style.setProperty('--p', 0); if (msg) toast(msg); }
 function roll(k) {
@@ -1031,7 +1037,7 @@ function updateNpcs(dt, night, hidden) {
     if (n.stealing) { const k = 1 / (d || 1); tx = n.x - dx * k * 5; tz = n.z - dz * k * 5; sp = 4.8; st = 'run'; }
     else if (n.type === 'bandit' && n.hostile) {
       n.sit = false; tx = p.x; tz = p.z; sp = d > 2 ? 4.2 : 0; st = sp ? 'run' : 'idle';
-      if (d < 1.6) { n.rot = Math.atan2(dx, dz); if (n.cd <= 0) { n.cd = 1; n.atkT = .5; playA(n.c, 'attack', .08, true, true); n.c.acts.attack && (n.c.acts.attack.timeScale = 2.2); const dmg = Math.round(12 * (1 - Math.min(.6, armor() / 100))); p.hp -= dmg; S.hurt = .3; floater(p.x, 2.2, p.z, '-' + dmg, '#ff6a5a'); cancelSearch(); noise(p.x, p.z, 6, false); } }
+      if (d < 1.6) { n.rot = Math.atan2(dx, dz); if (n.cd <= 0) { n.cd = 1; n.atkT = .5; playA(n.c, 'attack', .08, true, true); n.c.acts.attack && (n.c.acts.attack.timeScale = 2.2); const dmg = Math.round(12 * (1 - Math.min(.6, armor() / 100))); p.hp -= dmg; S.hurt = .3; SFX.hurt(); floater(p.x, 2.2, p.z, '-' + dmg, '#ff6a5a'); cancelSearch(); noise(p.x, p.z, 6, false); } }
     } else if (n.type === 'bandit' && !n.paid) {
       if (!n.alert && npcSees(n, d, night, hidden)) { n.alert = true; n.sit = false; floater(n.x, 2.5, n.z, '!', '#ff6a5a'); }
       if (n.alert) { if (d > 3.2) { tx = p.x; tz = p.z; sp = 3.2; st = 'walk'; } else if (!n.demanded) { n.demanded = true; S.hold = false; openDialog(n, 'demand'); } }
@@ -1184,6 +1190,7 @@ function step(dt) {
     const Y = S.yaw, fx = -Math.sin(Y), fz = -Math.cos(Y), rx = Math.cos(Y), rz = -Math.sin(Y);
     const mx = rx * jx - fx * jy, mz = rz * jx - fz * jy, sp = (S.sneak ? 2.1 : 4.6) * Math.min(1, jm);
     p.x += mx * sp * dt; p.z += mz * sp * dt; p.rot = Math.atan2(mx, mz); S.walk += dt * sp * 2.2;
+    S.stepT = (S.stepT || 0) - dt * sp; if (S.stepT <= 0) { S.stepT = 1.6; SFX.step(S.inside ? 'wood' : onRoad(p.x, p.z) ? 'asphalt' : 'grass', S.sneak); }
     S.noiseT -= dt; if (S.noiseT <= 0 && !S.sneak) { S.noiseT = .5; noise(p.x, p.z, (jm > .7 ? 6 : 4) * (G.eq.piedi ? .75 : 1), false); }
   }
   collide(p, .36, false);
@@ -1192,7 +1199,7 @@ function step(dt) {
   if (S.search) {
     const s = S.search, c = s.c; s.t += dt; s.nt -= dt;
     if (Math.hypot(c.ix - p.x, c.iz - p.z) > 2.4) cancelSearch('Troppo lontano');
-    else { if (s.nt <= 0) { s.nt = 1; noise(p.x, p.z, 3, false); } bA.style.setProperty('--p', Math.min(100, s.t / s.dur * 100)); if (s.t >= s.dur) finishSearch(c); }
+    else { if (s.nt <= 0) { s.nt = 1; noise(p.x, p.z, 3, false); SFX.rustle(); } bA.style.setProperty('--p', Math.min(100, s.t / s.dur * 100)); if (s.t >= s.dur) finishSearch(c); }
   }
   p.hun -= dt * .16; p.thi -= dt * .23;
   if (p.hun <= 0) { p.hun = 0; p.hp -= dt * 1.5; } if (p.thi <= 0) { p.thi = 0; p.hp -= dt * 1.8; }
@@ -1221,7 +1228,7 @@ function step(dt) {
     if (hidden && !(z.state === 'chase' && d < 2.5)) range = 0;
     const zh = houseAt(z.x, z.z); if (zh !== inH && d > 2.5 && z.state !== 'chase') range = 0;
     const seen = d < range && (Math.abs(angDiff(Math.atan2(dx, dz), z.rot)) < 1.05 || d < 2 || z.state === 'chase');
-    if (seen) { if (z.state !== 'chase') { floater(z.x, 2.6, z.z, '!', '#ff6a5a'); noise(z.x, z.z, 6, false); if (d > 5 && RND() < .5) z.scream = 1.4; } z.state = 'chase'; z.tx = p.x; z.tz = p.z; z.last = G.t; }
+    if (seen) { if (z.state !== 'chase') { floater(z.x, 2.6, z.z, '!', '#ff6a5a'); noise(z.x, z.z, 6, false); if (d > 5 && RND() < .5) { z.scream = 1.4; SFX.scream(d, panOf(z)); } else SFX.groan(d, panOf(z)); } z.state = 'chase'; z.tx = p.x; z.tz = p.z; z.last = G.t; }
     z.d = d; if (z.scream > 0) z.scream -= dt;
     else if (z.state === 'chase' && G.t - z.last > 3.5) z.state = 'inv';
     let ax = 0, az = 0, sp = 0;
@@ -1239,12 +1246,15 @@ function step(dt) {
     if (am > .01 && sp > 0) { ax /= am; az /= am; z.x += ax * sp * z.sp * dt; z.z += az * sp * z.sp * dt; z.rot += angDiff(Math.atan2(ax, az), z.rot) * Math.min(1, dt * 8); z.ph += dt * sp * 2.4; }
     const hb = collide(z, .38, true);
     if (hb && z.state === 'chase' && hb.hp < 900) { hb.hp -= dt * 15; if (hb.hp <= 0) { removeBuild(hb); toast(PIECES[hb.k].n + ' distrutto!', '#ff6a5a'); } }
-    if (z.state === 'chase' && d < 1.35) { z.atk += dt; if (z.atk > .75) { z.atk = 0; if (Math.hypot(p.x - z.x, p.z - z.z) < 1.7) { const dmg = Math.round((night ? 12 : 9) * (1 - Math.min(.6, armor() / 100))); p.hp -= dmg; S.hurt = .3; floater(p.x, 2.2, p.z, '-' + dmg, '#ff6a5a'); cancelSearch(); } } } else z.atk = 0;
+    if (z.state === 'chase' && d < 1.35) { z.atk += dt; if (z.atk > .75) { z.atk = 0; if (Math.hypot(p.x - z.x, p.z - z.z) < 1.7) { const dmg = Math.round((night ? 12 : 9) * (1 - Math.min(.6, armor() / 100))); p.hp -= dmg; S.hurt = .3; SFX.hurt(); floater(p.x, 2.2, p.z, '-' + dmg, '#ff6a5a'); cancelSearch(); } } } else z.atk = 0;
     if (z.state === 'chase') chasing++; else if (z.state === 'inv' || z.state === 'look') sus++;
     z.hit -= dt;
   }
   updateNpcs(dt, night, hidden);
   if (npcs.some(n => n.hostile && n.d < 20)) chasing++;
+  S.grT = (S.grT || 0) - dt; if (S.grT <= 0) { S.grT = 2 + RND() * 3; let nz = null, nd = 99; for (const z of zs) { const d = Math.hypot(z.x - p.x, z.z - p.z); if (d < nd) { nd = d; nz = z; } } if (nz) SFX.groan(nd, panOf(nz)); }
+  let fd = 99; for (const f of flames) fd = Math.min(fd, Math.hypot(f.x - p.x, f.z - p.z)); SFX.fire(fd);
+  SFX.update(dt, nightW, chasing > 0, p.hp);
   if (chasing) setStealth('Ti hanno visto!', 'bad'); else if (hidden) setStealth('Nascosto', 'ok'); else if (sus) setStealth('Sospetto…', 'warn'); else setStealth(S.sneak ? 'Furtivo' : 'Visibile', S.sneak ? 'ok' : '');
   if (p.hp <= 0) die();
   for (let i = rings.length - 1; i >= 0; i--) { const R = rings[i]; R.t += dt * 1.6; const s = Math.max(.01, R.r * R.t); R.m.scale.set(s, s, 1); R.m.material.opacity = .55 * (1 - R.t); if (R.t >= 1) { scene.remove(R.m); R.m.geometry.dispose(); R.m.material.dispose(); rings.splice(i, 1); } }
