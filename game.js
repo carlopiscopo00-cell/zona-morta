@@ -226,7 +226,7 @@ async function loadAssets(onp) {
     ASSETS.ok = !!(T.SkeletonUtils && ASSETS.clips.p_idle && ASSETS.clips.z_run);
   } catch (e) { console.warn('Modelli non caricati, uso quelli semplici', e); }
 }
-function makeMx(kind) {
+function makeMx(kind, into) {
   const src = ASSETS.chars[kind], m = T.SkeletonUtils.clone(src), g = new T.Group();
   m.scale.setScalar(src.userData.k); g.add(m);
   const mixer = new T.AnimationMixer(m), acts = {}, pre = kind === 'survivor' ? 'p_' : 'z_';
@@ -239,8 +239,8 @@ function makeMx(kind) {
   for (const k in CL) if (k.startsWith(pre)) acts[k.slice(2)] = mixer.clipAction(CL[k]);
   if (!acts.walk && CL.z_run) { const c = CL.z_run.clone(); c.name = 'z_walk2'; acts.walk = mixer.clipAction(c); acts.walk.timeScale = .45; }
   let hand = null; m.traverse(o => { if (o.isBone && o.name === 'RightHand') hand = o; });
-  scene.add(g);
-  return { g, m, mixer, acts, cur: null, kind: 'mx', hand, sid: -1 };
+  (into || scene).add(g);
+  return { g, m, mixer, acts, cur: null, kind: 'mx', hand, sid: -1, w: null };
 }
 function playA(c, name, fade = .2, once = false, restart = false) {
   if (c.cur === name && !restart) return;
@@ -250,20 +250,43 @@ function playA(c, name, fade = .2, once = false, restart = false) {
   if (prev && prev !== a) a.crossFadeFrom(prev, fade, false);
   c.cur = name;
 }
-let hero, heroWeapon = null;
+let hero, PREV = null;
+function attachWeapon(c, id) {
+  if (c.w && c.w.parent) c.w.parent.remove(c.w);
+  c.w = null; if (!id || !c.hand) return;
+  const wm = weaponMesh(id); wm.position.set(0, .35, 0); wm.rotation.set(0, 0, 0);
+  const holder = new T.Group(); holder.add(wm); c.hand.add(holder);
+  c.m.updateMatrixWorld(true); const ws = new T.Vector3(); c.hand.getWorldScale(ws);
+  holder.scale.setScalar(1 / ws.x); holder.position.set(0, 8, 2); holder.rotation.set(PI / 2, 0, 0);
+  c.w = holder;
+}
+/* anteprima 3D del personaggio nello zaino */
+function makePreview() {
+  if (PREV || !ASSETS.ok) return PREV;
+  const canvas = document.createElement('canvas'); canvas.className = 'pv'; canvas.setAttribute('aria-label', 'Il tuo personaggio: trascina per ruotarlo');
+  const r = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.setSize(150, 230, false); r.outputEncoding = T.sRGBEncoding; r.toneMapping = T.ACESFilmicToneMapping;
+  const sc = new T.Scene(); sc.add(new T.HemisphereLight(L('#fff3dc'), L('#3a4a2a'), .9));
+  const dl = new T.DirectionalLight(L('#fff1d6'), 1.6); dl.position.set(2, 4, 3); sc.add(dl);
+  const cm = new T.PerspectiveCamera(30, 150 / 230, .1, 20); cm.position.set(0, 1.05, 4.2); cm.lookAt(0, .9, 0);
+  const c = makeMx('survivor', sc); playA(c, 'idle');
+  PREV = { canvas, r, sc, cm, c, yaw: .4 };
+  let px = null;
+  canvas.addEventListener('pointerdown', e => { px = e.clientX; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
+  canvas.addEventListener('pointermove', e => { if (px != null) { PREV.yaw += (e.clientX - px) * .02; px = e.clientX; } });
+  const up = () => px = null; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  attachWeapon(c, G.eq.mano && G.eq.mano.id);
+  return PREV;
+}
+function renderPreview(dt) {
+  if (!PREV || $('bag').hidden || panelMode !== 'bag' || tab !== 'inv' || !PREV.canvas.isConnected) return;
+  PREV.c.mixer.update(dt); PREV.c.g.rotation.y = PREV.yaw; PREV.r.render(PREV.sc, PREV.cm);
+}
 function refreshHero() {
   if (ASSETS.ok) {
     if (!hero || hero.kind !== 'mx') { if (hero) scene.remove(hero.g); hero = makeMx('survivor'); playA(hero, 'idle'); }
-    if (heroWeapon) heroWeapon.parent && heroWeapon.parent.remove(heroWeapon);
-    const id = G.eq.mano && G.eq.mano.id;
-    heroWeapon = null;
-    if (id && hero.hand) {
-      heroWeapon = weaponMesh(id); heroWeapon.position.set(0, 0, 0); heroWeapon.rotation.set(0, 0, 0);
-      const holder = new T.Group(); holder.add(heroWeapon); hero.hand.add(holder);
-      hero.m.updateMatrixWorld(true); const ws = new T.Vector3(); hero.hand.getWorldScale(ws);
-      holder.scale.setScalar(1 / ws.x); holder.position.set(0, 8, 2); holder.rotation.set(PI / 2, 0, 0);
-      heroWeapon.position.set(0, .35, 0); heroWeapon = holder;
-    }
+    attachWeapon(hero, G.eq.mano && G.eq.mano.id);
+    if (PREV) attachWeapon(PREV.c, G.eq.mano && G.eq.mano.id);
     return;
   }
   if (hero) scene.remove(hero.g);
@@ -607,6 +630,7 @@ function renderPanel() {
     h += `<div class="sec"><span>Vicino al banco</span><span>${nb ? '' : 'Serve un banco entro 12 m'}</span></div><div class="cards">` + Object.keys(PIECES).filter(k => PIECES[k].bench).map(cardP).join('') + '</div>';
   }
   $('pbody').innerHTML = h;
+  const fig = $('pbody').querySelector('.fig'); if (fig && makePreview()) { fig.innerHTML = ''; fig.appendChild(PREV.canvas); }
   renderDetail();
   function cardR(r) { const it = IT[r.id], lock = r.bench && !nearBench(); return `<button class="card2" data-craft="${r.id}" ${lock || !hasAll(r.c) ? 'disabled' : ''}><div class="ic">${ico(r.id)}</div><b>${it.n}${r.n ? ' ×' + r.n : ''}</b>${needHtml(r.c)}${lock ? '<div class="lockb">Serve il banco</div>' : ''}</button>`; }
   function cardP(k) { const p = PIECES[k], lock = p.bench && !nearBench(); return `<button class="card2" data-build="${k}" ${lock || !hasAll(p.c) ? 'disabled' : ''}><div class="ic">${ico(k)}</div><b>${p.n}</b>${needHtml(p.c)}${lock ? '<div class="lockb">Serve il banco</div>' : ''}</button>`; }
@@ -1032,7 +1056,7 @@ function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; const t = now / 1000;
   if (G && !S.paused) step(dt);
   if (G) {
-    light(t); animate(dt, t);
+    light(t); animate(dt, t); renderPreview(dt);
     S.uiT -= dt; if (S.uiT <= 0) { S.uiT = .2; bars(); hotbar(); if (S.ctx) { const l = LABEL[S.ctx.k]; if (bA.textContent !== l) bA.textContent = l; } }
     S.mapT -= dt; if (S.mapT <= 0) { S.mapT = .3; drawMap(); }
     ren.render(scene, cam);
