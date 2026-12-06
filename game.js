@@ -65,6 +65,13 @@ const LOOT = {
   bandit: { n: 'Bandito', empty: 0, t: [['cibo', 1, 3, .7], ['acqua', 1, 2, .6], ['bende', 1, 2, .45], ['chiodi', 3, 8, .4], ['metallo', 1, 3, .4], ['medkit', 1, 1, .15], ['giacca', 1, 1, .12], ['elmetto', 1, 1, .06], ['munizioni', 3, 8, .3], ['pistola', 1, 1, .07]] },
   npc: { n: 'Sopravvissuto', empty: .2, t: [['cibo', 1, 1, .4], ['acqua', 1, 1, .4], ['stoffa', 1, 2, .4]] },
   zombie: { n: 'Zombie', empty: .45, t: [['stoffa', 1, 2, .5], ['cibo', 1, 1, .2], ['bende', 1, 1, .12], ['acqua', 1, 1, .12], ['chiodi', 1, 3, .15], ['cappello', 1, 1, .03], ['mazza', 1, 1, .02]] },
+  super: { n: 'Scaffale del supermercato', empty: .12, t: [['cibo', 1, 4, .8], ['acqua', 1, 3, .7], ['bacche', 2, 5, .3], ['bende', 1, 2, .2], ['stoffa', 1, 2, .2]] },
+  farmacia: { n: 'Scaffale della farmacia', empty: .15, t: [['bende', 1, 3, .8], ['medkit', 1, 1, .35], ['acqua', 1, 2, .3]] },
+  polizia: { n: 'Armadietto della polizia', empty: .15, t: [['munizioni', 3, 10, .55], ['pistola', 1, 1, .12], ['elmetto', 1, 1, .18], ['giubbotto', 1, 1, .1], ['bende', 1, 2, .3], ['scarponi', 1, 1, .12]] },
+  ferramenta: { n: 'Scaffale della ferramenta', empty: .1, t: [['chiodi', 5, 15, .8], ['metallo', 2, 5, .7], ['legno', 2, 5, .4], ['asciaf', 1, 1, .08], ['picconef', 1, 1, .08]] },
+  fattoria: { n: 'Dispensa della fattoria', empty: .2, t: [['cibo', 1, 3, .6], ['bacche', 3, 6, .5], ['acqua', 1, 2, .45], ['stoffa', 1, 3, .4], ['legno', 2, 4, .4], ['scarponi', 1, 1, .08]] },
+  militare: { n: 'Cassa militare', empty: .05, t: [['munizioni', 5, 15, .75], ['fucile', 1, 1, .12], ['pistola', 1, 1, .2], ['giubbotto', 1, 1, .2], ['elmetto', 1, 1, .25], ['medkit', 1, 2, .35], ['zainog', 1, 1, .08]] },
+  bunker: { n: 'Scorte del bunker', empty: .05, t: [['cibo', 2, 5, .8], ['acqua', 2, 5, .8], ['medkit', 1, 2, .4], ['munizioni', 4, 10, .5], ['zainog', 1, 1, .15], ['fucile', 1, 1, .06]] },
   garage: { n: 'Scaffale', empty: .25, t: [['metallo', 1, 3, .6], ['chiodi', 3, 8, .5], ['legno', 1, 3, .4], ['elmetto', 1, 1, .05], ['giubbotto', 1, 1, .03], ['munizioni', 2, 6, .1], ['fucile', 1, 1, .015]] }
 };
 
@@ -233,6 +240,25 @@ const FURN = {
   scaffale: { w: 1.6, d: .5, c: 'garage', p: [[Bx(1.6, .05, .5), '#77776e', 0, .4, 0], [Bx(1.6, .05, .5), '#77776e', 0, 1.1, 0], [Bx(1.6, .05, .5), '#77776e', 0, 1.8, 0], ...[[-.78, -.23], [.78, -.23], [-.78, .23], [.78, .23]].map(([x, z]) => [Bx(.05, 1.9, .05), '#5a5a54', x, .95, z]), [Bx(.4, .3, .3), '#8a6232', -.4, .58, 0], [Bx(.3, .2, .3), '#6a3a2a', .4, 1.23, 0]] }
 };
 const ROOMS = { soggiorno: ['divano', 'tv', 'libreria'], cucina: ['frigo', 'credenza', 'tavolo', 'credenza'], camera: ['letto', 'armadio', 'comodino', 'libreria'], bagno: ['vasca', 'lavabo', 'wc'], garage: ['scaffale', 'scaffale', 'credenza'] };
+/* luoghi speciali: edifici trasformati, con bottino e pericoli propri */
+const SPEC = {
+  super: { n: 'Supermercato', sign: 'SUPERMERCATO', bg: '#b3261e', fg: '#fff6e0', wall: '#e4ecee', mat: 'plaster', floor: 'tiles', rooms: ['scaffale', 'frigo', 'scaffale', 'scaffale', 'frigo'], loot: 'super', z: [3, 5], col: '#ff5a4a', ic: 'S' },
+  farmacia: { n: 'Farmacia', sign: '+ FARMACIA', bg: '#1f8a4c', fg: '#ffffff', wall: '#f2f2ee', mat: 'plaster', floor: 'tiles', rooms: ['scaffale', 'lavabo', 'comodino', 'scaffale'], loot: 'farmacia', z: [2, 3], col: '#5fe08a', ic: '+' },
+  polizia: { n: 'Stazione di polizia', sign: 'POLIZIA', bg: '#1c3f8a', fg: '#ffffff', wall: '#c9ccd2', mat: 'brick', floor: 'tiles', rooms: ['armadio', 'scaffale', 'comodino', 'credenza'], loot: 'polizia', z: [3, 5], col: '#5a9aff', ic: 'P' },
+  ferramenta: { n: 'Ferramenta', sign: 'FERRAMENTA', bg: '#e08a1e', fg: '#1d1207', wall: '#d8cbb0', mat: 'plaster', floor: 'concrete', rooms: ['scaffale', 'scaffale', 'credenza', 'scaffale'], loot: 'ferramenta', z: [2, 3], col: '#ffb040', ic: 'F' },
+  fattoria: { n: 'Fattoria', sign: 'FATTORIA', bg: '#7a2a1a', fg: '#f6e7c4', wall: '#9a3a2a', mat: 'plaster', floor: 'laminate', rooms: ['credenza', 'frigo', 'scaffale', 'credenza'], loot: 'fattoria', z: [1, 3], col: '#e0c070', ic: 'C' },
+  militare: { n: 'Base militare', sign: 'ZONA MILITARE', bg: '#3a4a2a', fg: '#e8e0b0', wall: '#a9b384', mat: 'concrete', floor: 'concrete', rooms: ['armadio', 'scaffale', 'scaffale', 'credenza'], loot: 'militare', z: [5, 8], col: '#c8d860', ic: 'M' },
+  bunker: { n: 'Bunker', sign: 'BUNKER', bg: '#2a2a28', fg: '#e8c040', wall: '#c4c4bc', mat: 'concrete', floor: 'concrete', rooms: ['scaffale', 'credenza', 'armadio'], loot: 'bunker', z: [3, 5], col: '#ffd840', ic: 'B' }
+};
+const signTex = {};
+function signMat(k) {
+  if (signTex[k]) return signTex[k];
+  const sp = SPEC[k], c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d');
+  g.fillStyle = sp.bg; g.fillRect(0, 0, 512, 96); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 8; g.strokeRect(4, 4, 504, 88);
+  g.fillStyle = sp.fg; g.font = '800 54px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sp.sign, 256, 52, 480);
+  const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4;
+  return signTex[k] = new T.MeshStandardMaterial({ map: t, roughness: .8 });
+}
 const FLOOR = { soggiorno: '#8a6a4a', cucina: '#b8b0a0', camera: '#7a5a42', bagno: '#9ab0b8', garage: '#6a6a64' };
 
 /* ================= LUCI ================= */
@@ -385,10 +411,12 @@ const roadZ = (cx, cz) => mod(cx, 4) === 0;
 const GROUND = { forest: ['#3d4f26', '#33441f', '#4a5a2c'], field: ['#62722f', '#72803a', '#55642a'], town: ['#5f6648', '#6b7050', '#585e42'], lake: ['#55662f', '#627236', '#7a7a50'] };
 
 /* --- case --- */
-function genHouse(ch, r, hx, hz, rot, id, garage) {
-  const W = garage ? 6 : (r() < .5 ? 9 : 10), D = garage ? 6 : (r() < .5 ? 7.5 : 8.5), H = 2.6, TH = .2;
-  const wc = [['#efe6d2', '#6b3a2a'], ['#dfe6da', '#4a4a4e'], ['#f0d8c4', '#4a3a2e'], ['#ffffff', '#7a5a3a']][(r() * 4) | 0];
-  const wallM = !garage && r() < .35 ? 'brick' : 'plaster';
+function genHouse(ch, r, hx, hz, rot, id, garage, spec) {
+  const SP = spec && SPEC[spec], big = spec === 'super' || spec === 'militare';
+  const W = garage ? 6 : big ? 12 : (r() < .5 ? 9 : 10), D = garage ? 6 : big ? 9.5 : (r() < .5 ? 7.5 : 8.5), H = SP && !garage ? 3 : 2.6, TH = .2;
+  let wc = [['#efe6d2', '#6b3a2a'], ['#dfe6da', '#4a4a4e'], ['#f0d8c4', '#4a3a2e'], ['#ffffff', '#7a5a3a']][(r() * 4) | 0];
+  let wallM = !garage && r() < .35 ? 'brick' : 'plaster';
+  if (SP) { wc = [SP.wall, '#4a4a4e']; wallM = SP.mat; }
   const flip = rot ? -1 : 1, wx = (lx) => hx + lx * flip, wz = (lz) => hz + lz * flip;
   const rooms = [], gaps = [], full = buckets(), cut = buckets(), floor = buckets(), cols = [], doors = [], propsIn = [];
   const X0 = -W / 2, X1 = W / 2, Z0 = -D / 2, Z1 = D / 2;
@@ -412,8 +440,8 @@ function genHouse(ch, r, hx, hz, rot, id, garage) {
     if (end > s) segs.push([s, end]);
     for (const [p0, p1] of segs) {
       const len = p1 - p0, c = (p0 + p1) / 2, lx = axis === 'x' ? c : fixed, lz = axis === 'x' ? fixed : c, w = axis === 'x' ? len : TH, d = axis === 'x' ? TH : len;
-      const wm = ext ? wallM : 'plaster', tint = wm === 'brick' ? '#ffffff' : wc[0];
-      full.add(wm, tpart(wm === 'brick' ? 1.6 : 2.2, Bx(w, H, d), tint, lx, H / 2, lz)); full.add('concrete', tpart(1.5, Bx(w + .02, .25, d + .02), '#9a948a', lx, .125, lz));
+      const wm = ext ? wallM : SP ? SP.mat : 'plaster', tint = wm === 'brick' && !SP ? '#ffffff' : wc[0];
+      full.add(wm, tpart(wm === 'brick' ? 1.6 : wm === 'concrete' ? 1.5 : 2.2, Bx(w, H, d), tint, lx, H / 2, lz)); full.add('concrete', tpart(1.5, Bx(w + .02, .25, d + .02), '#9a948a', lx, .125, lz));
       cut.add(wm, tpart(wm === 'brick' ? 1.6 : 2.2, Bx(w, .9, d), tint, lx, .45, lz)); cut.add('vm', part(Bx(w + .02, .05, d + .02), '#e8e0d0', lx, .92, lz));
       if (ext && len > 1.8) { const ww = Math.min(1.1, len - .7); full.add('vm', part(Bx(axis === 'x' ? ww : TH + .06, .85, axis === 'x' ? TH + .06 : ww), '#1e2830', lx, 1.6, lz)); full.add('vm', part(Bx(axis === 'x' ? ww + .14 : TH + .1, .08, axis === 'x' ? TH + .1 : ww + .14), '#efe9dc', lx, 1.16, lz)); }
       cols.push({ t: 'b', x: wx(lx), z: wz(lz), hw: w / 2, hd: d / 2 });
@@ -421,14 +449,14 @@ function genHouse(ch, r, hx, hz, rot, id, garage) {
   }
   // pavimenti
   const FM = { soggiorno: 'laminate', camera: 'laminate', cucina: 'tiles', bagno: 'tiles', garage: 'concrete' };
-  for (const rm of rooms) floor.add(FM[rm.t], tpart(FM[rm.t] === 'tiles' ? 1.4 : 2.5, Bx(rm.x1 - rm.x0, .06, rm.z1 - rm.z0), '#ffffff', (rm.x0 + rm.x1) / 2, .03, (rm.z0 + rm.z1) / 2));
+  for (const rm of rooms) { const fm = SP ? SP.floor : FM[rm.t]; floor.add(fm, tpart(fm === 'tiles' ? 1.4 : 2.5, Bx(rm.x1 - rm.x0, .06, rm.z1 - rm.z0), '#ffffff', (rm.x0 + rm.x1) / 2, .03, (rm.z0 + rm.z1) / 2)); }
   for (const g of gaps) if (g.ext) floor.add('concrete', tpart(1.5, Bx(g.w + .3, .14, .8), '#ffffff', g.x, .07, g.z + Math.sign(g.z) * .45));
   // mobili
   const placed = [], conts = [];
   const gapPts = gaps.map(g => ({ x: g.x, z: g.z }));
   const rectPt = (rc, p) => Math.hypot(Math.max(0, Math.abs(p.x - rc.x) - rc.hx), Math.max(0, Math.abs(p.z - rc.z) - rc.hz));
   for (const rm of rooms) {
-    for (const k of ROOMS[rm.t]) {
+    for (const k of SP ? SP.rooms : ROOMS[rm.t]) {
       const F = FURN[k];
       for (let tries = 0; tries < 14; tries++) {
         let x, z, ry, hx, hzz;
@@ -450,7 +478,7 @@ function genHouse(ch, r, hx, hz, rot, id, garage) {
         else for (const pp of F.p) { const g = part(pp[0], pp[1], pp[2], pp[3], pp[4]); g.applyMatrix4(mtx); floor.add('vm', g); }
         const chx = F.center ? F.w / 2 : hx, chz = F.center ? F.d / 2 : hzz;
         cols.push({ t: 'b', x: wx(x), z: wz(z), hw: chx, hd: chz });
-        if (F.c) { const fx = Math.sin(ry), fz = Math.cos(ry), ix = x + fx * (F.d / 2 + .55), iz = z + fz * (F.d / 2 + .55); conts.push({ id: id + '/' + conts.length, k: F.c, x: wx(x), z: wz(z), ix: wx(ix), iz: wz(iz) }); }
+        if (F.c) { const fx = Math.sin(ry), fz = Math.cos(ry), ix = x + fx * (F.d / 2 + .55), iz = z + fz * (F.d / 2 + .55); conts.push({ id: id + '/' + conts.length, k: SP ? SP.loot : F.c, x: wx(x), z: wz(z), ix: wx(ix), iz: wz(iz) }); }
         break;
       }
     }
@@ -461,10 +489,11 @@ function genHouse(ch, r, hx, hz, rot, id, garage) {
   roofB.add('vm', part(Bx(W + .2, .2, D + .2), '#5a5248', 0, H + .05, 0));
   const grp = new T.Group(); grp.position.set(hx, 0, hz); grp.rotation.y = rot ? PI : 0;
   const mF = bucketGroup(full, ch), mC = bucketGroup(cut, ch), mFl = bucketGroup(floor, ch), mR = bucketGroup(roofB, ch);
+  if (SP) { const sw = Math.min(W * .8, 7), sg = new T.PlaneGeometry(sw, sw * 96 / 512 * 1.3); const sm = new T.Mesh(sg, signMat(spec)); sm.position.set(0, H + .55, D / 2 + .32); sm.castShadow = true; mR.add(sm); ch.disp.push(sg); const bk = new T.Mesh(new T.BoxGeometry(sw + .2, sw * 96 / 512 * 1.3 + .2, .1), VM); bk.position.set(0, H + .55, D / 2 + .25); ch.disp.push(bk.geometry); mR.add(bk); }
   for (const pi of propsIn) { pi.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); mFl.add(pi); }
   grp.add(mF, mC, mFl, mR); mC.visible = false; ch.group.add(grp);
   for (const g of gaps) if (g.ext) { const s = Math.sign(g.z); doors.push({ ox: wx(g.x), oz: wz(g.z + s * 1.1), ix: wx(g.x), iz: wz(g.z - s * 1.1) }); }
-  const house = { id, x: hx, z: hz, hw: W / 2, hd: D / 2, full: mF, cut: mC, roof: mR, doors, rooms: rooms.map(rm => ({ x: wx((rm.x0 + rm.x1) / 2), z: wz((rm.z0 + rm.z1) / 2) })) };
+  const house = { id, spec, x: hx, z: hz, hw: W / 2, hd: D / 2, full: mF, cut: mC, roof: mR, doors, rooms: rooms.map(rm => ({ x: wx((rm.x0 + rm.x1) / 2), z: wz((rm.z0 + rm.z1) / 2) })) };
   ch.houses.push(house); ch.col.push(...cols); ch.conts.push(...conts);
   return house;
 }
@@ -507,17 +536,25 @@ function genChunk(cx, cz) {
   }
   // case
   const hid = () => cx + ',' + cz + ',h' + ch.houses.length;
+  const sr = rng(hi(cx, cz, G.seed + 911)), far = Math.hypot(cx, cz) > 2.5;
   if (spawn0) { genHouse(ch, r, 9.5, -9, 0, hid()); occ.push({ x: 9.5, z: -9, hx: 6, hz: 5.5 }); }
   else if (biome === 'town' && rX) {
+    let shop = sr() < .45 ? ['super', 'farmacia', 'farmacia', 'ferramenta', 'ferramenta', 'polizia'][(sr() * 6) | 0] : null;
     for (const side of [-1, 1]) for (const dx of [-9.5, 9.5]) {
       if (r() < .2) continue;
-      const garage = r() < .15, x = ox + dx, z = oz + side * (garage ? 7 : 8.4);
+      const garage = r() < .15, x = ox + dx, z = oz + side * (garage ? 7 : shop === 'super' ? 9.3 : 8.4);
       if (rZ && Math.abs(dx) < 9) continue;
       if (!ok(x, z, 0)) continue;
-      genHouse(ch, r, x, z, side > 0 ? 1 : 0, hid(), garage); occ.push({ x, z, hx: 6, hz: 5.5 });
+      const sp = !garage && shop; if (sp) shop = null;
+      genHouse(ch, r, x, z, side > 0 ? 1 : 0, hid(), garage, sp); occ.push({ x, z, hx: sp === 'super' ? 7 : 6, hz: 5.5 });
     }
+  } else if (biome === 'field' && far && sr() < .06) {
+    for (let t = 0; t < 8; t++) { const x = ox + (r() - .5) * 14, z = oz + (r() - .5) * 14; if (!ok(x, z, 7.5)) continue; genHouse(ch, r, x, z, r() < .5 ? 1 : 0, hid(), false, 'militare'); occ.push({ x, z, hx: 7.5, hz: 6.5 }); break; }
   } else if (biome === 'field' && r() < .3) {
-    for (let t = 0; t < 6; t++) { const x = ox + (r() - .5) * 18, z = oz + (r() - .5) * 18; if (!ok(x, z, 6)) continue; genHouse(ch, r, x, z, r() < .5 ? 1 : 0, hid()); occ.push({ x, z, hx: 6, hz: 5.5 }); break; }
+    const sp = sr() < .4 ? 'fattoria' : null;
+    for (let t = 0; t < 6; t++) { const x = ox + (r() - .5) * 18, z = oz + (r() - .5) * 18; if (!ok(x, z, 6)) continue; genHouse(ch, r, x, z, r() < .5 ? 1 : 0, hid(), false, sp); occ.push({ x, z, hx: 6, hz: 5.5 }); break; }
+  } else if (biome === 'forest' && far && sr() < .05) {
+    for (let t = 0; t < 8; t++) { const x = ox + (r() - .5) * 16, z = oz + (r() - .5) * 16; if (!ok(x, z, 4.5)) continue; genHouse(ch, r, x, z, r() < .5 ? 1 : 0, hid(), true, 'bunker'); occ.push({ x, z, hx: 4.5, hz: 4.5 }); break; }
   }
   // auto
   const carsOn = (along, n) => {
@@ -1270,6 +1307,11 @@ function step(dt) {
     let safe = !houseAt(x, z); for (const f of flames) if (Math.hypot(f.x - x, f.z - z) < 10) safe = false;
     if (safe && !blockedAt(x, z, .5)) spawnZombie(x, z);
   }
+  S.plT = (S.plT || 0) - dt;
+  if (S.plT <= 0) { S.plT = 1; G.found = G.found || {}; G.guard = G.guard || {};
+    for (const c2 of chunks.values()) for (const h of c2.houses) { if (!h.spec) continue; const d = Math.hypot(h.x - p.x, h.z - p.z);
+      if (d < 34 && !G.guard[h.id]) { G.guard[h.id] = 1; const [a, b] = SPEC[h.spec].z, n = pick(a, b) + (nightW > .5 ? 2 : 0); for (let i = 0; i < n; i++) { const dd = h.doors[i % h.doors.length], ang = RND() * 6.28, rr = 1 + RND() * 3; const x = (i % 2 && h.rooms[i % h.rooms.length]) ? h.rooms[i % h.rooms.length].x : dd.ox + Math.sin(ang) * rr, z = (i % 2 && h.rooms[i % h.rooms.length]) ? h.rooms[i % h.rooms.length].z : dd.oz + Math.cos(ang) * rr; if (!blockedAt(x, z, .4)) spawnZombie(x, z, 'idle'); } }
+      if (d < 13 && !G.found[h.id]) { G.found[h.id] = 1; gainXP(15, h.x, h.z); toast('Hai scoperto: ' + SPEC[h.spec].n, SPEC[h.spec].col); SFX.levelup(); } } }
   let chasing = 0, sus = 0;
   const litNear = nearFire && night;
   for (let i = zs.length - 1; i >= 0; i--) {
@@ -1391,13 +1433,19 @@ function drawMap() {
     c.fillStyle = BC[ch.biome]; c.fillRect(ch.ox - CS / 2, ch.oz - CS / 2, CS + .5, CS + .5);
     c.fillStyle = '#2e2d2a'; if (roadX(ch.cx, ch.cz)) c.fillRect(ch.ox - CS / 2, ch.oz - 3, CS + .5, 6); if (roadZ(ch.cx, ch.cz)) c.fillRect(ch.ox - 3, ch.oz - CS / 2, 6, CS + .5);
     if (ch.water) { c.fillStyle = '#3f7d8c'; c.beginPath(); c.arc(ch.water.x, ch.water.z, ch.water.r, 0, 7); c.fill(); }
-    for (const h of ch.houses) { const left = ch.conts.some(k => k.id.startsWith(h.id + '/') && !G.cont[k.id]); c.fillStyle = left ? '#e2662b' : '#6a6a62'; c.fillRect(h.x - h.hw, h.z - h.hd, h.hw * 2, h.hd * 2); }
+    for (const h of ch.houses) { const left = ch.conts.some(k => k.id.startsWith(h.id + '/') && !G.cont[k.id]); c.fillStyle = h.spec ? (left ? SPEC[h.spec].col : '#7a7a70') : left ? '#e2662b' : '#6a6a62'; c.fillRect(h.x - h.hw, h.z - h.hd, h.hw * 2, h.hd * 2); }
     for (const k of ch.conts) if (k.car || k.k === 'crate') { c.fillStyle = G.cont[k.id] ? '#6a6a62' : '#e9b34a'; c.fillRect(k.x - 1.5, k.z - 1.5, 3, 3); }
   }
   c.fillStyle = '#8a6232'; for (const b of builds) c.fillRect(b.x - 1, b.z - 1, 2, 2);
   for (const n of npcs) { c.fillStyle = n.hostile || n.stealing ? '#ff4a3a' : n.follow ? '#9fd67a' : n.type === 'bandit' && n.alert ? '#ffb48a' : '#7ab8ff'; c.beginPath(); c.arc(n.x, n.z, 1.4, 0, 7); c.fill(); }
   for (const z of zs) if (Math.hypot(z.x - p.x, z.z - p.z) < 22) { c.fillStyle = z.state === 'chase' ? '#ff4a3a' : '#a33'; c.beginPath(); c.arc(z.x, z.z, 1, 0, 7); c.fill(); }
   c.restore();
+  c.font = '800 13px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const cy = Math.cos(camYaw), sy = Math.sin(camYaw);
+  for (const ch of chunks.values()) for (const h of ch.houses) if (h.spec) {
+    const dx = h.x - p.x, dz = h.z - p.z; let mx = (dx * cy - dz * sy) * sc, my = (dx * sy + dz * cy) * sc; const m = Math.hypot(mx, my), lim = W / 2 - 12; if (m > lim) { mx *= lim / m; my *= lim / m; }
+    const sp = SPEC[h.spec]; c.fillStyle = 'rgba(0,0,0,.7)'; c.beginPath(); c.arc(W / 2 + mx, W / 2 + my, 9, 0, 7); c.fill(); c.strokeStyle = sp.col; c.lineWidth = 2; c.stroke(); c.fillStyle = sp.col; c.fillText(sp.ic, W / 2 + mx, W / 2 + my + 1);
+  }
   c.save(); c.translate(W / 2, W / 2); c.rotate(PI - p.rot + camYaw); c.fillStyle = '#efe6d2'; c.beginPath(); c.moveTo(0, -9); c.lineTo(6, 6); c.lineTo(0, 3); c.lineTo(-6, 6); c.closePath(); c.fill(); c.restore();
 }
 const resize = () => { ren.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = innerWidth < innerHeight ? 50 : 38; cam.updateProjectionMatrix(); };
@@ -1440,6 +1488,6 @@ const sv = loadSave();
 if (sv) { $('bCont').hidden = false; $('bNew').classList.add('alt'); $('startNote').textContent = `Partita salvata: giorno ${Math.floor(sv.t / CYC) + 1}`; }
 $('bNew').disabled = $('bCont').disabled = true;
 loadAssets(f => { $('loadMsg').textContent = 'Carico i modelli… ' + Math.round(f * 100) + '%'; }).then(() => { $('load').remove(); $('bNew').disabled = $('bCont').disabled = false; });
-window.ZM = { gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }
