@@ -29,6 +29,10 @@ const IT = {
   cappello: { n: 'Cappello', slot: 'testa', arm: 4, d: 'Armatura +4' }, elmetto: { n: 'Elmetto', slot: 'testa', arm: 12, d: 'Armatura +12' },
   giacca: { n: 'Giacca', slot: 'corpo', arm: 8, d: 'Armatura +8' }, giubbotto: { n: 'Giubbotto antiproiettile', slot: 'corpo', arm: 22, d: 'Armatura +22' },
   jeans: { n: 'Jeans', slot: 'gambe', arm: 5, d: 'Armatura +5' }, scarponi: { n: 'Scarponi', slot: 'piedi', arm: 4, d: 'Armatura +4, passi più silenziosi' },
+  picconef: { n: 'Piccone di ferro', slot: 'mano', tool: 'pick', dmg: 18, rng: 1.9, dur: 150, d: 'Scava il triplo della pietra' },
+  pistola: { n: 'Pistola', slot: 'mano', gun: 1, dmg: 60, rng: 11, dur: 220, cd: .55, d: 'Spara a distanza. Rumorosissima: attira tutti gli zombie' },
+  fucile: { n: 'Fucile', slot: 'mano', gun: 1, dmg: 110, rng: 17, dur: 160, cd: 1.1, d: 'Potentissimo e lontano. Il rumore si sente da lontanissimo' },
+  munizioni: { n: 'Munizioni', st: 30, d: 'Rare. Servono per pistola e fucile' },
   zaino: { n: 'Zaino', slot: 'zaino', bag: 8, d: '+8 posti' }, zainog: { n: 'Zaino grande', slot: 'zaino', bag: 16, d: '+16 posti' }
 };
 for (const k in IT) if (!IT[k].st) IT[k].st = 1;
@@ -36,7 +40,7 @@ const EQS = [['testa', 'Testa'], ['corpo', 'Corpo'], ['gambe', 'Gambe'], ['piedi
 const RECIPES = [
   { id: 'ascia', c: { legno: 3, pietra: 3 } }, { id: 'piccone', c: { legno: 3, pietra: 4 } }, { id: 'lancia', c: { legno: 4, pietra: 1, stoffa: 1 } },
   { id: 'bende', c: { stoffa: 2 } }, { id: 'zaino', c: { stoffa: 6, legno: 2 } },
-  { id: 'chiodi', c: { metallo: 1 }, n: 5, bench: 1 }, { id: 'asciaf', c: { legno: 2, metallo: 4 }, bench: 1 }, { id: 'chiodata', c: { legno: 4, chiodi: 6, stoffa: 1 }, bench: 1 },
+  { id: 'chiodi', c: { metallo: 1 }, n: 5, bench: 1 }, { id: 'asciaf', c: { legno: 2, metallo: 4 }, bench: 1 }, { id: 'picconef', c: { legno: 2, metallo: 5 }, bench: 1 }, { id: 'chiodata', c: { legno: 4, chiodi: 6, stoffa: 1 }, bench: 1 },
   { id: 'medkit', c: { bende: 2, acqua: 1 }, bench: 1 }, { id: 'zainog', c: { stoffa: 12, metallo: 2, chiodi: 4 }, bench: 1 }
 ];
 const PIECES = {
@@ -46,28 +50,29 @@ const PIECES = {
   porta: { n: 'Porta', c: { legno: 5, chiodi: 4, metallo: 1 }, hp: 170, d: 'Tu passi, loro no', bench: 1 },
   pavimento: { n: 'Pavimento', c: { legno: 3, chiodi: 1 }, hp: 999, d: 'Per una base ordinata', bench: 1 },
   cassa: { n: 'Cassa', c: { legno: 8, chiodi: 4 }, hp: 999, d: '16 posti per conservare', bench: 1 },
-  letto: { n: 'Letto', c: { legno: 6, stoffa: 4 }, hp: 999, d: 'Dormi e salta la notte', bench: 1 }
+  letto: { n: 'Letto', c: { legno: 6, stoffa: 4 }, hp: 999, d: 'Dormi e salta la notte', bench: 1 },
+  tavolo: { n: 'Tavolo del sopravvissuto', c: { legno: 8, pietra: 4, stoffa: 3, metallo: 2 }, hp: 999, d: 'Spendi i livelli per migliorare le abilità', bench: 1 }
 };
 const LOOT = {
-  auto: { n: 'Bagagliaio', empty: .25, t: [['metallo', 1, 3, .9], ['stoffa', 1, 2, .5], ['acqua', 1, 1, .35], ['cibo', 1, 1, .25], ['chiodi', 2, 6, .25], ['bende', 1, 1, .12], ['mazza', 1, 1, .05], ['scarponi', 1, 1, .04]] },
+  auto: { n: 'Bagagliaio', empty: .25, t: [['metallo', 1, 3, .9], ['stoffa', 1, 2, .5], ['acqua', 1, 1, .35], ['cibo', 1, 1, .25], ['chiodi', 2, 6, .25], ['bende', 1, 1, .12], ['mazza', 1, 1, .05], ['scarponi', 1, 1, .04], ['munizioni', 2, 5, .06], ['pistola', 1, 1, .012]] },
   crate: { n: 'Cassa abbandonata', empty: .1, t: [['legno', 2, 4, .7], ['stoffa', 1, 2, .6], ['metallo', 1, 2, .45], ['chiodi', 2, 5, .35], ['cibo', 1, 1, .35]] },
   frigo: { n: 'Frigorifero', empty: .4, t: [['cibo', 1, 2, .6], ['acqua', 1, 2, .55], ['bacche', 2, 4, .2]] },
   credenza: { n: 'Credenza', empty: .35, t: [['cibo', 1, 3, .55], ['stoffa', 1, 2, .3], ['chiodi', 2, 5, .25], ['acqua', 1, 1, .2]] },
   armadio: { n: 'Armadio', empty: .3, t: [['stoffa', 1, 3, .7], ['giacca', 1, 1, .14], ['cappello', 1, 1, .12], ['jeans', 1, 1, .12], ['scarponi', 1, 1, .08], ['zaino', 1, 1, .07]] },
-  comodino: { n: 'Comodino', empty: .45, t: [['bende', 1, 1, .35], ['chiodi', 1, 4, .3], ['acqua', 1, 1, .25], ['medkit', 1, 1, .04]] },
+  comodino: { n: 'Comodino', empty: .45, t: [['bende', 1, 1, .35], ['chiodi', 1, 4, .3], ['acqua', 1, 1, .25], ['medkit', 1, 1, .04], ['munizioni', 2, 4, .06], ['pistola', 1, 1, .015]] },
   libreria: { n: 'Libreria', empty: .5, t: [['stoffa', 1, 1, .4], ['chiodi', 2, 4, .3], ['metallo', 1, 1, .25], ['legno', 1, 2, .3]] },
   lavabo: { n: 'Mobiletto del bagno', empty: .35, t: [['bende', 1, 2, .55], ['medkit', 1, 1, .1], ['acqua', 1, 1, .2]] },
-  bandit: { n: 'Bandito', empty: 0, t: [['cibo', 1, 3, .7], ['acqua', 1, 2, .6], ['bende', 1, 2, .45], ['chiodi', 3, 8, .4], ['metallo', 1, 3, .4], ['medkit', 1, 1, .15], ['giacca', 1, 1, .12], ['elmetto', 1, 1, .06]] },
+  bandit: { n: 'Bandito', empty: 0, t: [['cibo', 1, 3, .7], ['acqua', 1, 2, .6], ['bende', 1, 2, .45], ['chiodi', 3, 8, .4], ['metallo', 1, 3, .4], ['medkit', 1, 1, .15], ['giacca', 1, 1, .12], ['elmetto', 1, 1, .06], ['munizioni', 3, 8, .3], ['pistola', 1, 1, .07]] },
   npc: { n: 'Sopravvissuto', empty: .2, t: [['cibo', 1, 1, .4], ['acqua', 1, 1, .4], ['stoffa', 1, 2, .4]] },
   zombie: { n: 'Zombie', empty: .45, t: [['stoffa', 1, 2, .5], ['cibo', 1, 1, .2], ['bende', 1, 1, .12], ['acqua', 1, 1, .12], ['chiodi', 1, 3, .15], ['cappello', 1, 1, .03], ['mazza', 1, 1, .02]] },
-  garage: { n: 'Scaffale', empty: .25, t: [['metallo', 1, 3, .6], ['chiodi', 3, 8, .5], ['legno', 1, 3, .4], ['elmetto', 1, 1, .05], ['giubbotto', 1, 1, .03]] }
+  garage: { n: 'Scaffale', empty: .25, t: [['metallo', 1, 3, .6], ['chiodi', 3, 8, .5], ['legno', 1, 3, .4], ['elmetto', 1, 1, .05], ['giubbotto', 1, 1, .03], ['munizioni', 2, 6, .1], ['fucile', 1, 1, .015]] }
 };
 
 /* ================= STATO ================= */
 let G = null;
 const S = { sneak: false, search: null, build: null, hold: false, cd: 0, sw: 0, hurt: 0, walk: 0, noiseT: 0, paused: true, dead: false, joy: { x: 0, y: 0 }, keys: {}, uiT: 0, mapT: 0, saveT: 0, ctx: null, yaw: .75, inside: null, spawnT: 0 };
 function newG() {
-  const g = { v: 2, seed: (Math.random() * 1e9) | 0, t: 20, bid: 1, p: { x: 6, z: 6, rot: PI, hp: 100, hun: 85, thi: 80 }, inv: [], eq: { testa: null, corpo: null, gambe: null, piedi: null, mano: null, zaino: null }, cont: {}, taken: {}, builds: [], kills: 0, loots: 0, npcGone: {}, followers: [] };
+  const g = { v: 2, seed: (Math.random() * 1e9) | 0, t: 20, bid: 1, p: { x: 6, z: 6, rot: PI, hp: 100, hun: 85, thi: 80 }, inv: [], eq: { testa: null, corpo: null, gambe: null, piedi: null, mano: null, zaino: null }, cont: {}, taken: {}, builds: [], kills: 0, loots: 0, npcGone: {}, followers: [], xp: 0, lvl: 0, sk: {} };
   g.inv = Array(4).fill(null); g.inv[0] = { id: 'bacche', n: 3 }; g.inv[1] = { id: 'acqua', n: 1 };
   return g;
 }
@@ -88,7 +93,29 @@ function take(id, n) { for (let i = G.inv.length - 1; i >= 0 && n > 0; i--) { co
 const hasAll = c => Object.entries(c).every(([k, v]) => count(k) >= v);
 const armor = () => EQS.reduce((a, [k]) => a + (G.eq[k] && IT[G.eq[k].id].arm || 0), 0);
 const weapon = () => G.eq.mano ? IT[G.eq.mano.id] : null;
-function wear() { const w = G.eq.mano; if (!w) return; w.d--; if (w.d <= 0) { toast(IT[w.id].n + ' si è rotta!', '#ff6a5a'); G.eq.mano = null; refreshHero(); } }
+/* ================= ESPERIENZA E ABILITÀ ================= */
+const SKILLS = [
+  ['corsa', 'Corsa', 'Ti muovi più veloce', '+7% velocità'],
+  ['resistenza', 'Resistenza', 'Fame e sete calano più piano', '-10% fame e sete'],
+  ['furtivita', 'Furtività', 'Fai meno rumore', '-12% rumore'],
+  ['forza', 'Forza', 'Colpisci più forte', '+12% danno'],
+  ['robustezza', 'Robustezza', 'Subisci meno danni', '-7% danni subiti'],
+  ['saccheggio', 'Saccheggio', 'Frughi più in fretta e trovi di più', '-12% tempo, meno casse vuote'],
+  ['artigiano', 'Artigiano', 'Gli attrezzi durano di più', '+15% durata']
+];
+const SKMAX = 5;
+const sk = k => (G && G.sk && G.sk[k]) || 0;
+const xpNeed = L => 14 + L * 7;
+function gainXP(n, x, z) {
+  if (!G || S.dead) return; G.xp = (G.xp || 0) + n;
+  if (n >= 3 && x !== undefined) floater(x, 2.9, z, '+' + n + ' XP', '#9fe36a');
+  let up = false; while (G.xp >= xpNeed(G.lvl || 0)) { G.xp -= xpNeed(G.lvl || 0); G.lvl = (G.lvl || 0) + 1; up = true; }
+  if (up) { SFX.levelup(); toast('Livello ' + G.lvl + '! Spendilo al Tavolo del sopravvissuto', '#9fe36a'); }
+  xpBar();
+}
+function xpBar() { if (!G) return; const e = $('xp'); e.firstChild.style.width = Math.min(100, (G.xp || 0) / xpNeed(G.lvl || 0) * 100) + '%'; e.lastChild.textContent = G.lvl || 0; e.lastChild.hidden = !G.lvl; }
+const takenMul = () => (1 - Math.min(.6, armor() / 100)) * (1 - .07 * sk('robustezza'));
+function wear() { const w = G.eq.mano; if (!w) return; if (RND() < .15 * sk('artigiano')) return; w.d--; if (w.d <= 0) { toast(IT[w.id].n + ' si è rotta!', '#ff6a5a'); G.eq.mano = null; refreshHero(); } }
 
 /* ================= RENDERER ================= */
 const cv = $('c'), ren = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
@@ -185,6 +212,7 @@ const GEO = {
   falo: merge([...Array.from({ length: 9 }, (_, i) => part(new T.DodecahedronGeometry(.2, 0), '#5c5c55', Math.cos(i / 9 * 6.28) * .7, .1, Math.sin(i / 9 * 6.28) * .7)), ...[0, 1, 2, 3].map(i => part(Cy(.09, .11, 1.1, 6), '#4a321a', Math.cos(i * PI / 2) * .2, .2, -Math.sin(i * PI / 2) * .2, 0, i * PI / 2, PI / 2.6))]),
   banco: merge([part(Bx(1.8, .12, .9), '#8a6232', 0, .9), ...[[-.8, -.38], [.8, -.38], [-.8, .38], [.8, .38]].map(([x, z]) => part(Bx(.12, .9, .12), '#5a3d22', x, .45, z)), part(Bx(1.6, .08, .7), '#6b4a26', 0, .3), part(Bx(.4, .2, .25), '#77776e', .5, 1.06, -.1), part(Bx(.5, .04, .12), '#c8ccd2', -.3, .99, .1, 0, .4), part(Bx(.1, .4, .1), '#5a3d22', -.75, 1.15, -.35)]),
   cassa: merge([part(Bx(1.2, .7, .8), '#8a6232', 0, .35), part(Bx(1.24, .16, .84), '#a07440', 0, .75), part(Bx(1.24, .08, .84), '#5a3d1c', 0, .5), part(Bx(.2, .25, .05), '#c9b48a', 0, .62, .43)]),
+  tavolo: merge([part(Bx(1.6, .1, 1), '#6b4a26', 0, .85), ...[[-.7, -.4], [.7, -.4], [-.7, .4], [.7, .4]].map(([x, z]) => part(Bx(.1, .85, .1), '#4a321a', x, .42, z)), part(Bx(.6, .05, .42), '#e8dfc8', -.2, .92, 0, 0, .15), part(Bx(.04, .07, .42), '#7a2a1a', -.2, .93, 0, 0, .15), part(Bx(.12, .22, .12), '#efe6d2', .5, 1.01, -.2), part(Bx(.05, .08, .05), '#ffcc55', .5, 1.16, -.2), part(Bx(.3, .2, .24), '#4a5a3a', .45, .98, .25)]),
   letto: merge([part(Bx(1.1, .35, 2.1), '#6b4a26', 0, .18), part(Bx(1, .14, 1.95), '#d6d0c0', 0, .42, .05), part(Bx(.9, .12, .4), '#efe9dc', 0, .53, -.72), part(Bx(1.04, .16, 1.2), '#7a5a3a', 0, .48, .42), part(Bx(1.1, .8, .08), '#5a3d22', 0, .4, -1.06)])
 };
 
@@ -244,7 +272,8 @@ function weaponMesh(id) {
   const Lg = id === 'lancia' ? 1.8 : 1;
   mk(Cy(.04, .04, Lg, 6), mat('#5a3d22'), 0, -Lg / 2, 0, w);
   if (id === 'ascia' || id === 'asciaf') mk(Bx(.06, .26, .3), mat(id === 'asciaf' ? '#c8ccd2' : '#8a8a82'), 0, -.85, .14, w);
-  else if (id === 'piccone') mk(Bx(.06, .1, .7), mat('#8a8a82'), 0, -.92, 0, w);
+  else if (id === 'piccone' || id === 'picconef') mk(Bx(.06, .1, .7), mat(id === 'picconef' ? '#c8ccd2' : '#8a8a82'), 0, -.92, 0, w);
+  else if (id === 'pistola' || id === 'fucile') { w.clear(); const g = id === 'fucile'; mk(Bx(.07, .14, g ? 1.1 : .32), mat('#2a2a28'), 0, 0, g ? .35 : .12, w); mk(Bx(.06, .2, .09), mat(g ? '#5a3d22' : '#3a3a36'), 0, -.13, 0, w); if (g) mk(Bx(.08, .16, .4), mat('#5a3d22'), 0, -.03, -.3, w); w.position.set(0, -.1, .05); return w; }
   else if (id === 'lancia') mk(Co(.07, .3, 5), mat('#cfcfc4'), 0, -Lg - .1, 0, w).rotation.x = PI;
   else { mk(Cy(.09, .05, .7, 7), mat(id === 'chiodata' ? '#6b4a26' : '#c9a46a'), 0, -.7, 0, w); if (id === 'chiodata') for (let i = 0; i < 5; i++) mk(Bx(.24, .03, .03), mat('#9a9a90'), 0, -.5 - i * .09, 0, w).rotation.y = i; }
   w.position.set(0, -.58, 0); w.rotation.x = 1.25; return w;
@@ -597,7 +626,7 @@ const builds = [], flames = [];
 function pieceCol(k, x, z, rot) {
   if (k === 'muro' || k === 'porta') return rot % 2 ? { t: 'b', x, z, hw: .22, hd: 1 } : { t: 'b', x, z, hw: 1, hd: .22 };
   if (k === 'falo') return { t: 'c', x, z, r: .7 };
-  if (k === 'banco') return rot % 2 ? { t: 'b', x, z, hw: .45, hd: .9 } : { t: 'b', x, z, hw: .9, hd: .45 };
+  if (k === 'banco' || k === 'tavolo') return rot % 2 ? { t: 'b', x, z, hw: .5, hd: .8 } : { t: 'b', x, z, hw: .8, hd: .5 };
   if (k === 'cassa') return rot % 2 ? { t: 'b', x, z, hw: .4, hd: .6 } : { t: 'b', x, z, hw: .6, hd: .4 };
   if (k === 'letto') return rot % 2 ? { t: 'b', x, z, hw: 1.05, hd: .55 } : { t: 'b', x, z, hw: .55, hd: 1.05 };
   return null;
@@ -631,7 +660,7 @@ const corpses = [];
 function killZombie(z, drop, byNpc) {
   z.icon.remove(); zs.splice(zs.indexOf(z), 1);
   if (drop || byNpc) {
-    if (!byNpc) G.kills++; floater(z.x, 2, z.z, '✕', '#ff6a5a');
+    if (!byNpc) { G.kills++; gainXP(8, z.x, z.z); } floater(z.x, 2, z.z, '✕', '#ff6a5a');
     const id = 'corpo' + (G.cid = (G.cid || 0) + 1);
     G.cont[id] = roll('zombie');
     if (z.m.kind === 'mx') playA(z.m, 'death', .15, true); else { z.m.body.rotation.x = -PI / 2; z.m.body.position.y = .25; }
@@ -680,7 +709,12 @@ function renderPanel() {
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab));
   let h = '';
   const invGrid = () => { const c = capacity(); let g = '<div class="grid">'; for (let i = 0; i < 20; i++) g += i < c ? cellHtml(G.inv[i], `data-inv="${i}"`, sel && sel.src === 'inv' && sel.i === i ? 'sel' : '') : '<span class="cell lock"></span>'; return g + '</div>'; };
-  if (panelMode === 'cont') {
+  if (panelMode === 'skills') {
+    $('ptitle').textContent = 'Tavolo del sopravvissuto';
+    h += `<div class="lvlbox"><b>${G.lvl}</b><span>${G.lvl === 1 ? 'livello da spendere' : 'livelli da spendere'}</span><i><u style="width:${Math.min(100, G.xp / xpNeed(G.lvl) * 100)}%"></u></i><small>${G.xp}/${xpNeed(G.lvl)} XP al prossimo livello</small></div>`;
+    h += '<div class="skl">' + SKILLS.map(([k, n, d, e]) => { const L = sk(k), cost = L + 1, max = L >= SKMAX; return `<div class="skr"><div class="skt"><b>${n}</b><small>${d} · ${e} per livello</small><div class="pips">${Array.from({ length: SKMAX }, (_, i) => `<span class="${i < L ? 'on' : ''}"></span>`).join('')}</div></div><button class="mini" data-sk="${k}" ${max || G.lvl < cost ? 'disabled' : ''}>${max ? 'Max' : 'Costa ' + cost}</button></div>`; }).join('') + '</div>';
+    h += '<div class="empty" style="padding:8px 0">Guadagni XP uccidendo, frugando, costruendo, reclutando e sopravvivendo alle notti.</div>';
+  } else if (panelMode === 'cont') {
     $('ptitle').textContent = LOOT[openCont.k] ? LOOT[openCont.k].n : 'Cassa';
     const arr = G.cont[openCont.id], cap = openCont.cap || 6;
     h += `<div class="sec"><span>Contenuto</span>${arr.some(x => x) ? '<button class="mini" data-all="1">Prendi tutto</button>' : ''}</div><div class="grid">`;
@@ -750,10 +784,11 @@ $('pbody').addEventListener('click', e => {
   if (b.dataset.eq) { sel = G.eq[b.dataset.eq] ? { src: 'eq', i: b.dataset.eq } : null; renderPanel(); return; }
   if (b.dataset.cont != null) { const arr = G.cont[openCont.id], i = +b.dataset.cont, s = arr[i]; if (!s) return; const left = addItem(s.id, s.n); if (left === s.n) { toast('Inventario pieno', '#ff6a5a'); return; } if (left) s.n = left; else arr[i] = null; renderPanel(); save(); return; }
   if (b.dataset.all) { const arr = G.cont[openCont.id]; let full = false; arr.forEach((s, i) => { if (!s) return; const left = addItem(s.id, s.n); if (left) { s.n = left; full = true; } else arr[i] = null; }); if (full) toast('Inventario pieno', '#ff6a5a'); renderPanel(); save(); return; }
+  if (b.dataset.sk) { const k = b.dataset.sk, cost = sk(k) + 1; if (G.lvl < cost || sk(k) >= SKMAX) return; G.lvl -= cost; G.sk[k] = sk(k) + 1; SFX.levelup(); toast(SKILLS.find(x => x[0] === k)[1] + ' livello ' + G.sk[k], '#9fe36a'); xpBar(); renderPanel(); save(); return; }
   if (b.dataset.craft) {
     const r = RECIPES.find(x => x.id === b.dataset.craft); if (!hasAll(r.c) || (r.bench && !nearBench())) return;
     if (IT[r.id].st === 1 && G.inv.indexOf(null) < 0 && !Object.keys(r.c).some(k => count(k) === r.c[k])) { toast('Non hai spazio', '#ff6a5a'); return; }
-    for (const k in r.c) take(k, r.c[k]); SFX.craft();
+    for (const k in r.c) take(k, r.c[k]); SFX.craft(); gainXP(2);
     const left = addItem(r.id, r.n || 1); if (left) toast('Inventario pieno: ' + IT[r.id].n + ' persa', '#ff6a5a'); else toast(IT[r.id].n + ' pronta');
     noise(G.p.x, G.p.z, 3, false); renderPanel(); save(); return;
   }
@@ -768,6 +803,7 @@ $('detail').addEventListener('click', e => {
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; sel = null; renderPanel(); }));
 function openPanel(t) { if (S.dead) return; cancelSearch(); panelMode = 'bag'; tab = t; sel = null; S.paused = true; renderPanel(); $('bag').hidden = false; }
 function openContainer(c, cap) { panelMode = 'cont'; openCont = Object.assign({}, c, { cap }); sel = null; S.paused = true; renderPanel(); $('bag').hidden = false; }
+function openSkills() { cancelSearch(); panelMode = 'skills'; sel = null; S.paused = true; renderPanel(); $('bag').hidden = false; }
 function closePanel() { $('bag').hidden = true; S.paused = false; sel = null; hotSig = ''; }
 $('bClose').onclick = closePanel; $('bag').addEventListener('click', e => { if (e.target.id === 'bag') closePanel(); });
 /* --- barra rapida stile Minecraft --- */
@@ -836,15 +872,15 @@ $('bPlace').onclick = () => {
   const b = S.build; if (!b) return; const P = PIECES[b.k];
   if (!b.ok) { toast(!hasAll(P.c) ? 'Materiali insufficienti' : P.bench && !nearBench() ? 'Serve un banco da lavoro vicino' : 'Non c\'è spazio qui', '#ff6a5a'); return; }
   for (const k in P.c) take(k, P.c[k]);
-  addBuild({ id: G.bid++, k: b.k, x: b.x, z: b.z, rot: b.rot, hp: P.hp }); syncBuilds(); SFX.build();
+  addBuild({ id: G.bid++, k: b.k, x: b.x, z: b.z, rot: b.rot, hp: P.hp }); syncBuilds(); SFX.build(); gainXP(3);
   noise(b.x, b.z, 7, true); save();
   if (!hasAll(P.c)) { toast('Materiali finiti'); stopBuild(); }
 };
 
 /* ================= AZIONI ================= */
-const LABEL = { talk: 'Parla', grab: 'Raccogli', hit: 'Colpisci', chop: 'Taglia', mine: 'Scava', pick: 'Raccogli', search: 'Fruga', open: 'Apri', drink: 'Bevi', sleep: 'Dormi', bench: 'Banco', air: 'Colpisci' };
+const LABEL = { talk: 'Parla', grab: 'Raccogli', hit: 'Colpisci', chop: 'Taglia', mine: 'Scava', pick: 'Raccogli', search: 'Fruga', open: 'Apri', drink: 'Bevi', sleep: 'Dormi', bench: 'Banco', table: 'Abilità', air: 'Colpisci' };
 function context() {
-  const p = G.p, w = weapon(), wr = w ? w.rng : 1.6;
+  const p = G.p, w = weapon(), wr = w ? (w.gun && !count('munizioni') ? 1.6 : w.rng) : 1.6;
   let best = null, bd = 1e9;
   for (const z of zs) { const d = Math.hypot(z.x - p.x, z.z - p.z); if (d < wr + .5 && d < bd) { bd = d; best = { k: 'hit', tg: z }; } }
   for (const n of npcs) { const d = Math.hypot(n.x - p.x, n.z - p.z); if ((n.hostile || n.stealing || (n.type === 'bandit' && !n.paid)) && d < wr + .5 && d < bd) { bd = d; best = { k: 'hit', tg: n }; } }
@@ -871,6 +907,7 @@ function context() {
       if (b.k === 'cassa') { bd = d; best = { k: 'open', tg: { id: 'b' + b.id, k: 'cassa', x: b.x, z: b.z }, cap: 16 }; }
       else if (b.k === 'letto') { bd = d; best = { k: 'sleep', tg: b }; }
       else if (b.k === 'banco') { bd = d; best = { k: 'bench', tg: b }; }
+      else if (b.k === 'tavolo') { bd = d; best = { k: 'table', tg: b }; }
     }
   }
   return best || { k: 'air' };
@@ -883,6 +920,7 @@ function act() {
   if (c.k === 'search') { startSearch(c.tg); return; }
   if (c.k === 'open') { S.hold = false; if (!G.cont[c.tg.id]) G.cont[c.tg.id] = []; openContainer(c.tg, c.cap || 6); return; }
   if (c.k === 'bench') { S.hold = false; openPanel('craft'); return; }
+  if (c.k === 'table') { S.hold = false; openSkills(); return; }
   if (c.k === 'sleep') { S.hold = false; sleep(); return; }
   if (c.k === 'talk') { S.hold = false; openDialog(c.tg); return; }
   if (c.k === 'grab') { const pk = c.tg; if (gain(pk.item, 1, pk.x, pk.z, 1)) { SFX.pickup(); pk.done = true; G.taken[pk.id] = G.t; pk.mesh.visible = false; S.swing = (S.swing || 0); S.cd = .3; } return; }
@@ -891,8 +929,21 @@ function act() {
     S.cd = .5;
     SFX.swing(); if (c.k === 'air') { noise(p.x, p.z, 3, false); return; }
     const z = c.tg; face(z.x, z.z);
-    if (z.isNpc) { const sn = !z.hostile && !z.stealing; SFX.hit(sn); npcHit(z, (w ? w.dmg : 8) * (sn ? 2 : 1), true); wear(); noise(p.x, p.z, 7, true); return; }
-    const sneaky = z.state !== 'chase', dmg = (w ? w.dmg : 8) * (sneaky ? 3 : 1);
+    const fm = 1 + .12 * sk('forza');
+    if (w && w.gun) {
+      if (count('munizioni')) {
+        take('munizioni', 1); S.cd = w.cd; SFX.gun(); noise(p.x, p.z, G.eq.mano.id === 'fucile' ? 55 : 40, true); wear(); hotSig = '';
+        if (z.isNpc) { npcHit(z, w.dmg * fm, true); return; }
+        z.hp -= w.dmg * fm; z.hit = .18; if (z.hp <= 0) killZombie(z, true); else { z.state = 'chase'; z.last = G.t; z.tx = p.x; z.tz = p.z; }
+        return;
+      }
+      toast('Niente munizioni: colpisci col calcio', '#ffb48a');
+      if (z.isNpc) { SFX.hit(false); npcHit(z, 8 * fm, true); return; }
+      z.hp -= 8 * fm; z.hit = .18; SFX.hit(false); if (z.hp <= 0) killZombie(z, true); else { z.state = 'chase'; z.last = G.t; z.tx = p.x; z.tz = p.z; }
+      return;
+    }
+    if (z.isNpc) { const sn = !z.hostile && !z.stealing; SFX.hit(sn); npcHit(z, (w ? w.dmg : 8) * (sn ? 2 : 1) * fm, true); wear(); noise(p.x, p.z, 7, true); return; }
+    const sneaky = z.state !== 'chase', dmg = (w ? w.dmg : 8) * (sneaky ? 3 : 1) * fm;
     z.hp -= dmg; z.hit = .18; wear(); SFX.hit(sneaky); const d = Math.hypot(z.x - p.x, z.z - p.z) || 1; z.x += (z.x - p.x) / d * .7; z.z += (z.z - p.z) / d * .7;
     if (sneaky) floater(z.x, 2.5, z.z, 'Colpo furtivo!', '#9fd67a');
     noise(p.x, p.z, sneaky ? 4 : 7, !sneaky);
@@ -901,8 +952,8 @@ function act() {
   }
   S.cd = .45;
   const R = c.tg; face(R.x, R.z);
-  if (c.k === 'chop') { SFX.chop(); const n = w && w.tool === 'axe' ? 2 : 1; if (gain('legno', n, R.x, R.z, 2.5)) { R.hp -= n; if (w && w.tool === 'axe') wear(); } noise(p.x, p.z, 6, true); if (R.hp <= 0) { R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
-  else if (c.k === 'mine') { SFX.stone(); const n = w && w.tool === 'pick' ? 2 : 1; if (gain('pietra', n, R.x, R.z, 1.5)) { R.hp -= n; if (w && w.tool === 'pick') wear(); } noise(p.x, p.z, 7, true); if (R.hp <= 0) { R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
+  if (c.k === 'chop') { SFX.chop(); gainXP(1); const n = w && w.tool === 'axe' ? 2 : 1; if (gain('legno', n, R.x, R.z, 2.5)) { R.hp -= n; if (w && w.tool === 'axe') wear(); } noise(p.x, p.z, 6, true); if (R.hp <= 0) { R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
+  else if (c.k === 'mine') { SFX.stone(); gainXP(1); const n = w && w.tool === 'pick' ? (G.eq.mano.id === 'picconef' ? 3 : 2) : 1; if (gain('pietra', n, R.x, R.z, 1.5)) { R.hp -= n; if (w && w.tool === 'pick') wear(); } noise(p.x, p.z, 7, true); if (R.hp <= 0) { R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
   else if (c.k === 'pick') { SFX.rustle(); if (gain('bacche', 2 + ((RND() * 2) | 0), R.x, R.z, 1.4)) { R.berries = false; G.taken[R.id] = G.t; setInst(R, false, true); } noise(p.x, p.z, 1.5, false); }
   else if (c.k === 'drink') { SFX.drink(); p.thi = Math.min(100, p.thi + 22); floater(p.x, 2.2, p.z, '+sete', '#5fb0d9'); S.cd = .7; noise(p.x, p.z, 2, false); }
 }
@@ -915,20 +966,20 @@ function sleep() {
 }
 const DUR = { auto: 2.2, crate: 1.4, frigo: 1.4, credenza: 1.8, armadio: 2, comodino: 1.2, libreria: 1.6, lavabo: 1.2, garage: 1.8 };
 function startSearch(c) {
-  face(c.x, c.z); S.search = { c, t: 0, dur: DUR[c.k] || 1.5, nt: 0 }; SFX.rustle();
+  face(c.x, c.z); S.search = { c, t: 0, dur: (DUR[c.k] || 1.5) * (1 - .12 * sk('saccheggio')), nt: 0 }; SFX.rustle();
   noise(G.p.x, G.p.z, c.car ? 4 : 3, true);
   if (c.car && RND() < .15) { SFX.alarm(); noise(c.x, c.z, 30, true); toast('ALLARME! Scappa o preparati', '#ff6a5a'); }
 }
 function cancelSearch(msg) { if (!S.search) return; S.search = null; bA.style.setProperty('--p', 0); if (msg) toast(msg); }
 function roll(k) {
   const T2 = LOOT[k], out = [];
-  if (RND() < T2.empty) return out;
+  if (RND() < T2.empty * (1 - .15 * sk('saccheggio'))) return out;
   for (const [id, a, b, ch] of T2.t) if (RND() < ch) addTo(out, id, pick(a, b), 6);
   return out;
 }
 function finishSearch(c) {
   S.search = null; bA.style.setProperty('--p', 0); S.hold = false;
-  G.cont[c.id] = roll(c.k); G.loots++;
+  G.cont[c.id] = roll(c.k); G.loots++; gainXP(3, c.x, c.z);
   if (c.mesh) c.mesh.geometry = GEO.crate[1];
   if (!G.cont[c.id].length) { toast('Vuoto. Niente di utile.'); floater(c.x, 2, c.z, 'vuoto', '#a89f8a'); save(); return; }
   openContainer(c, 6); save();
@@ -1006,7 +1057,7 @@ function npcHit(n, dmg, byPlayer) {
   n.hp -= dmg; n.hit = .2; floater(n.x, 2.3, n.z, '-' + Math.round(dmg), '#ffb48a');
   if (byPlayer && n.type === 'bandit') npcs.forEach(q => { if (q.type === 'bandit' && Math.hypot(q.x - n.x, q.z - n.z) < 14) { q.hostile = true; q.sit = false; } });
   if (byPlayer && !n.hostile && !n.stealing) { n.hostile = true; n.follow = false; if (n.type !== 'bandit') toast(n.name + ' ora è ostile!', '#ff6a5a'); }
-  if (n.hp <= 0) npcDie(n);
+  if (n.hp <= 0) { if (byPlayer) gainXP(n.type === 'bandit' ? 15 : 6, n.x, n.z); npcDie(n); }
 }
 function npcDie(n) {
   n.dead = true; G.npcGone[n.id] = 1; n.lab.remove(); npcs.splice(npcs.indexOf(n), 1);
@@ -1037,7 +1088,7 @@ function updateNpcs(dt, night, hidden) {
     if (n.stealing) { const k = 1 / (d || 1); tx = n.x - dx * k * 5; tz = n.z - dz * k * 5; sp = 4.8; st = 'run'; }
     else if (n.type === 'bandit' && n.hostile) {
       n.sit = false; tx = p.x; tz = p.z; sp = d > 2 ? 4.2 : 0; st = sp ? 'run' : 'idle';
-      if (d < 1.6) { n.rot = Math.atan2(dx, dz); if (n.cd <= 0) { n.cd = 1; n.atkT = .5; playA(n.c, 'attack', .08, true, true); n.c.acts.attack && (n.c.acts.attack.timeScale = 2.2); const dmg = Math.round(12 * (1 - Math.min(.6, armor() / 100))); p.hp -= dmg; S.hurt = .3; SFX.hurt(); floater(p.x, 2.2, p.z, '-' + dmg, '#ff6a5a'); cancelSearch(); noise(p.x, p.z, 6, false); } }
+      if (d < 1.6) { n.rot = Math.atan2(dx, dz); if (n.cd <= 0) { n.cd = 1; n.atkT = .5; playA(n.c, 'attack', .08, true, true); n.c.acts.attack && (n.c.acts.attack.timeScale = 2.2); const dmg = Math.round(12 * takenMul()); p.hp -= dmg; S.hurt = .3; SFX.hurt(); floater(p.x, 2.2, p.z, '-' + dmg, '#ff6a5a'); cancelSearch(); noise(p.x, p.z, 6, false); } }
     } else if (n.type === 'bandit' && !n.paid) {
       if (!n.alert && npcSees(n, d, night, hidden)) { n.alert = true; n.sit = false; floater(n.x, 2.5, n.z, '!', '#ff6a5a'); }
       if (n.alert) { if (d > 3.2) { tx = p.x; tz = p.z; sp = 3.2; st = 'walk'; } else if (!n.demanded) { n.demanded = true; S.hold = false; openDialog(n, 'demand'); } }
@@ -1132,11 +1183,11 @@ function tradeMenu(n) {
 function recruitMenu(n) {
   if (followers().length >= 3) return talkMenu(n, 'Siete già in tanti. Troppe bocche da sfamare.');
   if (n.type === 'trait') return dlgShow(n, 'Certo, volentieri! Non serve niente. Allora… dove tieni le tue scorte?', [
-    { t: 'Andiamo', f: () => { n.follow = true; n.mode = 'follow'; n.sit = false; n.roam = 0; n.betrayT = 60 + RND() * 120; saveFollowers(); dlgClose(); toast(n.name + ' si unisce a te'); } },
+    { t: 'Andiamo', f: () => { n.follow = true; n.mode = 'follow'; n.sit = false; n.roam = 0; n.betrayT = 60 + RND() * 120; saveFollowers(); gainXP(10, n.x, n.z); dlgClose(); toast(n.name + ' si unisce a te'); } },
     { t: 'Ci ho ripensato', f: () => talkMenu(n, 'Peccato. Sarà per un\'altra volta.') }]);
   const can = count('cibo') >= 2 && count('acqua') >= 1;
   dlgShow(n, 'Mi unisco, ma ho bisogno di mangiare. Due scatolette e una bottiglia d\'acqua, e sono con te.', [
-    { t: 'Dai 2 scatolette e 1 acqua', dis: !can, f: () => { take('cibo', 2); take('acqua', 1); n.follow = true; n.mode = 'follow'; n.sit = false; n.roam = 0; saveFollowers(); dlgClose(); toast(n.name + ' si unisce a te'); } },
+    { t: 'Dai 2 scatolette e 1 acqua', dis: !can, f: () => { take('cibo', 2); take('acqua', 1); n.follow = true; n.mode = 'follow'; n.sit = false; n.roam = 0; saveFollowers(); gainXP(10, n.x, n.z); dlgClose(); toast(n.name + ' si unisce a te'); } },
     { t: can ? 'Non ora' : 'Non le ho', f: () => talkMenu(n, 'Torna quando le avrai. Io resto qui.') }]);
 }
 
@@ -1180,7 +1231,7 @@ function step(dt) {
   const ph = G.t % CYC, wasNight = nightW > .5;
   nightW = sstep(285, 335, ph) * (1 - sstep(445, 472, ph));
   if (!wasNight && nightW > .5) toast('Cala la notte. Ora escono in tanti.', '#ffb48a');
-  if (wasNight && nightW <= .5) { toast('Giorno ' + (Math.floor(G.t / CYC) + 1) + ': sei ancora vivo'); save(); }
+  if (wasNight && nightW <= .5) { toast('Giorno ' + (Math.floor(G.t / CYC) + 1) + ': sei ancora vivo'); gainXP(20, p.x, p.z); save(); }
   let jx = S.joy.x + ((S.keys.d || S.keys.arrowright) ? 1 : 0) - ((S.keys.a || S.keys.arrowleft) ? 1 : 0);
   let jy = S.joy.y + ((S.keys.s || S.keys.arrowdown) ? 1 : 0) - ((S.keys.w || S.keys.arrowup) ? 1 : 0);
   const jm = Math.hypot(jx, jy); if (jm > 1) { jx /= jm; jy /= jm; } S.jm = jm;
@@ -1188,10 +1239,10 @@ function step(dt) {
   const moving = jm > .15 && !S.search;
   if (moving) {
     const Y = S.yaw, fx = -Math.sin(Y), fz = -Math.cos(Y), rx = Math.cos(Y), rz = -Math.sin(Y);
-    const mx = rx * jx - fx * jy, mz = rz * jx - fz * jy, sp = (S.sneak ? 2.1 : 4.6) * Math.min(1, jm);
+    const mx = rx * jx - fx * jy, mz = rz * jx - fz * jy, sp = (S.sneak ? 2.1 : 4.6) * Math.min(1, jm) * (1 + .07 * sk('corsa'));
     p.x += mx * sp * dt; p.z += mz * sp * dt; p.rot = Math.atan2(mx, mz); S.walk += dt * sp * 2.2;
     S.stepT = (S.stepT || 0) - dt * sp; if (S.stepT <= 0) { S.stepT = 1.6; SFX.step(S.inside ? 'wood' : onRoad(p.x, p.z) ? 'asphalt' : 'grass', S.sneak); }
-    S.noiseT -= dt; if (S.noiseT <= 0 && !S.sneak) { S.noiseT = .5; noise(p.x, p.z, (jm > .7 ? 6 : 4) * (G.eq.piedi ? .75 : 1), false); }
+    S.noiseT -= dt; if (S.noiseT <= 0 && !S.sneak) { S.noiseT = .5; noise(p.x, p.z, (jm > .7 ? 6 : 4) * (G.eq.piedi ? .75 : 1) * (1 - .12 * sk('furtivita')), false); }
   }
   collide(p, .36, false);
   S.cd -= dt; S.sw -= dt; S.hurt -= dt;
@@ -1199,9 +1250,9 @@ function step(dt) {
   if (S.search) {
     const s = S.search, c = s.c; s.t += dt; s.nt -= dt;
     if (Math.hypot(c.ix - p.x, c.iz - p.z) > 2.4) cancelSearch('Troppo lontano');
-    else { if (s.nt <= 0) { s.nt = 1; noise(p.x, p.z, 3, false); SFX.rustle(); } bA.style.setProperty('--p', Math.min(100, s.t / s.dur * 100)); if (s.t >= s.dur) finishSearch(c); }
+    else { if (s.nt <= 0) { s.nt = 1; noise(p.x, p.z, 3 * (1 - .12 * sk('furtivita')), false); SFX.rustle(); } bA.style.setProperty('--p', Math.min(100, s.t / s.dur * 100)); if (s.t >= s.dur) finishSearch(c); }
   }
-  p.hun -= dt * .16; p.thi -= dt * .23;
+  const rs = 1 - .1 * sk('resistenza'); p.hun -= dt * .16 * rs; p.thi -= dt * .23 * rs;
   if (p.hun <= 0) { p.hun = 0; p.hp -= dt * 1.5; } if (p.thi <= 0) { p.thi = 0; p.hp -= dt * 1.8; }
   if (p.hun > 50 && p.thi > 50 && p.hp < 100) p.hp = Math.min(100, p.hp + dt * .5);
   let nearFire = false; for (const f of flames) if (Math.hypot(f.x - p.x, f.z - p.z) < 4.5) nearFire = true;
@@ -1246,7 +1297,7 @@ function step(dt) {
     if (am > .01 && sp > 0) { ax /= am; az /= am; z.x += ax * sp * z.sp * dt; z.z += az * sp * z.sp * dt; z.rot += angDiff(Math.atan2(ax, az), z.rot) * Math.min(1, dt * 8); z.ph += dt * sp * 2.4; }
     const hb = collide(z, .38, true);
     if (hb && z.state === 'chase' && hb.hp < 900) { hb.hp -= dt * 15; if (hb.hp <= 0) { removeBuild(hb); toast(PIECES[hb.k].n + ' distrutto!', '#ff6a5a'); } }
-    if (z.state === 'chase' && d < 1.35) { z.atk += dt; if (z.atk > .75) { z.atk = 0; if (Math.hypot(p.x - z.x, p.z - z.z) < 1.7) { const dmg = Math.round((night ? 12 : 9) * (1 - Math.min(.6, armor() / 100))); p.hp -= dmg; S.hurt = .3; SFX.hurt(); floater(p.x, 2.2, p.z, '-' + dmg, '#ff6a5a'); cancelSearch(); } } } else z.atk = 0;
+    if (z.state === 'chase' && d < 1.35) { z.atk += dt; if (z.atk > .75) { z.atk = 0; if (Math.hypot(p.x - z.x, p.z - z.z) < 1.7) { const dmg = Math.round((night ? 12 : 9) * takenMul()); p.hp -= dmg; S.hurt = .3; SFX.hurt(); floater(p.x, 2.2, p.z, '-' + dmg, '#ff6a5a'); cancelSearch(); } } } else z.atk = 0;
     if (z.state === 'chase') chasing++; else if (z.state === 'inv' || z.state === 'look') sus++;
     z.hit -= dt;
   }
@@ -1374,10 +1425,10 @@ function clearWorld() {
 }
 function begin(g) {
   clearWorld(); G = g; fitInv(); S.dead = false; S.search = null; S.sneak = false; $('bSneak').setAttribute('aria-pressed', 'false');
-  G.npcGone = G.npcGone || {}; G.followers = G.followers || [];
+  G.npcGone = G.npcGone || {}; G.followers = G.followers || []; G.xp = G.xp || 0; G.lvl = G.lvl || 0; G.sk = G.sk || {};
   refreshHero(); for (const b of G.builds.slice()) addBuild(b); syncBuilds();
   for (const f of G.followers) spawnNpc(Object.assign({}, f, { x: G.p.x - 1.5 - RND(), z: G.p.z - 1.5 - RND(), follow: true, chunk: 'follow' }));
-  updateChunks(); bars(); hotSig = ''; hotbar(); drawMap(); applySettings();
+  updateChunks(); bars(); xpBar(); hotSig = ''; hotbar(); drawMap(); applySettings();
   $('start').hidden = true; $('dead').hidden = true; S.paused = false;
   toast('Giorno ' + (Math.floor(G.t / CYC) + 1) + '. Trova cibo, acqua e uno zaino.');
   save();
@@ -1389,6 +1440,6 @@ const sv = loadSave();
 if (sv) { $('bCont').hidden = false; $('bNew').classList.add('alt'); $('startNote').textContent = `Partita salvata: giorno ${Math.floor(sv.t / CYC) + 1}`; }
 $('bNew').disabled = $('bCont').disabled = true;
 loadAssets(f => { $('loadMsg').textContent = 'Carico i modelli… ' + Math.round(f * 100) + '%'; }).then(() => { $('load').remove(); $('bNew').disabled = $('bCont').disabled = false; });
-window.ZM = { npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }

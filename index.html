@@ -82,6 +82,17 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
   <button class="big" id="bAct">Colpisci</button>
 </div>
 <style>
+.xp{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + clamp(40px,11vw,52px) + 30px);width:min(70vw,300px);height:6px;background:rgba(10,12,8,.8);border:1px solid rgba(239,230,210,.3);border-radius:3px;z-index:2}
+.xp b{display:block;height:100%;width:0;background:linear-gradient(#b8f07a,#6cc23a);border-radius:2px;transition:width .3s}
+.xp span{position:absolute;left:50%;top:-17px;transform:translateX(-50%);color:#9fe36a;font-weight:800;font-size:15px;text-shadow:0 1px 2px #000,0 0 3px #000}
+.lvlbox{display:grid;justify-items:center;gap:4px;padding:6px 0 12px}
+.lvlbox b{font-size:34px;color:#9fe36a;line-height:1}.lvlbox span{font-size:13px;color:#cfc6b0}
+.lvlbox i{display:block;width:80%;height:7px;background:#11140e;border-radius:4px;overflow:hidden}.lvlbox u{display:block;height:100%;background:#7ed04a}
+.lvlbox small{font-size:11px;color:#a89f8a}
+.skl{display:grid;gap:8px}.skr{display:flex;align-items:center;gap:10px;background:rgba(239,230,210,.05);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+.skt{flex:1;display:grid;gap:3px}.skt b{font-size:15px}.skt small{font-size:11.5px;color:#a89f8a}
+.pips{display:flex;gap:4px}.pips span{width:18px;height:6px;border-radius:3px;background:#2c3224}.pips span.on{background:#7ed04a}
+.skr .mini{min-width:74px}.skr .mini:disabled{opacity:.4}
 .hotbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 10px);display:flex;gap:4px;padding:4px;background:rgba(10,12,8,.72);border:2px solid rgba(239,230,210,.25);border-radius:10px;z-index:2}
 .hs{position:relative;width:clamp(40px,11vw,52px);height:clamp(40px,11vw,52px);border-radius:6px;background:rgba(239,230,210,.08);border:2px solid rgba(239,230,210,.16);padding:5px;display:grid;place-items:center}
 .hs svg{width:100%;height:100%}
@@ -101,6 +112,7 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
 .set input[type=range]{width:100%;accent-color:#e2662b;height:28px}
 </style>
 <button class="pause" id="bPause" aria-label="Pausa"><svg width="20" height="20" viewBox="0 0 20 20" fill="#efe6d2"><rect x="4" y="3" width="4" height="14" rx="1"/><rect x="12" y="3" width="4" height="14" rx="1"/></svg></button>
+<div class="xp" id="xp"><b></b><span hidden>0</span></div>
 <div class="hotbar" id="hotbar"></div>
 <div class="ov" id="pauseMenu" hidden><div class="menu">
   <h2>Pausa</h2>
