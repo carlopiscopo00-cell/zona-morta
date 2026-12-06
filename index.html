@@ -70,7 +70,13 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
 .rb{width:60px;height:60px;border-radius:50%;background:var(--panel);border:2px solid var(--line);font-weight:700;font-size:14px;line-height:1.05;box-shadow:0 3px 10px rgba(0,0,0,.4)}
 .rb[aria-pressed=true]{background:#2f5a2a;border-color:#9fd67a}
 .big{width:92px;height:92px;border-radius:50%;background:conic-gradient(#ffd36a calc(var(--p,0)*1%),var(--rust) 0);border:3px solid #ffb48a;color:#1d1207;font:17px "Black Ops One",sans-serif;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
-.rb:active,.big:active{transform:scale(.95)}
+.rb:active,.big:active,.ctx:active{transform:scale(.95)}
+.atk{background:radial-gradient(circle at 50% 40%,#5a3a26,#2a1a10);border:3px solid #ffb48a;display:grid;place-items:center;position:relative;padding:14px}
+.atk svg{width:58px;height:58px}.atk em,.ctx em{font-style:normal;font-size:38px;line-height:1}
+.atk .ammo{position:absolute;right:-2px;bottom:-2px;background:#1d1207;border:2px solid #c9a24a;color:#ffd36a;border-radius:10px;font:800 13px system-ui;padding:1px 6px}.atk .ammo.no{color:#ff6a5a;border-color:#ff6a5a}
+.ctx{width:72px;height:72px;border-radius:50%;background:conic-gradient(#ffd36a calc(var(--p,0)*1%),#2f5a7a 0);border:3px solid #9fd0ff;display:grid;place-items:center;align-content:center;gap:0;box-shadow:0 3px 10px rgba(0,0,0,.45);padding:4px}
+.ctx em{font-size:28px}.ctx small{font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 2px #000}
+.ctx.off{opacity:.45;filter:grayscale(1)}
 .buildbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 80px);z-index:3;display:flex;gap:10px;align-items:center;background:var(--panel);padding:10px;border-radius:16px;border:1px solid var(--line)}
 .buildbar[hidden],.acts[hidden]{display:none}
 .buildbar b{font-size:16px;padding:0 6px;white-space:nowrap}
@@ -78,8 +84,8 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
 .bb.go{background:var(--rust);color:#1d1207}
 </style>
 <div class="acts" id="acts">
-  <div class="side"><button class="rb" id="bSneak" aria-pressed="false">Furtivo</button></div>
-  <button class="big" id="bAct">Colpisci</button>
+  <div class="side"><button class="ctx off" id="bAct" data-k="none"><em>✋</em><small></small></button><button class="rb" id="bSneak" aria-pressed="false">Furtivo</button></div>
+  <button class="big atk" id="bAtk"><em>👊</em></button>
 </div>
 <style>
 .xp{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + clamp(40px,11vw,52px) + 30px);width:min(70vw,300px);height:6px;background:rgba(10,12,8,.8);border:1px solid rgba(239,230,210,.3);border-radius:3px;z-index:2}

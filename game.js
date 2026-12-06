@@ -725,7 +725,7 @@ function floater(x, y, z, txt, c) { const e = document.createElement('div'); e.c
 function toScreen(x, y, z) { PV.set(x, y, z).project(cam); return [(PV.x + 1) / 2 * innerWidth, (1 - PV.y) / 2 * innerHeight, PV.z < 1]; }
 function bars() {
   const p = G.p;
-  $('bHp').firstChild.style.width = clamp(p.hp, 0, 100) + '%'; $('bHu').firstChild.style.width = clamp(p.hun, 0, 100) + '%'; $('bTh').firstChild.style.width = clamp(p.thi, 0, 100) + '%';
+  $('bHp').firstChild.style.width = clamp(p.hp, 0, 100) + '%'; $('bHp').lastChild.textContent = 'Vita ' + Math.max(0, Math.round(p.hp)); $('bHu').lastChild.textContent = 'Fame ' + Math.round(p.hun); $('bTh').lastChild.textContent = 'Sete ' + Math.round(p.thi); $('bHu').firstChild.style.width = clamp(p.hun, 0, 100) + '%'; $('bTh').firstChild.style.width = clamp(p.thi, 0, 100) + '%';
   const ph = G.t % CYC, h = (7 + ph / CYC * 24) % 24, hh = Math.floor(h), mm = Math.floor((h - hh) * 6) * 10;
   $('day').textContent = 'Giorno ' + (Math.floor(G.t / CYC) + 1); $('hour').textContent = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + (nightW > .5 ? ' · notte' : '');
 }
@@ -915,13 +915,11 @@ $('bPlace').onclick = () => {
 };
 
 /* ================= AZIONI ================= */
-const LABEL = { talk: 'Parla', grab: 'Raccogli', hit: 'Colpisci', chop: 'Taglia', mine: 'Scava', pick: 'Raccogli', search: 'Fruga', open: 'Apri', drink: 'Bevi', sleep: 'Dormi', bench: 'Banco', table: 'Abilità', air: 'Colpisci' };
+const LABEL = { talk: 'Parla', grab: 'Raccogli', chop: 'Taglia', mine: 'Scava', pick: 'Raccogli', search: 'Fruga', open: 'Apri', drink: 'Bevi', sleep: 'Dormi', bench: 'Banco', table: 'Abilità', none: '' };
+const CTXI = { talk: '💬', grab: '✋', chop: '🪓', mine: '⛏️', pick: '🫐', search: '🔍', open: '📦', drink: '💧', sleep: '🛏️', bench: '🔨', table: '📖', none: '✋' };
 function context() {
   const p = G.p, w = weapon(), wr = w ? (w.gun && !count('munizioni') ? 1.6 : w.rng) : 1.6;
   let best = null, bd = 1e9;
-  for (const z of zs) { const d = Math.hypot(z.x - p.x, z.z - p.z); if (d < wr + .5 && d < bd) { bd = d; best = { k: 'hit', tg: z }; } }
-  for (const n of npcs) { const d = Math.hypot(n.x - p.x, n.z - p.z); if ((n.hostile || n.stealing || (n.type === 'bandit' && !n.paid)) && d < wr + .5 && d < bd) { bd = d; best = { k: 'hit', tg: n }; } }
-  if (best) return best;
   for (const n of npcs) { if (n.hostile || n.stealing || (n.type === 'bandit' && !n.paid)) continue; const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 2.2 && d < bd) { bd = d; best = { k: 'talk', tg: n }; } }
   if (best) return best;
   bd = 2.4;
@@ -947,7 +945,77 @@ function context() {
       else if (b.k === 'tavolo') { bd = d; best = { k: 'table', tg: b }; }
     }
   }
-  return best || { k: 'air' };
+  return best || { k: 'none' };
+}
+
+/* ================= MIRA AUTOMATICA ================= */
+const isFoe = n => n.hostile || n.stealing || (n.type === 'bandit' && !n.paid);
+function wRange() { const w = weapon(); return w ? (w.gun && !count('munizioni') ? 1.6 : w.rng) : 1.6; }
+// sceglie il nemico: il più vicino, preferendo quello verso cui spingi il joystick
+function pickTarget(range) {
+  const p = G.p, mv = moveDir(); let best = null, bs = 1e9;
+  const test = (o) => { const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz); if (d > range + .5) return; let sc = d; if (mv) sc -= ((dx * mv.x + dz * mv.z) / (d || 1)) * Math.min(3, range * .4); if (S.tgt === o) sc -= .6; if (sc < bs) { bs = sc; best = o; } };
+  for (const z of zs) if (z.hp > 0) test(z);
+  for (const n of npcs) if (isFoe(n)) test(n);
+  return best;
+}
+function moveDir() {
+  let jx = S.joy.x, jy = S.joy.y; if (S.keys.a) jx -= 1; if (S.keys.d) jx += 1; if (S.keys.w) jy -= 1; if (S.keys.s) jy += 1;
+  const m = Math.hypot(jx, jy); if (m < .2) return null;
+  const sy = Math.sin(camYaw), cy = Math.cos(camYaw); return { x: (jx * cy + jy * sy) / m, z: (-jx * sy + jy * cy) / m };
+}
+function hitFoe(z, dmg, sneaky, push) {
+  const p = G.p; dmg = Math.round(dmg);
+  floater(z.x, 2.3, z.z, String(dmg), sneaky ? '#9fd67a' : '#ffd36a'); blood(z.x, z.z);
+  if (z.isNpc) { npcHit(z, dmg, true); return; }
+  z.hp -= dmg; z.hit = .18;
+  if (push) { const d = Math.hypot(z.x - p.x, z.z - p.z) || 1; z.x += (z.x - p.x) / d * push; z.z += (z.z - p.z) / d * push; z.stun = .35; }
+  if (z.hp <= 0) killZombie(z, true); else { z.state = 'chase'; z.last = G.t; z.tx = p.x; z.tz = p.z; }
+}
+function blood(x, z) { for (let i = 0; i < 3; i++) floater(x + (RND() - .5) * .6, 1.2 + RND() * .6, z + (RND() - .5) * .6, '•', '#a8201a'); }
+function attack() {
+  if (S.cd > 0 || S.search || S.dead || S.paused || S.build) return;
+  cancelSearch();
+  const p = G.p, w = weapon(), fm = 1 + .12 * sk('forza'), gun = w && w.gun && count('munizioni');
+  const z = pickTarget(gun ? w.rng : wRange()); S.tgt = z;
+  if (gun) {
+    if (!z) return;
+    face(z.x, z.z); S.sw = .3; S.swing = (S.swing || 0) + 1; S.cd = w.cd;
+    take('munizioni', 1); SFX.gun(); muzzle(); noise(p.x, p.z, G.eq.mano.id === 'fucile' ? 55 : 40, true); wear(); hotSig = '';
+    const d = Math.hypot(z.x - p.x, z.z - p.z), mv = !!moveDir();
+    const acc = clamp(.97 - Math.max(0, d - 3) * .045 - (mv ? .25 : 0) + (S.sneak && !mv ? .1 : 0) + (G.eq.mano.id === 'fucile' ? .08 : 0), .2, .97);
+    if (RND() > acc) { floater(z.x, 2.3, z.z, 'Mancato', '#c9c0aa'); if (!z.isNpc) { z.state = 'chase'; z.last = G.t; z.tx = p.x; z.tz = p.z; } return; }
+    hitFoe(z, w.dmg * fm, false, .4); return;
+  }
+  S.sw = .3; S.swing = (S.swing || 0) + 1; S.cd = w && w.gun ? .7 : .5; SFX.swing(); slash();
+  if (!z) { noise(p.x, p.z, 3, false); return; }
+  face(z.x, z.z);
+  if (w && w.gun) { SFX.hit(false); hitFoe(z, 8 * fm, false, .5); noise(p.x, p.z, 7, true); return; }
+  if (z.isNpc) { const sn = !z.hostile && !z.stealing; SFX.hit(sn); wear(); noise(p.x, p.z, 7, true); hitFoe(z, (w ? w.dmg : 8) * (sn ? 2 : 1) * fm, sn, 0); return; }
+  const sneaky = z.state !== 'chase', dmg = (w ? w.dmg : 8) * (sneaky ? 3 : 1) * fm;
+  wear(); SFX.hit(sneaky); if (sneaky) floater(z.x, 2.8, z.z, 'Colpo furtivo!', '#9fd67a');
+  noise(p.x, p.z, sneaky ? 4 : 7, !sneaky); hitFoe(z, dmg, sneaky, .7);
+}
+// effetti: arco del fendente, lampo dello sparo, cerchio della portata, segno sul bersaglio, linea di mira
+const FXM = (c, o) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: T.DoubleSide });
+const slashM = new T.Mesh(new T.RingGeometry(.7, 1.5, 20, 1, -.9, 1.8), FXM('#fff2d0', 0)); slashM.rotation.x = -PI / 2; scene.add(slashM);
+const flashM = new T.Mesh(new T.SphereGeometry(.18, 8, 6), FXM('#ffd36a', 0)); scene.add(flashM);
+const rangeM = new T.Mesh(new T.RingGeometry(.97, 1, 48), FXM('#ffffff', 0)); rangeM.rotation.x = -PI / 2; scene.add(rangeM);
+const tgtM = new T.Mesh(new T.RingGeometry(.5, .62, 24), FXM('#ff4a3a', 0)); tgtM.rotation.x = -PI / 2; scene.add(tgtM);
+const aimM = new T.Mesh(new T.PlaneGeometry(.05, 1), FXM('#ff3a2a', 0)); aimM.rotation.x = -PI / 2; const aimG = new T.Group(); aimG.add(aimM); scene.add(aimG);
+let slashT = 0, flashT = 0;
+function slash() { slashT = .18; }
+function muzzle() { flashT = .07; }
+function combatFx(dt) {
+  const p = G.p, w = weapon(), gun = w && w.gun && count('munizioni'), r = gun ? w.rng : wRange();
+  slashT -= dt; slashM.material.opacity = Math.max(0, slashT / .18) * .55; if (slashT > 0) { slashM.position.set(p.x + Math.sin(p.rot) * .2, .9, p.z + Math.cos(p.rot) * .2); slashM.rotation.z = p.rot - PI / 2; slashM.rotation.order = 'YXZ'; slashM.rotation.y = 0; }
+  flashT -= dt; flashM.material.opacity = flashT > 0 ? 1 : 0; flashM.position.set(p.x + Math.sin(p.rot) * .8, 1.25, p.z + Math.cos(p.rot) * .8);
+  const show = S.atk && !S.paused;
+  rangeM.material.opacity += ((show ? .35 : 0) - rangeM.material.opacity) * Math.min(1, dt * 10); rangeM.scale.setScalar(r); rangeM.position.set(p.x, .06, p.z);
+  const z = S.paused ? null : pickTarget(r); S.tgtShow = z;
+  tgtM.material.opacity = z ? .85 : 0; if (z) { tgtM.position.set(z.x, .07, z.z); tgtM.scale.setScalar(1 + Math.sin(performance.now() / 120) * .08); }
+  aimM.material.opacity = show && gun && z ? .55 : 0;
+  if (show && gun && z) { const d = Math.hypot(z.x - p.x, z.z - p.z); aimG.position.set(p.x, 1.1, p.z); aimG.rotation.y = Math.atan2(z.x - p.x, z.z - p.z); aimM.scale.y = d; aimM.position.set(0, 0, d / 2); }
 }
 function face(x, z) { const p = G.p; p.rot = Math.atan2(x - p.x, z - p.z); }
 function gain(id, n, x, z, y = 1.8) { const left = addItem(id, n); if (left === n) { floater(x, y, z, 'Inventario pieno', '#ff6a5a'); return false; } floater(x, y, z, '+' + (n - left) + ' ' + IT[id].n.toLowerCase(), '#efe6d2'); return true; }
@@ -960,33 +1028,9 @@ function act() {
   if (c.k === 'table') { S.hold = false; openSkills(); return; }
   if (c.k === 'sleep') { S.hold = false; sleep(); return; }
   if (c.k === 'talk') { S.hold = false; openDialog(c.tg); return; }
+  if (c.k === 'none') return;
   if (c.k === 'grab') { const pk = c.tg; if (gain(pk.item, 1, pk.x, pk.z, 1)) { SFX.pickup(); pk.done = true; G.taken[pk.id] = G.t; pk.mesh.visible = false; S.swing = (S.swing || 0); S.cd = .3; } return; }
   S.sw = .3; S.swing = (S.swing || 0) + 1;
-  if (c.k === 'hit' || c.k === 'air') {
-    S.cd = .5;
-    SFX.swing(); if (c.k === 'air') { noise(p.x, p.z, 3, false); return; }
-    const z = c.tg; face(z.x, z.z);
-    const fm = 1 + .12 * sk('forza');
-    if (w && w.gun) {
-      if (count('munizioni')) {
-        take('munizioni', 1); S.cd = w.cd; SFX.gun(); noise(p.x, p.z, G.eq.mano.id === 'fucile' ? 55 : 40, true); wear(); hotSig = '';
-        if (z.isNpc) { npcHit(z, w.dmg * fm, true); return; }
-        z.hp -= w.dmg * fm; z.hit = .18; if (z.hp <= 0) killZombie(z, true); else { z.state = 'chase'; z.last = G.t; z.tx = p.x; z.tz = p.z; }
-        return;
-      }
-      toast('Niente munizioni: colpisci col calcio', '#ffb48a');
-      if (z.isNpc) { SFX.hit(false); npcHit(z, 8 * fm, true); return; }
-      z.hp -= 8 * fm; z.hit = .18; SFX.hit(false); if (z.hp <= 0) killZombie(z, true); else { z.state = 'chase'; z.last = G.t; z.tx = p.x; z.tz = p.z; }
-      return;
-    }
-    if (z.isNpc) { const sn = !z.hostile && !z.stealing; SFX.hit(sn); npcHit(z, (w ? w.dmg : 8) * (sn ? 2 : 1) * fm, true); wear(); noise(p.x, p.z, 7, true); return; }
-    const sneaky = z.state !== 'chase', dmg = (w ? w.dmg : 8) * (sneaky ? 3 : 1) * fm;
-    z.hp -= dmg; z.hit = .18; wear(); SFX.hit(sneaky); const d = Math.hypot(z.x - p.x, z.z - p.z) || 1; z.x += (z.x - p.x) / d * .7; z.z += (z.z - p.z) / d * .7;
-    if (sneaky) floater(z.x, 2.5, z.z, 'Colpo furtivo!', '#9fd67a');
-    noise(p.x, p.z, sneaky ? 4 : 7, !sneaky);
-    if (z.hp <= 0) killZombie(z, true); else { z.state = 'chase'; z.last = G.t; z.tx = p.x; z.tz = p.z; }
-    return;
-  }
   S.cd = .45;
   const R = c.tg; face(R.x, R.z);
   if (c.k === 'chop') { SFX.chop(); gainXP(1); const n = w && w.tool === 'axe' ? 2 : 1; if (gain('legno', n, R.x, R.z, 2.5)) { R.hp -= n; if (w && w.tool === 'axe') wear(); } noise(p.x, p.z, 6, true); if (R.hp <= 0) { R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
@@ -1244,17 +1288,21 @@ const pEnd = e => { if (e.pointerId === jid) { jid = null; S.joy = { x: 0, y: 0 
 cv.addEventListener('pointerup', pEnd); cv.addEventListener('pointercancel', pEnd);
 bA.addEventListener('pointerdown', e => { e.preventDefault(); S.hold = true; act(); });
 for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) bA.addEventListener(ev, () => S.hold = false);
+const bK = $('bAtk');
+bK.addEventListener('pointerdown', e => { e.preventDefault(); S.atk = true; attack(); });
+for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) bK.addEventListener(ev, () => S.atk = false);
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); S.keys[k] = true;
-  if (k === ' ') { e.preventDefault(); if (!e.repeat) act(); }
+  if (k === ' ') { e.preventDefault(); if (!e.repeat) { S.atk = true; attack(); } }
+  if (k === 'f' && !e.repeat) { S.hold = true; act(); }
   if (k === 'c' && !e.repeat) $('bSneak').click();
   if (k === 'q') S.yaw += .06; if (k === 'e') S.yaw -= .06;
   if (k === 'i' && !e.repeat) $('bag').hidden ? openPanel('inv') : closePanel();
   if (k === 'b' && !e.repeat) $('bag').hidden ? openPanel('build') : closePanel();
   if (S.build) { if (k === 'r') $('bRot').click(); if (k === 'enter') $('bPlace').click(); if (k === 'escape') stopBuild(); }
 });
-addEventListener('keyup', e => S.keys[e.key.toLowerCase()] = false);
-addEventListener('blur', () => { S.keys = {}; S.hold = false; });
+addEventListener('keyup', e => { const k = e.key.toLowerCase(); S.keys[k] = false; if (k === ' ') S.atk = false; if (k === 'f') S.hold = false; });
+addEventListener('blur', () => { S.keys = {}; S.hold = false; S.atk = false; });
 
 /* ================= SALVATAGGIO ================= */
 function save() { if (!G || S.dead) return; saveFollowers(); try { localStorage.setItem(SAVE, JSON.stringify(G)); } catch (_) {} }
@@ -1283,7 +1331,9 @@ function step(dt) {
   }
   collide(p, .36, false);
   S.cd -= dt; S.sw -= dt; S.hurt -= dt;
-  if (S.hold && !S.build) act();
+  if (S.hold && !S.build && S.ctx && S.ctx.k !== 'none') act();
+  if (S.atk && !S.build) attack();
+  if (S.tgt && S.atk && S.tgt.hp > 0 && !moveDir()) face(S.tgt.x, S.tgt.z);
   if (S.search) {
     const s = S.search, c = s.c; s.t += dt; s.nt -= dt;
     if (Math.hypot(c.ix - p.x, c.iz - p.z) > 2.4) cancelSearch('Troppo lontano');
@@ -1418,6 +1468,7 @@ function animate(dt, t) {
     if (ic !== z.ic) { z.ic = ic; z.icon.textContent = ic; z.icon.style.color = ic === '!' ? '#ff6a5a' : '#f0c14a'; }
     if (ic) { const [x, y, vis] = toScreen(z.x, 2.5, z.z); z.icon.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; z.icon.style.display = vis ? '' : 'none'; }
   }
+  if (!S.dead) combatFx(dt);
   for (let i = fls.length - 1; i >= 0; i--) { const f = fls[i]; f.t -= dt; f.y += dt * .9; const [x, y] = toScreen(f.x, f.y, f.z); f.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; f.e.style.opacity = Math.min(1, f.t * 1.5); if (f.t <= 0) { f.e.remove(); fls.splice(i, 1); } }
   camYaw = lerpAngle(camYaw, S.yaw, Math.min(1, dt * 12));
   const el = S.inside ? 1.05 : .95, r = (innerWidth < innerHeight ? 19 : 17) * (S.inside ? .85 : 1) * (S.zoom || 1) * (S.zoomSet || 1);
@@ -1456,7 +1507,8 @@ function loop(now) {
   if (G && !S.paused) step(dt);
   if (G) {
     light(t); animate(dt, t); renderPreview(dt);
-    S.uiT -= dt; if (S.uiT <= 0) { S.uiT = .2; bars(); hotbar(); if (S.ctx) { const l = LABEL[S.ctx.k]; if (bA.textContent !== l) bA.textContent = l; } }
+    S.uiT -= dt; if (S.uiT <= 0) { S.uiT = .2; bars(); hotbar(); if (S.ctx) { const k = S.ctx.k; if (bA.dataset.k !== k) { bA.dataset.k = k; bA.innerHTML = `<em>${CTXI[k]}</em><small>${LABEL[k]}</small>`; bA.classList.toggle('off', k === 'none'); } }
+      const wid = G.eq.mano ? G.eq.mano.id : 'pugni', am = weapon() && weapon().gun ? count('munizioni') : -1, sig = wid + '|' + am; if (bK.dataset.s !== sig) { bK.dataset.s = sig; bK.innerHTML = (wid === 'pugni' ? '<em>👊</em>' : ico(wid)) + (am >= 0 ? `<b class="ammo${am ? '' : ' no'}">${am}</b>` : ''); } }
     S.mapT -= dt; if (S.mapT <= 0) { S.mapT = .3; drawMap(); }
     ren.render(scene, cam);
   }
@@ -1488,6 +1540,6 @@ const sv = loadSave();
 if (sv) { $('bCont').hidden = false; $('bNew').classList.add('alt'); $('startNote').textContent = `Partita salvata: giorno ${Math.floor(sv.t / CYC) + 1}`; }
 $('bNew').disabled = $('bCont').disabled = true;
 loadAssets(f => { $('loadMsg').textContent = 'Carico i modelli… ' + Math.round(f * 100) + '%'; }).then(() => { $('load').remove(); $('bNew').disabled = $('bCont').disabled = false; });
-window.ZM = { updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }
