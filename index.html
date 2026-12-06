@@ -3,213 +3,137 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Zona Morta 3D</title>
+<title>Zona Morta</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Barlow+Condensed:wght@500;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: cinematografico, teso, caldo vicino al fuoco e freddo lontano.
-   IDEA: una schermata di gioco mobile "ferma", come lo screenshot di uno store.
-   PICTURE: accampamento low-poly in 3D con falò, palizzata, auto arrugginita e zombie che arrivano dal bosco.
-   COLOUR and TYPE: oliva profondo, osso, ruggine #e2662b; Black Ops One + Barlow Condensed.
-   LAYOUT: scena a tutto schermo, HUD del gioco sopra, selettore Tramonto/Notte in alto. */
-:root{color-scheme:dark;--bone:#efe6d2;--rust:#e2662b;--panel:rgba(20,22,16,.78)}
+/* VOICE: cinematografico e teso, ma leggibile col pollice.
+   IDEA: lo schermo di un survival mobile: il mondo è il quadro, l'HUD è il taccuino del sopravvissuto.
+   PICTURE: mondo 3D low-poly infinito, a tutto schermo.
+   COLOUR and TYPE: oliva profondo, osso #efe6d2, ruggine #e2662b; Black Ops One per titoli, Barlow Condensed per il resto.
+   LAYOUT: stato in alto, joystick in basso a sinistra, azioni in basso a destra, pannelli a scheda al centro. */
+:root{color-scheme:dark;--bone:#efe6d2;--rust:#e2662b;--panel:rgba(20,22,16,.8);--line:rgba(239,230,210,.22)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#1a1712;color:var(--bone);font:500 16px/1.4 "Barlow Condensed",system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none}
+html,body{margin:0;height:100%;background:#14120e;color:var(--bone);font:500 16px/1.4 "Barlow Condensed",system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
 #c{position:fixed;inset:0;display:block;width:100%;height:100%}
-#load{position:fixed;inset:0;display:grid;place-items:center;font:22px "Black Ops One",sans-serif;background:#1a1712;z-index:9;transition:opacity .6s}
-.hud{position:fixed;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 12px) max(14px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 18px) max(14px,env(safe-area-inset-left))}
+.hud{position:fixed;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 10px) max(12px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 14px) max(12px,env(safe-area-inset-left))}
 .top{display:flex;gap:10px;align-items:flex-start}
-.ava{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#d9b48a 0 30%,#6b5a3a 31%);border:3px solid var(--rust);flex:none;position:relative}
-.ava b{position:absolute;right:-6px;bottom:-4px;background:var(--rust);color:#1d1207;font-size:12px;border-radius:8px;padding:0 5px}
-.bars{display:grid;gap:5px;flex:1;max-width:210px}
-.bar{height:15px;border-radius:8px;background:rgba(0,0,0,.5);border:1px solid rgba(239,230,210,.25);overflow:hidden;position:relative}
-.bar i{position:absolute;inset:0 auto 0 0}
+.bars{display:grid;gap:5px;flex:1;max-width:200px}
+.bar{height:15px;border-radius:8px;background:rgba(0,0,0,.5);border:1px solid var(--line);overflow:hidden;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;transition:width .3s}
 .bar span{position:relative;font-size:12px;font-weight:700;padding-left:7px;line-height:14px;text-shadow:0 1px 2px #000}
-.clock{margin-left:auto;text-align:right}
-.clock b{display:block;font:20px "Black Ops One",sans-serif;text-shadow:0 2px 6px #000}
-.clock small{font-size:14px;color:#d6ccb5;text-shadow:0 1px 3px #000}
-.mode{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 76px);display:flex;background:var(--panel);border-radius:22px;padding:3px;pointer-events:auto;border:1px solid rgba(239,230,210,.18)}
-.mode button{background:none;padding:8px 16px;border-radius:19px;font-weight:700;min-height:40px}
-.mode button[aria-pressed=true]{background:var(--rust);color:#1d1207}
-.tag{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 124px);font-size:13px;color:#d6ccb5;text-shadow:0 1px 3px #000;white-space:nowrap}
-.joy{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:calc(env(safe-area-inset-bottom) + 96px);width:112px;height:112px;border-radius:50%;border:2px solid rgba(239,230,210,.3);background:rgba(0,0,0,.2)}
-.joy i{position:absolute;left:38%;top:28%;width:48px;height:48px;border-radius:50%;background:rgba(239,230,210,.6)}
-.act{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 96px);display:grid;grid-template-columns:auto auto;gap:10px;align-items:end}
-.act div{display:grid;gap:10px}
-.rb{width:58px;height:58px;border-radius:50%;background:var(--panel);border:2px solid rgba(239,230,210,.3);display:grid;place-items:center}
-.rb.big{width:88px;height:88px;background:var(--rust);border-color:#ffb48a;grid-row:span 2}
-.slots{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;gap:6px}
-.slot{width:54px;height:54px;border-radius:10px;background:var(--panel);border:2px solid rgba(239,230,210,.18);display:grid;place-items:center;position:relative}
-.slot.on{border-color:var(--rust)}
-.slot em{position:absolute;right:4px;bottom:1px;font-style:normal;font-size:13px;font-weight:700}
-@media(max-width:420px){.slot{width:46px;height:46px}.slot svg{width:26px}}
+#bHp i{background:linear-gradient(#e6574a,#a8281f)}#bHu i{background:linear-gradient(#e9b34a,#b47318)}#bTh i{background:linear-gradient(#5fb0d9,#2a6f96)}
+.right{margin-left:auto;display:grid;justify-items:end;gap:6px}
+.clock{text-align:right;text-shadow:0 2px 6px #000}
+.clock b{display:block;font:19px "Black Ops One",sans-serif}
+.clock small{font-size:14px;color:#d6ccb5}
+#map{width:112px;height:112px;border-radius:50%;border:2px solid var(--line);background:#1d2316}
+.chip{display:inline-block;margin-top:7px;padding:3px 10px;border-radius:12px;background:var(--panel);font-weight:700;font-size:14px;border:1px solid var(--line)}
+.chip.ok{color:#9fd67a}.chip.warn{color:#f0c14a}.chip.bad{color:#ff6a5a;border-color:#ff6a5a}
+.joy{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:calc(env(safe-area-inset-bottom) + 30px);width:116px;height:116px;border-radius:50%;border:2px solid rgba(239,230,210,.3);background:rgba(0,0,0,.2)}
+.joy i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:rgba(239,230,210,.6);box-shadow:0 2px 8px rgba(0,0,0,.5)}
+#toast{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);font:21px "Black Ops One",sans-serif;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .35s;pointer-events:none;text-align:center;max-width:90vw}
+.fl{position:fixed;left:0;top:0;pointer-events:none;font-weight:700;font-size:16px;text-shadow:0 1px 3px #000;white-space:nowrap;transform:translate(-50%,-50%)}
+.zi{position:fixed;left:0;top:0;pointer-events:none;font:20px "Black Ops One",sans-serif;text-shadow:0 2px 4px #000;transform:translate(-50%,-50%)}
 </style>
 <canvas id="c"></canvas>
-<div id="load">Carico la scena…</div>
-<div class="hud">
+<div class="hud" id="hud">
   <div class="top">
-    <div class="ava"><b>4</b></div>
-    <div class="bars">
-      <div class="bar"><i style="width:78%;background:linear-gradient(#e6574a,#a8281f)"></i><span>Vita</span></div>
-      <div class="bar"><i style="width:56%;background:linear-gradient(#e9b34a,#b47318)"></i><span>Fame</span></div>
-      <div class="bar"><i style="width:64%;background:linear-gradient(#5fb0d9,#2a6f96)"></i><span>Sete</span></div>
+    <div>
+      <div class="bars">
+        <div class="bar" id="bHp"><i></i><span>Vita</span></div>
+        <div class="bar" id="bHu"><i></i><span>Fame</span></div>
+        <div class="bar" id="bTh"><i></i><span>Sete</span></div>
+      </div>
+      <span class="chip" id="stealth">Visibile</span>
     </div>
-    <div class="clock"><b>Giorno 4</b><small id="hr">19:40 · tramonto</small></div>
+    <div class="right">
+      <div class="clock"><b id="day">Giorno 1</b><small id="hour">07:00</small></div>
+      <canvas id="map" width="224" height="224" aria-label="Mappa"></canvas>
+    </div>
   </div>
-  <div class="joy"><i></i></div>
-  <div class="act"><div><span class="rb"><svg width="28" viewBox="0 0 24 24" fill="none" stroke="#efe6d2" stroke-width="2"><path d="M4 20 14 10M12 4l8 8-4 1-5-5z"/></svg></span><span class="rb"><svg width="28" viewBox="0 0 24 24" fill="none" stroke="#efe6d2" stroke-width="2"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg></span></div>
-    <span class="rb big"><svg width="44" viewBox="0 0 24 24" fill="none" stroke="#1d1207" stroke-width="2.4" stroke-linecap="round"><path d="M5 21 15 8"/><path d="M13 4c3 0 6 2 6 6-2 0-4-1-6-3z" fill="#1d1207"/></svg></span></div>
-  <div class="slots">
-    <span class="slot on"><svg width="30" viewBox="0 0 24 24" fill="none" stroke="#efe6d2" stroke-width="2" stroke-linecap="round"><path d="M5 21 15 8"/><path d="M13 4c3 0 6 2 6 6-2 0-4-1-6-3z" fill="#efe6d2"/></svg></span>
-    <span class="slot"><svg width="30" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="7" rx="3" fill="#8a6232"/><circle cx="6" cy="12.5" r="2" fill="#c89a5e"/></svg><em>24</em></span>
-    <span class="slot"><svg width="30" viewBox="0 0 24 24"><path d="M4 17 8 8l7-2 5 7-3 5H7z" fill="#8f8f86"/></svg><em>11</em></span>
-    <span class="slot"><svg width="30" viewBox="0 0 24 24"><circle cx="9" cy="13" r="4" fill="#d23a3a"/><circle cx="15" cy="11" r="4" fill="#b02a2a"/><path d="M12 7c1-2 3-3 5-3" stroke="#4a6a32" stroke-width="2" fill="none"/></svg><em>6</em></span>
-    <span class="slot"><svg width="30" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="#d6ccb5"/><path d="M5 10h14M5 14h14" stroke="#a89f8a"/></svg><em>3</em></span>
-  </div>
+  <div class="joy" id="joy"><i></i></div>
 </div>
-<div class="mode"><button id="mD" aria-pressed="true">Tramonto</button><button id="mN" aria-pressed="false">Notte</button></div>
-<div class="tag">Anteprima grafica · trascina per ruotare</div>
+<div id="fx"></div>
+<div id="toast"></div>
+
+<style>
+.acts{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 24px);display:grid;grid-template-columns:auto auto;gap:12px;align-items:end}
+.side{display:grid;gap:10px}
+.rb{width:60px;height:60px;border-radius:50%;background:var(--panel);border:2px solid var(--line);font-weight:700;font-size:14px;line-height:1.05;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.rb[aria-pressed=true]{background:#2f5a2a;border-color:#9fd67a}
+.big{width:96px;height:96px;border-radius:50%;background:conic-gradient(#ffd36a calc(var(--p,0)*1%),var(--rust) 0);border:3px solid #ffb48a;color:#1d1207;font:17px "Black Ops One",sans-serif;grid-row:span 3;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.rb:active,.big:active{transform:scale(.95)}
+.buildbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 24px);display:flex;gap:10px;align-items:center;background:var(--panel);padding:10px;border-radius:16px;border:1px solid var(--line)}
+.buildbar[hidden],.acts[hidden]{display:none}
+.buildbar b{font-size:16px;padding:0 6px;white-space:nowrap}
+.bb{min-height:48px;padding:0 16px;border-radius:12px;background:#3a3f2e;font-weight:700}
+.bb.go{background:var(--rust);color:#1d1207}
+</style>
+<div class="acts" id="acts">
+  <div class="side"><button class="rb" id="bSneak" aria-pressed="false">Furtivo</button><button class="rb" id="bBag">Zaino</button><button class="rb" id="bBuild">Costruisci</button></div>
+  <button class="big" id="bAct">Colpisci</button>
+</div>
+<div class="buildbar" id="buildbar" hidden><b id="bName">Muro</b><button class="bb" id="bRot">Ruota</button><button class="bb go" id="bPlace">Piazza</button><button class="bb" id="bStop">Fine</button></div>
+
+<style>
+.ov{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,rgba(61,74,44,.93),rgba(14,13,10,.97));padding:24px;z-index:5;overflow:auto}
+.ov[hidden]{display:none}
+.card{max-width:440px;width:100%;text-align:center}
+.card h1{font:clamp(44px,12vw,72px)/.95 "Black Ops One",sans-serif;margin:0 0 10px;text-wrap:balance}
+.card h1 span{color:var(--rust)}
+.card p{margin:0 0 14px;font-size:18px;color:#d6ccb5}
+.tips{text-align:left;margin:0 auto 20px;padding-left:20px;max-width:350px;font-size:16px;color:#d6ccb5}
+.go2{display:block;width:100%;max-width:300px;margin:0 auto 10px;background:var(--rust);color:#1d1207;font:22px "Black Ops One",sans-serif;padding:14px;border-radius:12px;box-shadow:0 4px 0 #8f3a12}
+.go2.alt{background:#3a3f2e;color:var(--bone);box-shadow:0 4px 0 #22261a}
+.go2[hidden]{display:none}
+.go2:active{transform:translateY(3px);box-shadow:0 1px 0 #8f3a12}
+.note{font-size:14px;color:#a89f8a;margin-top:10px}
+.panel{background:#1f241a;border:1px solid var(--line);border-radius:18px;max-width:480px;width:100%;max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
+.ph{display:flex;align-items:center;gap:6px;padding:10px 10px 0 14px}
+.tabs{display:flex;gap:4px;flex:1;overflow-x:auto}
+.tab{background:none;padding:10px 12px;border-radius:10px 10px 0 0;font-weight:700;font-size:17px;color:#a89f8a;min-height:44px}
+.tab[aria-selected=true]{color:var(--bone);background:#2a3022}
+.x{background:none;font-size:30px;width:44px;height:44px;line-height:1}
+.pb{background:#2a3022;padding:6px 14px 14px;overflow:auto}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(239,230,210,.1)}
+.row:last-child{border:0}
+.row b{font-size:18px}.row small{display:block;color:#a89f8a;font-size:14px}
+.row .n{font:20px "Black Ops One",sans-serif;color:var(--rust)}
+.row .cost{font-size:14px;color:#d6ccb5}.row .cost .no{color:#ff6a5a}
+.row button{background:var(--rust);color:#1d1207;font-weight:700;padding:8px 16px;border-radius:9px;min-height:44px;min-width:80px}
+.row button:disabled{background:#4a4a3e;color:#8c8775}
+.empty{color:#a89f8a;padding:14px 0}
+</style>
+<div class="ov" id="start"><div class="card">
+  <h1>Zona<br><span>Morta</span></h1>
+  <p>Il mondo è finito. Tu no, per ora.</p>
+  <ul class="tips">
+    <li>Muoviti col joystick, o con WASD</li>
+    <li><b>Furtivo</b>: ti muovi piano e fai meno rumore; nei cespugli sparisci</li>
+    <li>Fruga auto, case e casse, ma il rumore attira gli zombie</li>
+    <li>Gli zombie con <b style="color:#f0c14a">?</b> ti cercano, con <b style="color:#ff6a5a">!</b> ti hanno visto</li>
+    <li>Costruisci muri e falò: il fuoco li tiene lontani</li>
+  </ul>
+  <button class="go2" id="bCont" hidden>Continua</button>
+  <button class="go2" id="bNew">Nuova partita</button>
+  <div class="note" id="startNote"></div>
+</div></div>
+<div class="ov" id="bag" hidden><div class="panel">
+  <div class="ph"><div class="tabs" role="tablist"><button class="tab" data-t="inv" role="tab">Zaino</button><button class="tab" data-t="craft" role="tab">Crea</button><button class="tab" data-t="build" role="tab">Costruisci</button></div><button class="x" id="bClose" aria-label="Chiudi">×</button></div>
+  <div class="pb" id="pbody"></div>
+</div></div>
+<div class="ov" id="dead" hidden><div class="card"><h1>Sei<br><span>caduto</span></h1><p id="dsum"></p><button class="go2" id="bAgain">Ricomincia</button></div></div>
+<div class="ov" id="load"><div class="card"><h1>Zona<br><span>Morta</span></h1><p>Carico il mondo…</p></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
-{
-const T=THREE,cv=document.getElementById('c');
-const rnd=(s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(7);
-const ren=new T.WebGLRenderer({canvas:cv,antialias:true});
-ren.setPixelRatio(Math.min(2,devicePixelRatio||1));ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
-ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;
-const scene=new T.Scene(),cam=new T.PerspectiveCamera(34,1,.5,200);
-const M={};const mat=(c,o={})=>{const k=c+JSON.stringify(o);return M[k]||(M[k]=new T.MeshStandardMaterial(Object.assign({color:c,flatShading:true,roughness:.9},o)))};
-const mesh=(g,m,x=0,y=0,z=0,p=scene)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o};
-const ht=(x,z)=>(Math.sin(x*.21)*Math.cos(z*.17)+Math.sin((x-z)*.09)*.8)*.35*Math.min(1,Math.hypot(x,z)/8);
-
-/* terreno */
-const gg=new T.PlaneGeometry(120,120,90,90);gg.rotateX(-Math.PI/2);
-const pos=gg.attributes.position,cols=[],cA=new T.Color('#4d5f2e'),cB=new T.Color('#6b7a36'),cD=new T.Color('#7a5f3c'),cE=new T.Color('#3a4a26'),tmp=new T.Color();
-for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);pos.setY(i,ht(x,z)+(rnd()-.5)*.12);
-  const n=(Math.sin(x*.35+z*.2)+Math.cos(z*.31-x*.13))*.25+.5;tmp.copy(cA).lerp(cB,n);if(rnd()<.25)tmp.lerp(cE,.5);
-  const path=Math.abs(z-x*.55-Math.sin(x*.15)*3)<2.2&&x>1;const camp=Math.hypot(x,z)<4.2;if(path||camp)tmp.lerp(cD,camp?.85:.7);
-  cols.push(tmp.r,tmp.g,tmp.b)}
-gg.setAttribute('color',new T.Float32BufferAttribute(cols,3));gg.computeVertexNormals();
-const ground=new T.Mesh(gg,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}));ground.receiveShadow=true;scene.add(ground);
-
-/* erba instanziata */
-const grass=new T.InstancedMesh(new T.ConeGeometry(.07,.45,3),mat('#7f8f3e'),900),dm=new T.Object3D();
-for(let i=0;i<900;i++){let x,z;do{x=(rnd()-.5)*60;z=(rnd()-.5)*60}while(Math.hypot(x,z)<4.5);dm.position.set(x,ht(x,z)+.18,z);dm.rotation.set((rnd()-.5)*.5,rnd()*3,(rnd()-.5)*.5);dm.scale.setScalar(.6+rnd()*.9);dm.updateMatrix();grass.setMatrixAt(i,dm.matrix)}
-grass.receiveShadow=true;scene.add(grass);
-
-/* vegetazione e rocce */
-const used=[[0,0,6.5],[5.4,-3.6,3],[-3.3,-1.6,2]];
-const free=(x,z,r)=>used.every(([a,b,c])=>Math.hypot(x-a,z-b)>r+c);
-function pine(x,z,s){const g=new T.Group();g.position.set(x,ht(x,z),z);g.scale.setScalar(s);g.rotation.y=rnd()*6;
-  mesh(new T.CylinderGeometry(.15,.22,1.2,6),mat('#5a3d22'),0,.6,0,g);
-  const gr=['#2b4a26','#355a2c','#1f3a1e'];[[1.5,1.9,1.5],[1.15,1.6,2.5],[.75,1.3,3.4]].forEach(([r,h,y],i)=>mesh(new T.ConeGeometry(r,h,7),mat(gr[i%3]),0,y,0,g).rotation.y=rnd());
-  scene.add(g)}
-function oak(x,z,s){const g=new T.Group();g.position.set(x,ht(x,z),z);g.scale.setScalar(s);
-  mesh(new T.CylinderGeometry(.18,.28,1.8,6),mat('#4f3520'),0,.9,0,g);
-  const pal=['#4f6a2a','#5d7a2e','#8a7a2e','#a3612a'];for(let i=0;i<4;i++){const l=mesh(new T.IcosahedronGeometry(.9+rnd()*.4,0),mat(pal[(rnd()*(i?4:2))|0]),(rnd()-.5)*1.3,2.2+rnd()*.7,(rnd()-.5)*1.3,g);l.rotation.set(rnd(),rnd(),rnd())}
-  scene.add(g)}
-function rock(x,z,s){const g=new T.DodecahedronGeometry(s,0),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)*(.85+rnd()*.3),p.getY(i)*(.6+rnd()*.2),p.getZ(i)*(.85+rnd()*.3));g.computeVertexNormals();
-  const r=mesh(g,mat(rnd()<.5?'#7b7b72':'#68695f'),x,ht(x,z)+s*.25,z);r.rotation.y=rnd()*6}
-function bush(x,z){const g=new T.Group();g.position.set(x,ht(x,z),z);for(let i=0;i<3;i++)mesh(new T.IcosahedronGeometry(.45+rnd()*.15,0),mat('#335226'),(rnd()-.5)*.6,.35,(rnd()-.5)*.6,g);
-  for(let i=0;i<6;i++)mesh(new T.SphereGeometry(.07,6,4),mat('#d23a3a',{roughness:.4}),(rnd()-.5)*.8,.4+rnd()*.35,(rnd()-.5)*.8,g);scene.add(g)}
-for(let i=0;i<150;i++){const a=rnd()*6.28,d=9+rnd()*42,x=Math.cos(a)*d,z=Math.sin(a)*d;if(!free(x,z,1.5)||Math.abs(z-x*.55-Math.sin(x*.15)*3)<3&&x>1)continue;used.push([x,z,1.2]);(rnd()<.62?pine:oak)(x,z,.8+rnd()*.6)}
-for(let i=0;i<40;i++){const x=(rnd()-.5)*50,z=(rnd()-.5)*50;if(free(x,z,1))rock(x,z,.35+rnd()*.7)}
-for(let i=0;i<24;i++){const x=(rnd()-.5)*40,z=(rnd()-.5)*40;if(free(x,z,.8))bush(x,z)}
-bush(-4.6,2.4);rock(2.6,-5.5,1.1);rock(-6,-4,.8);
-
-/* accampamento */
-const fire=new T.Group();scene.add(fire);
-for(let i=0;i<9;i++){const a=i/9*6.28;mesh(new T.DodecahedronGeometry(.2,0),mat('#5c5c55'),Math.cos(a)*.75,.1,Math.sin(a)*.75,fire)}
-for(let i=0;i<4;i++){const l=mesh(new T.CylinderGeometry(.09,.11,1.2,6),mat('#4a321a'),0,.2,0,fire);l.rotation.z=Math.PI/2.6;l.rotation.y=i*Math.PI/2;l.position.x=Math.cos(i*Math.PI/2)*.2;l.position.z=-Math.sin(i*Math.PI/2)*.2}
-const flames=[['#ff5a1a',.42,1.3],['#ff9a2a',.3,1],['#ffe07a',.16,.7]].map(([c,r,h])=>{const f=new T.Mesh(new T.ConeGeometry(r,h,6),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.92}));f.position.y=.3+h/2;fire.add(f);return f});
-const fl=new T.PointLight('#ff7a2a',2.4,16,2);fl.position.set(0,1.3,0);fl.castShadow=true;fl.shadow.mapSize.set(512,512);fire.add(fl);
-const emG=new T.BufferGeometry(),emN=60,emP=new Float32Array(emN*3),emS=[];for(let i=0;i<emN;i++)emS.push({y:rnd()*3,x:(rnd()-.5)*.6,z:(rnd()-.5)*.6,v:.6+rnd()});
-emG.setAttribute('position',new T.BufferAttribute(emP,3));fire.add(new T.Points(emG,new T.PointsMaterial({color:'#ffb34a',size:.07,transparent:true,opacity:.9})));
-
-// tenda
-const tent=mesh(new T.CylinderGeometry(1.3,1.3,2.6,3,1),mat('#9c8a5c'),-3.3,.62,-1.6);tent.rotation.z=Math.PI/2;tent.rotation.y=.4;tent.scale.set(1,1,.9);
-mesh(new T.PlaneGeometry(.9,1),mat('#2a2418',{side:T.DoubleSide}),-2.1,.5,-1.1).rotation.y=.4+Math.PI/2;
-// palizzata
-for(let i=0;i<22;i++){const a=-2.75+i*.12,r=6.6,x=Math.cos(a)*r,z=Math.sin(a)*r,h=2+rnd()*.5,g=new T.Group();g.position.set(x,ht(x,z),z);g.rotation.set((rnd()-.5)*.12,0,(rnd()-.5)*.12);
-  mesh(new T.CylinderGeometry(.2,.22,h,6),mat(i%2?'#7d5a30':'#6b4a26'),0,h/2,0,g);mesh(new T.ConeGeometry(.2,.45,6),mat('#8a6a3c'),0,h+.2,0,g);scene.add(g)}
-for(const y of [.7,1.5]){const b=mesh(new T.BoxGeometry(.12,.16,8.2),mat('#4a321a'),-3.4,y,-5.1);b.rotation.y=-1.05}
-// casse e legna
-function crate(x,z,s,ry){const g=new T.Group();g.position.set(x,ht(x,z)+s/2,z);g.rotation.y=ry;mesh(new T.BoxGeometry(s,s,s),mat('#8a6232'),0,0,0,g);
-  for(const [a,b] of [[1,1],[1,-1],[-1,1],[-1,-1]])mesh(new T.BoxGeometry(.08,s+.02,.08),mat('#5a3d1c'),a*s/2,0,b*s/2,g);mesh(new T.BoxGeometry(s+.02,.1,s+.02),mat('#5a3d1c'),0,0,0,g);scene.add(g)}
-crate(-2.2,2.9,.8,.3);crate(-1.4,3.4,.6,1);crate(-2.9,2.2,.5,.6);
-for(let i=0;i<5;i++){const l=mesh(new T.CylinderGeometry(.14,.14,1.4,7),mat('#6b4a26'),2.9,.16+(i>2?.26:0),-1+(i%3)*.3+(i>2?.15:0));l.rotation.x=Math.PI/2}
-// auto arrugginita
-const car=new T.Group();car.position.set(5.4,.05,-3.6);car.rotation.set(0,-.7,.06);scene.add(car);
-mesh(new T.BoxGeometry(4,.8,1.9),mat('#4f7a78',{roughness:.7}),0,.75,0,car);
-mesh(new T.BoxGeometry(2.1,.7,1.7),mat('#466d6b',{roughness:.7}),-.3,1.5,0,car);
-mesh(new T.BoxGeometry(2.15,.5,1.6),mat('#10161a',{roughness:.2,metalness:.3}),-.3,1.52,0,car);
-for(const [x,y,z,w,d] of [[1.2,1.16,.4,.9,.6],[-1.5,.8,-.6,.7,.5],[.3,1.17,-.5,.5,.4]])mesh(new T.BoxGeometry(w,.06,d),mat('#8a4a2a'),x,y,z,car);
-for(const [x,z] of [[1.3,1],[-1.3,1],[1.3,-1]])mesh(new T.CylinderGeometry(.42,.42,.3,10),mat('#1c1c1a'),x,.4,z,car).rotation.x=Math.PI/2;
-mesh(new T.BoxGeometry(.2,.4,.2),mat('#3a3a36'),-1.3,.2,-1,car);
-mesh(new T.BoxGeometry(.1,.25,.35),mat('#ffe7a8',{emissive:'#ffcf6a',emissiveIntensity:.1}),2.02,.85,.6,car);
-
-/* personaggi */
-function person(o){const g=new T.Group();
-  const leg=(s)=>mesh(new T.BoxGeometry(.22,.75,.24),mat(o.pants),s*.14,.38,0,g);leg(1);leg(-1);
-  mesh(new T.BoxGeometry(.6,.72,.36),mat(o.shirt),0,1.1,0,g);
-  if(o.vest)mesh(new T.BoxGeometry(.62,.12,.38),mat('#e2662b'),0,1.25,0,g);
-  if(o.pack)mesh(new T.BoxGeometry(.48,.55,.24),mat('#5a4426'),0,1.15,-.3,g);
-  const head=mesh(new T.BoxGeometry(.42,.42,.42),mat(o.skin),0,1.7,0,g);
-  if(o.hair)mesh(new T.BoxGeometry(.46,.14,.46),mat(o.hair),0,1.93,0,g);
-  const arm=(s,fw)=>{const a=new T.Group();a.position.set(s*.4,1.4,0);mesh(new T.BoxGeometry(.18,.66,.2),mat(o.arms||o.shirt),0,-.3,0,a);a.rotation.x=fw;g.add(a);return a};
-  g.userData={arms:[arm(1,o.armF),arm(-1,o.armF2??o.armF)],head};
-  if(o.eyes)for(const s of [-1,1]){const e=new T.Mesh(new T.BoxGeometry(.07,.05,.02),new T.MeshBasicMaterial({color:'#ff2a1a'}));e.position.set(s*.1,1.74,.215);g.add(e)}
-  else for(const s of [-1,1])mesh(new T.BoxGeometry(.06,.06,.02),mat('#1a1410'),s*.1,1.74,.215,g);
-  scene.add(g);return g}
-const hero=person({pants:'#2f3b4a',shirt:'#6b5a3a',skin:'#d9b48a',hair:'#3a2a1a',vest:1,pack:1,armF:-.9,armF2:.2});
-hero.position.set(1.4,ht(1.4,1.6),1.6);hero.rotation.y=.9;
-const axe=new T.Group();mesh(new T.CylinderGeometry(.04,.04,.9,6),mat('#5a3d22'),0,-.45,0,axe);mesh(new T.BoxGeometry(.06,.26,.3),mat('#b8b8ae',{metalness:.6,roughness:.35}),0,-.85,.14,axe);axe.position.set(0,-.55,0);axe.rotation.x=1.2;hero.userData.arms[0].add(axe);
-const zs=[[6.2,4.2],[8.4,1.2],[4.2,7.4],[10.5,5.8]].map(([x,z],i)=>{const zz=person({pants:['#3a3a44','#4a3a2a','#2f3b4a','#45452f'][i],shirt:['#6a6a62','#5b6e7a','#7a5a4a','#4d5a3a'][i],arms:'#7d9455',skin:'#86a05a',hair:i%2?'#2a2a1e':null,armF:-1.45,eyes:1});
-  zz.position.set(x,ht(x,z),z);zz.lookAt(hero.position.x,zz.position.y,hero.position.z);zz.userData.ph=rnd()*6;zz.userData.head.rotation.z=(rnd()-.5)*.5;return zz});
-
-/* luci */
-const hemi=new T.HemisphereLight('#ffd2a1','#3a4a2a',.55);scene.add(hemi);
-const sun=new T.DirectionalLight('#ffb070',1.5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;
-Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:1,far:80});scene.add(sun,sun.target);
-const torch=new T.SpotLight('#ffe9b8',0,18,.42,.6,1.5);torch.castShadow=true;scene.add(torch,torch.target);
-const P={day:{bg:'#e3a06a',fog:[22,70],hemi:['#ffd2a1','#3a4a2a',.55],sun:['#ffb070',1.5,[-22,14,-10]],fire:2.4,exp:1.05,torch:0,hr:'19:40 · tramonto'},
- night:{bg:'#0a0f1e',fog:[12,48],hemi:['#3a4e7a','#0e140c',.32],sun:['#7f9bd6',.38,[14,20,-12]],fire:4.2,exp:1.2,torch:2.4,hr:'23:10 · notte'}};
-let cur='day';
-function setMode(m){cur=m;const p=P[m];scene.background=new T.Color(p.bg);scene.fog=new T.Fog(p.bg,p.fog[0],p.fog[1]);
-  hemi.color.set(p.hemi[0]);hemi.groundColor.set(p.hemi[1]);hemi.intensity=p.hemi[2];sun.color.set(p.sun[0]);sun.intensity=p.sun[1];sun.position.set(...p.sun[2]);
-  ren.toneMappingExposure=p.exp;torch.intensity=p.torch;document.getElementById('hr').textContent=p.hr;
-  document.getElementById('mD').setAttribute('aria-pressed',m=='day');document.getElementById('mN').setAttribute('aria-pressed',m=='night')}
-document.getElementById('mD').onclick=()=>setMode('day');document.getElementById('mN').onclick=()=>setMode('night');setMode('day');
-
-/* camera e animazione */
-const tgt=new T.Vector3(1.6,0,1.8);let yaw=.75,drag=null,auto=true;
-cv.addEventListener('pointerdown',e=>{drag=e.clientX;auto=false});
-addEventListener('pointermove',e=>{if(drag!=null){yaw-=(e.clientX-drag)*.006;drag=e.clientX}});
-addEventListener('pointerup',()=>drag=null);
-const resize=()=>{const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?48:34;cam.updateProjectionMatrix()};
-addEventListener('resize',resize);resize();
-const still=matchMedia('(prefers-reduced-motion:reduce)').matches,clk=new T.Clock();
-function loop(){const t=clk.getElapsedTime(),dt=Math.min(.05,clk.getDelta?.()||.016);
-  if(auto&&!still)yaw=.75+Math.sin(t*.12)*.18;
-  const el=.92,r=21;cam.position.set(tgt.x+Math.sin(yaw)*Math.cos(el)*r,Math.sin(el)*r,tgt.z+Math.cos(yaw)*Math.cos(el)*r);cam.lookAt(tgt);
-  sun.target.position.copy(tgt);
-  flames.forEach((f,i)=>{const k=1+Math.sin(t*(9+i*3)+i)*.12;f.scale.set(k,1+Math.sin(t*(11+i*2))*.18,k)});
-  fl.intensity=P[cur].fire*(.85+Math.sin(t*13)*.08+Math.sin(t*7.3)*.07);
-  emS.forEach((e,i)=>{e.y+=.016*e.v;if(e.y>3){e.y=0;e.x=(rnd()-.5)*.6;e.z=(rnd()-.5)*.6}emP[i*3]=e.x+Math.sin(t*2+i)*.15*e.y;emP[i*3+1]=.4+e.y;emP[i*3+2]=e.z});emG.attributes.position.needsUpdate=true;
-  zs.forEach(z=>{const p=z.userData.ph+t*2.2;z.userData.arms[0].rotation.x=-1.45+Math.sin(p)*.15;z.userData.arms[1].rotation.x=-1.45+Math.sin(p+1.5)*.15;z.rotation.z=Math.sin(p*.5)*.05});
-  hero.userData.arms[0].rotation.x=-.9+Math.sin(t*1.5)*.05;
-  const hp=hero.position;torch.position.set(hp.x,1.6,hp.z);torch.target.position.set(hp.x+Math.sin(hero.rotation.y)*8,0,hp.z+Math.cos(hero.rotation.y)*8);
-  ren.render(scene,cam);requestAnimationFrame(loop)}
-loop();
-const ld=document.getElementById('load');ld.style.opacity=0;setTimeout(()=>ld.remove(),700);
-}
-</script>
+<script src="game.js"></script>
 </body>
 </html>
