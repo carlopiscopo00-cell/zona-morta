@@ -211,7 +211,7 @@ async function loadAssets(onp) {
   try {
     const GL = new T.GLTFLoader(), files = ['survivor', 'zgirl', 'zcop']; let done = 0;
     const get = u => new Promise((res, rej) => GL.load(u, g => { onp(++done / 4); res(g); }, undefined, rej));
-    const [aj, ...gs] = await Promise.all([fetch('assets/anims.json').then(r => { if (!r.ok) throw new Error('anims'); return r.json(); }).then(j => { onp(++done / 4); return j; }), ...files.map(f => get('assets/' + f + '.glb'))]);
+    const [aj, ...gs] = await Promise.all([fetch('assets/anims.json').then(r => { if (!r.ok) throw new Error('anims'); return r.json(); }).then(j => { onp(++done / 4); return j; }), ...files.map(f => get('assets/' + f + '.json'))]);
     gs.forEach((g, i) => {
       const sc = g.scene; sc.updateMatrixWorld(true);
       let lo = 1e9, hi2 = -1e9; const wp = new T.Vector3();
