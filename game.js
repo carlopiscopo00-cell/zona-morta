@@ -1159,6 +1159,7 @@ function markMenu() {
   function renum() { G.marks.forEach((m, i) => m.n = i + 1); }
 }
 function killZombie(z, drop, byNpc) {
+  SFX.zdie(Math.hypot(z.x - G.p.x, z.z - G.p.z), panOf(z));
   z.icon.remove(); zs.splice(zs.indexOf(z), 1);
   if (drop || byNpc) {
     if (!byNpc) { G.kills++; gainXP(z.T ? z.T.xp : 8, z.x, z.z); if (z.T && z.T.boss) { toast('Hai abbattuto il Colosso!', '#ffd36a'); SFX.levelup(); } } stain(z.x, z.z); floater(z.x, 2, z.z, '✕', '#ff6a5a');
@@ -1452,7 +1453,7 @@ function attack() {
   if (gun) {
     if (!z) return;
     face(z.x, z.z); S.sw = .3; S.swing = (S.swing || 0) + 1; S.cd = w.cd;
-    take('munizioni', 1); SFX.gun(); muzzle(); noise(p.x, p.z, G.eq.mano.id === 'fucile' ? 55 : 40, true); wear(); hotSig = '';
+    take('munizioni', 1); SFX.gun(G.eq.mano.id); muzzle(); noise(p.x, p.z, G.eq.mano.id === 'fucile' ? 55 : 40, true); wear(); hotSig = '';
     const d = Math.hypot(z.x - p.x, z.z - p.z), mv = !!moveDir();
     const acc = clamp(.97 - Math.max(0, d - 3) * .045 - (mv ? .25 : 0) + (S.sneak && !mv ? .1 : 0) + (G.eq.mano.id === 'fucile' ? .08 : 0), .2, .97);
     if (RND() > acc) { floater(z.x, 2.3, z.z, 'Mancato', '#c9c0aa'); if (!z.isNpc) { z.state = 'chase'; z.last = G.t; z.tx = p.x; z.tz = p.z; } return; }
@@ -1504,7 +1505,7 @@ function act() {
   S.sw = .3; S.swing = (S.swing || 0) + 1;
   S.cd = .45;
   const R = c.tg; face(R.x, R.z);
-  if (c.k === 'chop') { SFX.chop(); const ax = w && w.tool === 'axe'; if (!ax) { S.cd = .8; if (!S.tipAxe) { S.tipAxe = 1; toast('A mani nude raccogli solo qualche ramo: serve un\'ascia', '#ffd36a'); } if (RND() < .4) gain('legno', 1, R.x, R.z, 2.5); noise(p.x, p.z, 3, false); return; } gainXP(1); const n = 2; if (gain('legno', n, R.x, R.z, 2.5)) { R.hp -= n; wear(); } noise(p.x, p.z, 6, true); if (R.hp <= 0) { R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
+  if (c.k === 'chop') { SFX.chop(); const ax = w && w.tool === 'axe'; if (!ax) { S.cd = .8; if (!S.tipAxe) { S.tipAxe = 1; toast('A mani nude raccogli solo qualche ramo: serve un\'ascia', '#ffd36a'); } if (RND() < .4) gain('legno', 1, R.x, R.z, 2.5); noise(p.x, p.z, 3, false); return; } gainXP(1); const n = 2; if (gain('legno', n, R.x, R.z, 2.5)) { R.hp -= n; wear(); } noise(p.x, p.z, 6, true); if (R.hp <= 0) { SFX.fell(); R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
   else if (c.k === 'mine') { SFX.stone(); const pk = w && w.tool === 'pick'; if (!pk) { S.cd = .8; if (!S.tipPick) { S.tipPick = 1; toast('A mani nude raccogli solo qualche sasso: serve un piccone', '#ffd36a'); } if (RND() < .4) gain('pietra', 1, R.x, R.z, 1.5); noise(p.x, p.z, 3, false); return; } gainXP(1); const n = G.eq.mano.id === 'picconef' ? 3 : 2; if (gain('pietra', n, R.x, R.z, 1.5)) { R.hp -= n; wear(); } noise(p.x, p.z, 7, true); if (R.hp <= 0) { R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
   else if (c.k === 'pick') { SFX.rustle(); if (gain('bacche', 2 + ((RND() * 2) | 0), R.x, R.z, 1.4)) { R.berries = false; G.taken[R.id] = G.t; setInst(R, false, true); } noise(p.x, p.z, 1.5, false); }
   else if (c.k === 'drink') { SFX.drink(); p.thi = Math.min(100, p.thi + 22); floater(p.x, 2.2, p.z, '+sete', '#5fb0d9'); S.cd = .7; noise(p.x, p.z, 2, false); }
