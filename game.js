@@ -132,7 +132,7 @@ const scene = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .5, 160);
 const L = c => new T.Color(c).convertSRGBToLinear();
 scene.fog = new T.Fog(L('#b9c7a8'), 26, 64);
 const VM = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .9 });
-const WATER = new T.MeshStandardMaterial({ color: L('#2f6a7a'), transparent: true, opacity: .88, roughness: .12, metalness: .15 });
+const WATER = new T.MeshStandardMaterial({ color: L('#2c4e4a'), transparent: true, opacity: .9, roughness: .08, metalness: .3 });
 const GHOST_OK = new T.MeshBasicMaterial({ color: '#7dff6a', transparent: true, opacity: .45 }), GHOST_NO = new T.MeshBasicMaterial({ color: '#ff4a3a', transparent: true, opacity: .45 });
 
 /* ================= GEOMETRIE ================= */
@@ -222,6 +222,135 @@ const GEO = {
   tavolo: merge([part(Bx(1.6, .1, 1), '#6b4a26', 0, .85), ...[[-.7, -.4], [.7, -.4], [-.7, .4], [.7, .4]].map(([x, z]) => part(Bx(.1, .85, .1), '#4a321a', x, .42, z)), part(Bx(.6, .05, .42), '#e8dfc8', -.2, .92, 0, 0, .15), part(Bx(.04, .07, .42), '#7a2a1a', -.2, .93, 0, 0, .15), part(Bx(.12, .22, .12), '#efe6d2', .5, 1.01, -.2), part(Bx(.05, .08, .05), '#ffcc55', .5, 1.16, -.2), part(Bx(.3, .2, .24), '#4a5a3a', .45, .98, .25)]),
   letto: merge([part(Bx(1.1, .35, 2.1), '#6b4a26', 0, .18), part(Bx(1, .14, 1.95), '#d6d0c0', 0, .42, .05), part(Bx(.9, .12, .4), '#efe9dc', 0, .53, -.72), part(Bx(1.04, .16, 1.2), '#7a5a3a', 0, .48, .42), part(Bx(1.1, .8, .08), '#5a3d22', 0, .4, -1.06)])
 };
+/* ================= NATURA E AUTO REALISTICHE ================= */
+// texture dipinte col codice: foglie, aghi di pino, ciuffi d'erba, corteccia
+function canvasTex(w, h, draw, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t; }
+const TR = rng(4242);
+function leafPaint(g, w, h, pal, n, lw, lh) {
+  for (let i = 0; i < n; i++) {
+    const x = TR() * w, y = TR() * h, a = TR() * 6.28, c = pal[(TR() * pal.length) | 0], k = .75 + TR() * .5;
+    g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.globalAlpha = 1;
+    g.beginPath(); g.ellipse(0, 0, lw * k, lh * k, 0, 0, 6.28); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-lw * k, 0); g.lineTo(lw * k, 0); g.stroke(); g.restore();
+    for (const dx of [-w, w]) if (x + dx > -20 && x + dx < w + 20) { g.save(); g.translate(x + dx, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, lw * k, lh * k, 0, 0, 6.28); g.fill(); g.restore(); }
+  }
+}
+function clumpPaint(g, w, h, pal, n, lw, lh) {
+  for (let i = 0; i < n; i++) { const a0 = TR() * 6.28, d = Math.sqrt(TR()) * w * .44, x = w / 2 + Math.cos(a0) * d, y = h / 2 + Math.sin(a0) * d * .9, a = TR() * 6.28, k = .7 + TR() * .6;
+    const sh = 1 - d / (w * .5) * .35; g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = pal[(TR() * pal.length) | 0]; g.globalAlpha = 1; g.filter = 'brightness(' + (0.75 + sh * .45).toFixed(2) + ')';
+    g.beginPath(); g.ellipse(0, 0, lw * k, lh * k, 0, 0, 6.28); g.fill(); g.restore(); }
+}
+const LEAF_TEX = canvasTex(256, 256, (g, w, h) => clumpPaint(g, w, h, ['#3f5e22', '#4c6e28', '#58792c', '#36521e', '#6b8a34', '#2e4a1a', '#7a8a30'], 900, 10, 5));
+const AUT_TEX = canvasTex(256, 256, (g, w, h) => clumpPaint(g, w, h, ['#8a6a24', '#a0582a', '#6e7a2a', '#b88a30', '#7a4a20', '#5d6a26'], 900, 10, 5));
+const CORE_TEX = canvasTex(128, 128, (g, w, h) => leafPaint(g, w, h, ['#2e4a1a', '#36521e', '#3f5e22', '#2a4418'], 900, 7, 3.5));
+const PINE_TEX = canvasTex(256, 256, (g, w, h) => { for (let i = 0; i < 2600; i++) { const x = TR() * w, y = TR() * h, l = 6 + TR() * 9, a = Math.PI / 2 + (TR() - .5) * .9; g.strokeStyle = ['#34582a', '#3e6630', '#2c4a24', '#4a7036', '#56783a'][(TR() * 5) | 0]; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } });
+const GRASS_TEX = canvasTex(128, 128, (g, w, h) => { for (let i = 0; i < 70; i++) { const x = 6 + TR() * (w - 12), hh = h * (.45 + TR() * .55), b = (TR() - .5) * 26; g.fillStyle = ['#6f8a34', '#5f7a2c', '#809a40', '#4f6a26', '#8fa04a', '#9a9a52'][(TR() * 6) | 0]; g.beginPath(); g.moveTo(x - 2.2, h); g.quadraticCurveTo(x + b * .3, h - hh * .6, x + b, h - hh); g.quadraticCurveTo(x + b * .3 + 1, h - hh * .5, x + 2.2, h); g.fill(); } });
+const BARK_TEX = canvasTex(64, 256, (g, w, h) => { g.fillStyle = '#4a3624'; g.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++) { const x = TR() * w; g.strokeStyle = TR() < .5 ? 'rgba(20,12,6,.55)' : 'rgba(120,96,70,.35)'; g.lineWidth = 1 + TR() * 2.5; g.beginPath(); g.moveTo(x, TR() * h); g.lineTo(x + (TR() - .5) * 4, TR() * h); g.stroke(); } });
+const FOLM = new T.MeshStandardMaterial({ map: LEAF_TEX, alphaTest: .5, side: T.DoubleSide, vertexColors: true, roughness: .85 });
+const AUTM = new T.MeshStandardMaterial({ map: AUT_TEX, alphaTest: .5, side: T.DoubleSide, vertexColors: true, roughness: .85 });
+const PINEM = new T.MeshStandardMaterial({ map: PINE_TEX, alphaTest: .4, side: T.DoubleSide, vertexColors: true, roughness: .9 });
+const GRASSM = new T.MeshStandardMaterial({ map: GRASS_TEX, alphaTest: .45, side: T.DoubleSide, vertexColors: true, roughness: 1 });
+for (const m of [FOLM, AUTM, PINEM, GRASSM]) m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('normal = normal * faceDirection;', '')); };
+const COREM = new T.MeshStandardMaterial({ map: CORE_TEX, vertexColors: true, roughness: .9 });
+const COREA = new T.MeshStandardMaterial({ map: canvasTex(128, 128, (g, w, h) => leafPaint(g, w, h, ['#6a5020', '#7a4a20', '#5a5a22', '#6e4418'], 900, 7, 3.5)), vertexColors: true, roughness: .9 });
+const BARKM = new T.MeshStandardMaterial({ map: BARK_TEX, vertexColors: true, roughness: .95 });
+const ROCKM = new T.MeshStandardMaterial({ map: TM.concrete.map, normalMap: TM.concrete.normalMap, vertexColors: true, roughness: .95 });
+const CARM = new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .35 });
+// un pezzo con uv, colore e normali proprie
+function vpart(g, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+  g = g.index ? g.toNonIndexed() : g.clone(); M4.compose(V3.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), SC.set(sx, sy, sz)); g.applyMatrix4(M4);
+  if (!g.attributes.normal) g.computeVertexNormals();
+  const c = L(color), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+  g.setAttribute('color', new T.BufferAttribute(a, 3)); if (!g.attributes.uv) g.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2), 2)); return g;
+}
+// unisce pezzi tenendo normali e uv; con più liste crea gruppi (un materiale per lista)
+function mergeG(lists) {
+  let n = 0; for (const L2 of lists) for (const g of L2) n += g.attributes.position.count;
+  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), U = new Float32Array(n * 2), out = new T.BufferGeometry(); let o = 0;
+  lists.forEach((L2, gi) => { const s = o; for (const g of L2) { const c = g.attributes.position.count; P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); C.set(g.attributes.color.array, o * 3); U.set(g.attributes.uv.array, o * 2); o += c; g.dispose(); } out.addGroup(s, o - s, gi); });
+  out.setAttribute('position', new T.BufferAttribute(P, 3)); out.setAttribute('normal', new T.BufferAttribute(N, 3)); out.setAttribute('color', new T.BufferAttribute(C, 3)); out.setAttribute('uv', new T.BufferAttribute(U, 2));
+  if (lists.length === 1) out.clearGroups(); return out;
+}
+// ciuffo di foglie: sfera irregolare, normali verso l'esterno, più scuro in basso (finta ombra interna)
+function leafBall(cx, cy, cz, r, seed, uvs = 2.2) {
+  const g = new T.IcosahedronGeometry(r, 1).toNonIndexed(), p = g.attributes.position, n = p.count;
+  const nr = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = new Float32Array(n * 3), R2 = rng(seed);
+  const jit = {}; for (let i = 0; i < n; i++) { const k = p.getX(i).toFixed(3) + p.getY(i).toFixed(3) + p.getZ(i).toFixed(3); if (!(k in jit)) jit[k] = .82 + R2() * .36; }
+  for (let i = 0; i < n; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const k = jit[x.toFixed(3) + y.toFixed(3) + z.toFixed(3)]; x *= k; y *= k * .85; z *= k;
+    const l = Math.hypot(x, y + r * .3, z) || 1; nr[i * 3] = x / l; nr[i * 3 + 1] = (y + r * .3) / l; nr[i * 3 + 2] = z / l;
+    uv[i * 2] = (Math.atan2(z, x) / 6.28 + .5) * uvs; uv[i * 2 + 1] = (y / r * .5 + .5) * uvs * .6;
+    const sh = .55 + .45 * (y / r * .5 + .5); col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = sh;
+    p.setXYZ(i, x + cx, y + cy, z + cz);
+  }
+  g.setAttribute('normal', new T.BufferAttribute(nr, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setAttribute('color', new T.BufferAttribute(col, 3)); return g;
+}
+function leafCards(cx, cy, cz, r, seed, n, ccx, ccy, ccz) {
+  const R2 = rng(seed), out = [];
+  for (let i = 0; i < n; i++) {
+    const a = R2() * 6.28, b = Math.acos(2 * R2() - 1), d = Math.cbrt(R2()) * r * .6;
+    const px = cx + Math.sin(b) * Math.cos(a) * d, py = cy + Math.cos(b) * d * .8, pz = cz + Math.sin(b) * Math.sin(a) * d, sz = r * (1 + R2() * .5);
+    const g = new T.PlaneGeometry(sz, sz).toNonIndexed(); M4.compose(V3.set(px, py, pz), Q.setFromEuler(E.set(R2() * 6.28, R2() * 6.28, R2() * 6.28)), SC.set(1, 1, 1)); g.applyMatrix4(M4);
+    const p = g.attributes.position, nr = g.attributes.normal, col = new Float32Array(p.count * 3);
+    for (let k = 0; k < p.count; k++) { const x = p.getX(k) - ccx, y = p.getY(k) - ccy, z = p.getZ(k) - ccz, l = Math.hypot(x, y * 1.3, z) || 1; nr.setXYZ(k, x / l, (y * 1.3) / l + .25, z / l); const sh = .6 + .4 * Math.min(1, Math.max(0, (p.getY(k) - ccy) / (r * 1.6) + .5)); col[k * 3] = col[k * 3 + 1] = col[k * 3 + 2] = sh; }
+    g.setAttribute('color', new T.BufferAttribute(col, 3)); out.push(g);
+  }
+  return out;
+}
+function trunk(h, r0, r1, extra) {
+  const ps = [vpart(new T.CylinderGeometry(r1, r0, h, 8, 3), '#ffffff', 0, h / 2)];
+  for (const [a, y, l, t] of extra || []) ps.push(vpart(new T.CylinderGeometry(r1 * .45, r1 * .75, l, 6), '#e8e0d8', Math.sin(a) * l * .35, y, Math.cos(a) * l * .35, Math.cos(a) * t, 0, -Math.sin(a) * t));
+  for (const g of ps) { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, Math.atan2(p.getZ(i), p.getX(i)) / 6.28 * 2, p.getY(i) / 2); }
+  return ps;
+}
+function oakGeo(v) {
+  const R2 = rng(77 + v), cards = [], core = [];
+  const n = 6 + (v % 2) * 2; for (let i = 0; i < n; i++) { const a = i / n * 6.28 + R2(), d = i ? .7 + R2() * .5 : 0, x = Math.cos(a) * d, y = 2.7 + R2() * .8 + (i ? 0 : .6), z = Math.sin(a) * d, r = .85 + R2() * .4; cards.push(...leafCards(x, y, z, r, v * 50 + i, 9, 0, 3, 0)); if (i < 4) core.push(leafBall(x * .7, y - .1, z * .7, r * .72, v * 60 + i, 1.4)); }
+  return mergeG([trunk(2.6, .3, .2, [[R2() * 6, 1.9, 1.1, .7], [R2() * 6, 2.1, 1, .8]]), core, cards]);
+}
+function pineGeo(v) {
+  const R2 = rng(91 + v), ps = []; const L3 = 4 + v;
+  for (let i = 0; i < L3; i++) {
+    const t = i / (L3 - 1), r = 1.55 - t * 1.1 + R2() * .15, h = 1.3 - t * .4, y = 1.05 + t * 2.7;
+    const g = new T.ConeGeometry(r, h, 10, 2, true).toNonIndexed(), p = g.attributes.position, nr = new Float32Array(p.count * 3), uv = new Float32Array(p.count * 2), col = new Float32Array(p.count * 3);
+    for (let k = 0; k < p.count; k++) { const x = p.getX(k), yy = p.getY(k), z = p.getZ(k), rr = Math.hypot(x, z) || 1, j = 1 + (R2() - .5) * .12;
+      p.setXYZ(k, x * j, yy - (rr / r) * .18, z * j); const l = Math.hypot(x, r * .8, z) || 1; nr[k * 3] = x / l; nr[k * 3 + 1] = r * .8 / l; nr[k * 3 + 2] = z / l;
+      uv[k * 2] = (Math.atan2(z, x) / 6.28 + .5) * 3; uv[k * 2 + 1] = (yy / h + .5) * 1.2; const sh = .5 + .5 * (yy / h + .5) * (.7 + t * .3); col[k * 3] = col[k * 3 + 1] = col[k * 3 + 2] = sh; }
+    g.translate(0, y, 0); g.setAttribute('normal', new T.BufferAttribute(nr, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setAttribute('color', new T.BufferAttribute(col, 3)); ps.push(g);
+  }
+  return mergeG([trunk(3.2, .24, .14), ps]);
+}
+function bushGeo() { return mergeG([[leafBall(0, .4, 0, .5, 5, 1.2)], [...leafCards(-.3, .45, 0, .55, 5, 6, 0, .35, 0), ...leafCards(.32, .5, .1, .6, 6, 6, 0, .35, 0), ...leafCards(0, .65, -.25, .5, 7, 5, 0, .35, 0)]]); }
+function rockGeo2(v) {
+  const g = new T.IcosahedronGeometry(1, 1), p = g.attributes.position, R2 = rng(300 + v), seen = {};
+  for (let i = 0; i < p.count; i++) { const k = p.getX(i).toFixed(3) + p.getY(i).toFixed(3) + p.getZ(i).toFixed(3); const f = seen[k] = seen[k] || .75 + R2() * .4; p.setXYZ(i, p.getX(i) * f * 1.1, Math.max(-.25, p.getY(i)) * f * .7, p.getZ(i) * f); }
+  g.computeVertexNormals(); const q = vpart(g, ['#9a978c', '#8a887e', '#a6a398'][v], 0, .25, 0); boxUV(q, 1.6);
+  const pp = q.attributes.position, c = q.attributes.color; for (let i = 0; i < pp.count; i++) { const s = .62 + .38 * Math.min(1, (pp.getY(i)) / .8); c.setXYZ(i, c.getX(i) * s, c.getY(i) * s, c.getZ(i) * s); }
+  q.computeVertexNormals(); return mergeG([[q]]);
+}
+function grassGeo() {
+  const ps = []; for (let i = 0; i < 3; i++) { const g = vpart(new T.PlaneGeometry(.7, .5), '#ffffff', 0, .25, 0, 0, i * PI / 3); const p = g.attributes.position, c = g.attributes.color, nr = g.attributes.normal; for (let k = 0; k < p.count; k++) { const s = p.getY(k) < .1 ? .55 : 1; c.setXYZ(k, s, s, s); nr.setXYZ(k, 0, 1, 0); } ps.push(g); }
+  return mergeG([ps]);
+}
+// auto: sagoma laterale estrusa con passaruota, vetri, paraurti, fari e ruote con cerchione
+function carGeo2(col) {
+  const s = new T.Shape(); s.moveTo(-2.1, .42); s.lineTo(-2.12, .9); s.lineTo(-1.85, 1.02); s.lineTo(-1.05, 1.06); s.lineTo(-.7, 1.55); s.lineTo(.55, 1.57); s.lineTo(1.05, 1.08); s.lineTo(1.95, 1); s.lineTo(2.12, .82); s.lineTo(2.1, .42);
+  s.lineTo(1.82, .42); s.absarc(1.35, .4, .47, 0, PI, false); s.lineTo(-.88, .42); s.absarc(-1.35, .4, .47, 0, PI, false); s.lineTo(-2.1, .42);
+  const body = new T.ExtrudeGeometry(s, { depth: 1.76, bevelEnabled: true, bevelThickness: .07, bevelSize: .06, bevelSegments: 2, curveSegments: 8 }); body.translate(0, 0, -.88);
+  const b = vpart(body, col); const bp = b.attributes.position, bc = b.attributes.color; for (let i = 0; i < bp.count; i++) { const y = bp.getY(i), k = y < .7 ? .55 + (y - .3) * .9 : 1; bc.setXYZ(i, bc.getX(i) * k, bc.getY(i) * k, bc.getZ(i) * k); }
+  const w = new T.Shape(); w.moveTo(-.98, 1.1); w.lineTo(-.68, 1.5); w.lineTo(.52, 1.52); w.lineTo(.98, 1.1);
+  const glass = vpart(new T.ExtrudeGeometry(w, { depth: 1.9, bevelEnabled: false }), '#141c22', 0, 0, -.95);
+  const ps = [b, glass, vpart(new T.BoxGeometry(.05, .5, 1.6), '#141c22', .82, 1.3, 0, 0, 0, .83), vpart(new T.BoxGeometry(.05, .44, 1.6), '#141c22', -.86, 1.3, 0, 0, 0, -.9),
+    vpart(new T.BoxGeometry(.16, .16, 1.96), '#2a2a28', 2.16, .5, 0), vpart(new T.BoxGeometry(.16, .16, 1.96), '#2a2a28', -2.16, .5, 0),
+    vpart(new T.BoxGeometry(.06, .16, .34), '#fff2c0', 2.15, .8, .62), vpart(new T.BoxGeometry(.06, .16, .34), '#fff2c0', 2.15, .8, -.62), vpart(new T.BoxGeometry(.06, .14, .3), '#a82a1a', -2.15, .82, .66), vpart(new T.BoxGeometry(.06, .14, .3), '#a82a1a', -2.15, .82, -.66),
+    vpart(new T.BoxGeometry(.04, .05, .3), '#1a1a18', .2, 1.05, .92), vpart(new T.BoxGeometry(.04, .05, .3), '#1a1a18', .2, 1.05, -.92)];
+  for (const [x, z] of [[1.35, .82], [-1.35, .82], [1.35, -.82], [-1.35, -.82]]) { ps.push(vpart(new T.CylinderGeometry(.4, .4, .28, 14), '#161614', x, .4, z, PI / 2)); ps.push(vpart(new T.CylinderGeometry(.22, .22, .3, 10), '#8a8a86', x, .4, z, PI / 2)); }
+  const g = mergeG([ps]); return g;
+}
+GEO.oak = [0, 1].map(oakGeo); GEO.pine = [0, 1].map(pineGeo); GEO.bush = bushGeo(); GEO.rock = [0, 1, 2].map(rockGeo2); GEO.grass = grassGeo();
+GEO.car = ['#4f7a78', '#8a4a2a', '#6a6a70', '#9a8a5a', '#3a4a6a'].map(carGeo2);
+const INST_MAT = k => k === 'berry' ? VM : k === 'bush' ? [COREM, FOLM] : k.startsWith('oak1') ? [BARKM, COREA, AUTM] : k.startsWith('oak') ? [BARKM, COREM, FOLM] : k.startsWith('pine') ? [BARKM, PINEM] : k.startsWith('rock') ? ROCKM : VM;
+
 
 /* ================= MOBILI ================= */
 const FURN = {
@@ -565,7 +694,7 @@ function genChunk(cx, cz) {
       if (!ok(x, z, 2.2, 1)) continue;
       const rot = (along ? 0 : PI / 2) + (r() < .5 ? 0 : PI) + (r() - .5) * .9, v = (r() * 5) | 0;
       occ.push({ x, z, hx: 2.3 });
-      const m = new T.Mesh(GEO.car[v], VM); m.position.set(x, 0, z); m.rotation.y = rot; m.castShadow = m.receiveShadow = true; ch.group.add(m);
+      const m = new T.Mesh(GEO.car[v], CARM); m.position.set(x, 0, z); m.rotation.y = rot; m.castShadow = m.receiveShadow = true; ch.group.add(m);
       const fx = Math.cos(rot), fz = -Math.sin(rot);
       ch.col.push({ t: 'c', x: x + fx * 1.05, z: z + fz * 1.05, r: 1.05 }, { t: 'c', x: x - fx * 1.05, z: z - fz * 1.05, r: 1.05 });
       ch.conts.push({ id: cx + ',' + cz + ',a' + ch.cars.length, k: 'auto', x, z, ix: x - fx * 2.6, iz: z - fz * 2.6, car: 1 });
@@ -612,11 +741,11 @@ function genChunk(cx, cz) {
   const dm = new T.Object3D();
   for (const key in inst) {
     const list = inst[key], geo = key === 'berry' ? GEO.berry : key === 'bush' ? GEO.bush : GEO[key.slice(0, -1)][+key.slice(-1)];
-    const im = new T.InstancedMesh(geo, VM, list.length); im.castShadow = key !== 'berry'; im.receiveShadow = true; im.frustumCulled = false;
+    const im = new T.InstancedMesh(geo, INST_MAT(key), list.length); im.castShadow = key !== 'berry'; im.receiveShadow = true; im.frustumCulled = false;
     list.forEach((R, i) => { dm.position.set(R.x, 0, R.z); dm.rotation.set(0, R.rot, 0); dm.scale.setScalar((key === 'berry' ? R.berries : R.alive) ? R.s : 0); dm.updateMatrix(); im.setMatrixAt(i, dm.matrix); if (key === 'berry') { R.bim = im; R.bii = i; } else { R.im = im; R.ii = i; } });
     ch.group.add(im);
   }
-  const ng = town ? 25 : 80, gm = new T.InstancedMesh(GEO.grass, VM, ng); gm.frustumCulled = false; gm.receiveShadow = true;
+  const ng = town ? 60 : 200, gm = new T.InstancedMesh(GEO.grass, GRASSM, ng); gm.frustumCulled = false; gm.receiveShadow = false;
   for (let i = 0; i < ng; i++) { const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS; const bad = (rX && Math.abs(z - oz) < 3.4) || (rZ && Math.abs(x - ox) < 3.4) || (ch.water && Math.hypot(x - ch.water.x, z - ch.water.z) < ch.water.r + 1.3) || ch.houses.some(h => Math.abs(x - h.x) < h.hw + .3 && Math.abs(z - h.z) < h.hd + .3); dm.position.set(x, 0, z); dm.rotation.set(0, r() * 6, 0); dm.scale.setScalar(bad ? 0 : .7 + r() * .8); dm.updateMatrix(); gm.setMatrixAt(i, dm.matrix); }
   ch.group.add(gm);
   ch.npcs = 1; genEncounter(ch, cx, cz, ok, occ);
