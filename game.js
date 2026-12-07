@@ -582,7 +582,7 @@ async function buildIcons() {
   const grp = (...k) => { const g = new T.Group(); k.forEach(o => g.add(o)); return g; };
   const Cyl = (a, b, h, s = 12) => new T.CylinderGeometry(a, b, h, s), Box = (w, h, d) => new T.BoxGeometry(w, h, d), Sph = (r, w = 12, hh = 8) => new T.SphereGeometry(r, w, hh);
   const q = {}; await Promise.all(['Axe', 'Spear', 'WoodenBat_Saw', 'WoodenBat_Barbed', 'Knife', 'Pistol', 'Rifle'].map(n => new Promise(res => new T.GLTFLoader().load('assets/q/' + n + '.json', g => { toonify(g.scene); q[n] = g.scene; res(); }, undefined, () => res()))));
-  const qm = (n, rz = 0, rx = 0) => q[n] ? grp(Object.assign(q[n].clone(true), { rotation: new T.Euler(rx, 0, rz) })) : null;
+  const qm = (n, rz = 0, rx = 0) => { if (!q[n]) return null; const o = q[n].clone(true); o.rotation.set(rx, 0, rz); return grp(o); };
   const log = (x, y, z) => grp(ms(Cyl(.17, .17, 1.1, 12), '#8a5a32', x, y, z, 0, 0, PI / 2), ms(Cyl(.14, .14, 1.12, 12), '#e0b27a', x, y, z, 0, 0, PI / 2));
   const boot = x => grp(ms(Box(.28, .42, .3), '#6a4428', x, .21, 0), ms(Box(.3, .2, .5), '#5a3a22', x, .1, .12), ms(Box(.32, .05, .52), '#2a2a2a', x, .01, .12));
   const D = {
@@ -1259,10 +1259,10 @@ function renderPanel() {
     $('ptitle').textContent = openCont.title || (LOOT[openCont.k] ? LOOT[openCont.k].n : 'Cassa');
     const arr = G.cont[openCont.id], cap = openCont.cap || 6;
     h += `<div class="sec"><span>Contenuto</span>${arr.some(x => x) ? '<button class="mini" data-all="1">Prendi tutto</button>' : ''}</div><div class="grid">`;
-    for (let i = 0; i < cap; i++) h += cellHtml(arr[i], `data-cont="${i}"`);
+    for (let i = 0; i < cap; i++) h += cellHtml(arr[i], `data-cont="${i}"`, sel && sel.src === 'cont' && sel.i === i ? 'sel' : '');
     h += '</div>' + (arr.some(x => x) ? '' : '<div class="empty">Vuoto.</div>');
     h += `<div class="sec"><span>Il tuo inventario</span><span>${G.inv.filter(x => x).length}/${capacity()}</span></div>` + invGrid();
-    h += '<div class="empty" style="padding:8px 0">Tocca un oggetto per spostarlo.</div>';
+    h += '<div class="empty" style="padding:8px 0">Tocca un oggetto per vederlo, toccalo di nuovo per spostarlo.</div>';
   } else if (tab === 'inv') {
     const slot = k => cellHtml(G.eq[k], `data-eq="${k}"`, 'eq ' + (G.eq[k] ? 'has ' : '') + (sel && sel.src === 'eq' && sel.i === k ? 'sel' : '')).replace('</button>', `<small>${EQS.find(e => e[0] === k)[1]}</small></button>`);
     h += `<div class="eqw"><div class="eqcol">${slot('testa')}${slot('corpo')}${slot('gambe')}<div class="cell eq ghost"></div></div><div class="fig">${FIG}</div><div class="eqcol">${slot('mano')}${slot('zaino')}${slot('piedi')}${slot('polso')}</div></div>`;
@@ -1289,12 +1289,15 @@ function renderPanel() {
   function cardR(r) { const it = IT[r.id], lock = r.bench && !nearBench(), ok = hasAll(r.c) && !lock, nw = G.newIds && G.newIds[r.id]; return `<button class="card2${ok ? ' ready' : ''}" data-craft="${r.id}" ${ok ? '' : 'disabled'}>${nw ? '<i class="newb">Nuovo!</i>' : ''}<div class="ic">${ico(r.id)}</div><b>${it.n}${r.n ? ' ×' + r.n : ''}</b>${needHtml(r.c)}${r.bench ? `<div class="lockb${lock ? '' : ' okb'}">🔨 ${lock ? 'Serve il banco' : 'Banco'}</div>` : ''}</button>`; }
   function cardP(k) { const p = PIECES[k], lock = p.bench && !nearBench(), ok = hasAll(p.c) && !lock; return `<button class="card2${ok ? ' ready' : ''}" data-build="${k}" ${ok ? '' : 'disabled'}>${G.newIds && G.newIds[k] ? '<i class="newb">Nuovo!</i>' : ''}<div class="ic">${ico(k)}</div><b>${p.n}</b>${needHtml(p.c)}${lock ? '<div class="lockb">Serve il banco</div>' : ''}</button>`; }
 }
-function selItem() { if (!sel) return null; return sel.src === 'inv' ? G.inv[sel.i] : sel.src === 'eq' ? G.eq[sel.i] : null; }
+function selItem() { if (!sel) return null; return sel.src === 'inv' ? G.inv[sel.i] : sel.src === 'eq' ? G.eq[sel.i] : sel.src === 'cont' && openCont ? (G.cont[openCont.id] || [])[sel.i] : null; }
+function takeFromCont(i) { const arr = G.cont[openCont.id], s = arr[i]; if (!s) return; const left = addItem(s.id, s.n); if (left === s.n) { toast('Inventario pieno', '#ff6a5a'); return; } if (left) s.n = left; else arr[i] = null; sel = null; SFX.pickup(); renderPanel(); save(); }
+function putInCont(i) { const s = G.inv[i]; if (!s) return; const left = addTo(G.cont[openCont.id], s.id, s.n, openCont.cap || 6); if (left === s.n) { toast('Contenitore pieno'); return; } if (left) s.n = left; else G.inv[i] = null; sel = null; renderPanel(); save(); }
 function renderDetail() {
   const d = $('detail'), s = selItem();
-  if (!s || panelMode !== 'bag' || tab !== 'inv') { d.hidden = true; return; }
+  if (!s || !((panelMode === 'bag' && tab === 'inv') || panelMode === 'cont')) { d.hidden = true; return; }
   const it = IT[s.id]; let btn = '';
-  if (sel.src === 'inv') { if (it.use) btn += '<button class="go" data-act="use">Usa</button>'; if (it.slot) btn += '<button class="go" data-act="equip">Equipaggia</button>'; btn += '<button data-act="drop">Butta</button>'; }
+  if (panelMode === 'cont') btn = sel.src === 'cont' ? '<button class="go" data-act="take">Prendi</button>' : '<button class="go" data-act="put">Metti dentro</button>';
+  else if (sel.src === 'inv') { if (it.use) btn += '<button class="go" data-act="use">Usa</button>'; if (it.slot) btn += '<button class="go" data-act="equip">Equipaggia</button>'; btn += '<button data-act="drop">Butta</button>'; }
   else btn += '<button class="go" data-act="unequip">Togli</button>';
   d.innerHTML = `<div class="dic">${ico(s.id)}</div><b>${it.n}${s.n > 1 ? ' ×' + s.n : ''}</b><small>${it.f ? '<i class="flav">' + it.f + '</i>' : it.d || ''}<span class="stl">${statLine(s.id, s)}</span></small><div class="btns">${btn}</div>`;
   d.hidden = false;
@@ -1323,14 +1326,14 @@ $('pbody').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.inv != null) {
     const i = +b.dataset.inv;
-    if (panelMode === 'cont') { const s = G.inv[i]; if (!s) return; const left = addTo(G.cont[openCont.id], s.id, s.n, openCont.cap || 6); if (left === s.n) { toast('Contenitore pieno'); return; } if (left) s.n = left; else G.inv[i] = null; renderPanel(); save(); return; }
+    if (panelMode === 'cont') { if (!G.inv[i]) return; if (sel && sel.src === 'inv' && sel.i === i) putInCont(i); else { sel = { src: 'inv', i }; renderPanel(); } return; }
     if (sel && sel.src === 'inv' && sel.i !== i) { const t = G.inv[i]; G.inv[i] = G.inv[sel.i]; G.inv[sel.i] = t; sel = null; }
     else sel = G.inv[i] ? { src: 'inv', i } : null;
     renderPanel(); return;
   }
   if (b.dataset.eq) { sel = G.eq[b.dataset.eq] ? { src: 'eq', i: b.dataset.eq } : null; renderPanel(); return; }
-  if (b.dataset.cont != null) { const arr = G.cont[openCont.id], i = +b.dataset.cont, s = arr[i]; if (!s) return; const left = addItem(s.id, s.n); if (left === s.n) { toast('Inventario pieno', '#ff6a5a'); return; } if (left) s.n = left; else arr[i] = null; renderPanel(); save(); return; }
-  if (b.dataset.all) { const arr = G.cont[openCont.id]; let full = false; arr.forEach((s, i) => { if (!s) return; const left = addItem(s.id, s.n); if (left) { s.n = left; full = true; } else arr[i] = null; }); if (full) toast('Inventario pieno', '#ff6a5a'); renderPanel(); save(); return; }
+  if (b.dataset.cont != null) { const i = +b.dataset.cont; if (!G.cont[openCont.id][i]) return; if (sel && sel.src === 'cont' && sel.i === i) takeFromCont(i); else { sel = { src: 'cont', i }; renderPanel(); } return; }
+  if (b.dataset.all) { sel = null; const arr = G.cont[openCont.id]; let full = false; arr.forEach((s, i) => { if (!s) return; const left = addItem(s.id, s.n); if (left) { s.n = left; full = true; } else arr[i] = null; }); if (full) toast('Inventario pieno', '#ff6a5a'); renderPanel(); save(); return; }
   if (b.dataset.sk) { const k = b.dataset.sk, cost = sk(k) + 1; if (G.lvl < cost || sk(k) >= SKMAX) return; G.lvl -= cost; G.sk[k] = sk(k) + 1; SFX.levelup(); toast(SKILLS.find(x => x[0] === k)[1] + ' livello ' + G.sk[k], '#9fe36a'); xpBar(); renderPanel(); save(); return; }
   if (b.dataset.craft) {
     const r = RECIPES.find(x => x.id === b.dataset.craft); if (!hasAll(r.c) || (r.bench && !nearBench())) return;
@@ -1343,6 +1346,7 @@ $('pbody').addEventListener('click', e => {
 });
 $('detail').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const s = selItem(); if (!s) return; const a = b.dataset.act;
+  if (a === 'take') return takeFromCont(sel.i); if (a === 'put') return putInCont(sel.i);
   if (a === 'use') useItem(s, sel.i); else if (a === 'equip') equip(sel.i); else if (a === 'unequip') unequip(sel.i);
   else if (a === 'drop') { G.inv[sel.i] = null; sel = null; toast('Buttato'); }
   renderPanel(); save();
@@ -2964,6 +2968,6 @@ function introTick(dt) {
 }
 $('cSkip').onclick = () => endIntro();
 /*</intro>*/
-window.ZM = { joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }
