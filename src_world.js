@@ -386,5 +386,5 @@ function worldTick(dt) {
 function compassMarks() {
   const box = $('compass'); if (!box || box.hidden) return; const sig = S.sig || [], p = G.p, cy = Math.cos(camYaw), sy = Math.sin(camYaw);
   while (CMP.length < Math.min(6, sig.length)) { const e = document.createElement('b'); e.className = 'cmk'; box.appendChild(e); CMP.push(e); }
-  CMP.forEach((e, i) => { const s = sig[i]; if (!s) { e.style.display = 'none'; return; } const dx = s.x - p.x, dz = s.z - p.z, mx = dx * cy - dz * sy, my = dx * sy + dz * cy, a = Math.atan2(my, mx); e.style.display = ''; e.textContent = s.known ? '?' : s.s === 'smoke' ? '≋' : '✦'; e.style.left = (25 + Math.cos(a) * 24) + 'px'; e.style.top = (25 + Math.sin(a) * 24) + 'px'; e.style.color = s.known ? '#ffd36a' : s.s === 'smoke' ? '#c9c0aa' : '#ff6a5a'; });
+  CMP.forEach((e, i) => { const s = sig[i]; if (!s) { e.style.display = 'none'; return; } const dx = s.x - p.x, dz = s.z - p.z, mx = dx * cy - dz * sy, my = dx * sy + dz * cy, a = Math.atan2(my, mx); e.style.display = ''; e.textContent = s.known ? '?' : s.s === 'smoke' ? '≋' : '✦'; e.style.left = (30 + Math.cos(a) * 28) + 'px'; e.style.top = (30 + Math.sin(a) * 28) + 'px'; e.style.color = s.known ? '#ffd36a' : s.s === 'smoke' ? '#c9c0aa' : '#ff6a5a'; });
 }

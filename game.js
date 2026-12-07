@@ -1170,7 +1170,7 @@ const watchOn = () => { const w = watch(); return !!(w && (w.b == null || w.b > 
 function watchTick(dt) {
   const w = watch(); if (w) { if (w.b == null) w.b = 100; if (w.b > 0) { w.b = Math.max(0, w.b - dt * 100 / (CYC * 2.5)); if (w.b <= 0) toast('⌚ Smartwatch scarico: servono pile', '#ff6a5a'); else if (w.b < 15 && !S.lowBat) { S.lowBat = 1; toast('⌚ Batteria bassa', '#ffd36a'); } } if (w.b > 20) S.lowBat = 0; }
   const on = watchOn(); if (on !== S.wOn) { S.wOn = on; $('map').hidden = !on; $('mapw').hidden = !on; $('compass').hidden = on; }
-  if (!on) { $('compass').firstChild.style.transform = `rotate(${camYaw * 180 / PI}deg)`; compassMarks(); }
+  if (!on) { const dg = camYaw * 180 / PI, cf = $('compass').firstChild; cf.style.transform = `rotate(${dg}deg)`; for (const b of cf.querySelectorAll('b')) b.style.transform = `rotate(${-dg}deg)`; compassMarks(); }
 }
 function markMenu() {
   if (!watchOn()) return; G.marks = G.marks || [];
@@ -1214,9 +1214,12 @@ function floater(x, y, z, txt, c) { const e = document.createElement('div'); e.c
 function toScreen(x, y, z) { PV.set(x, y, z).project(cam); return [(PV.x + 1) / 2 * innerWidth, (1 - PV.y) / 2 * innerHeight, PV.z < 1]; }
 function bars() {
   const p = G.p;
-  $('bHp').firstChild.style.width = clamp(p.hp, 0, 100) + '%'; $('bHp').lastChild.textContent = 'Vita ' + Math.max(0, Math.round(p.hp)); $('bHu').lastChild.textContent = 'Fame ' + Math.round(p.hun); $('bTh').lastChild.textContent = 'Sete ' + Math.round(p.thi); $('bHu').firstChild.style.width = clamp(p.hun, 0, 100) + '%'; $('bTh').firstChild.style.width = clamp(p.thi, 0, 100) + '%';
+  for (const [id, v] of [['bHp', p.hp], ['bHu', p.hun], ['bTh', p.thi]]) { const e = $(id), val = clamp(Math.round(v), 0, 100); e.querySelector('.tr i').style.width = val + '%'; const em = e.lastChild; if (em.textContent !== String(val)) em.textContent = val; e.classList.toggle('low', val < 25); }
   const ph = G.t % CYC, h = (7 + ph / CYC * 24) % 24, hh = Math.floor(h), mm = Math.floor((h - hh) * 6) * 10;
-  $('day').textContent = 'Giorno ' + (Math.floor(G.t / CYC) + 1); $('hour').textContent = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + (nightW > .5 ? ' · notte' : '');
+  $('day').textContent = 'Giorno ' + (Math.floor(G.t / CYC) + 1); $('hour').textContent = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+  const wk = (G.wx && G.wx.k) || 'sereno', night = nightW > .5; $('wxi').textContent = wk === 'pioggia' ? '🌧️' : wk === 'temporale' ? '⛈️' : wk === 'nebbia' ? '🌫️' : wk === 'nuvoloso' ? '☁️' : night ? '🌙' : '☀️';
+  const fx = Math.sin(p.rot), fz = Math.cos(p.rot), DIR = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'], di = DIR[(Math.round(Math.atan2(fx, -fz) / (PI / 4)) + 8) % 8];
+  $('coords').textContent = 'X ' + Math.round(p.x) + ' · Z ' + Math.round(p.z) + ' · ' + di;
 }
 let stealthState = '';
 function setStealth(t, cls) { const k = t + cls; if (k === stealthState) return; stealthState = k; const e = $('stealth'); e.textContent = t; e.className = 'chip ' + cls; }
@@ -2441,7 +2444,7 @@ function worldTick(dt) {
 function compassMarks() {
   const box = $('compass'); if (!box || box.hidden) return; const sig = S.sig || [], p = G.p, cy = Math.cos(camYaw), sy = Math.sin(camYaw);
   while (CMP.length < Math.min(6, sig.length)) { const e = document.createElement('b'); e.className = 'cmk'; box.appendChild(e); CMP.push(e); }
-  CMP.forEach((e, i) => { const s = sig[i]; if (!s) { e.style.display = 'none'; return; } const dx = s.x - p.x, dz = s.z - p.z, mx = dx * cy - dz * sy, my = dx * sy + dz * cy, a = Math.atan2(my, mx); e.style.display = ''; e.textContent = s.known ? '?' : s.s === 'smoke' ? '≋' : '✦'; e.style.left = (25 + Math.cos(a) * 24) + 'px'; e.style.top = (25 + Math.sin(a) * 24) + 'px'; e.style.color = s.known ? '#ffd36a' : s.s === 'smoke' ? '#c9c0aa' : '#ff6a5a'; });
+  CMP.forEach((e, i) => { const s = sig[i]; if (!s) { e.style.display = 'none'; return; } const dx = s.x - p.x, dz = s.z - p.z, mx = dx * cy - dz * sy, my = dx * sy + dz * cy, a = Math.atan2(my, mx); e.style.display = ''; e.textContent = s.known ? '?' : s.s === 'smoke' ? '≋' : '✦'; e.style.left = (30 + Math.cos(a) * 28) + 'px'; e.style.top = (30 + Math.sin(a) * 28) + 'px'; e.style.color = s.known ? '#ffd36a' : s.s === 'smoke' ? '#c9c0aa' : '#ff6a5a'; });
 }
 /*</world>*/
 /*<life>*/
