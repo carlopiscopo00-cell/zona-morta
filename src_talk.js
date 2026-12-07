@@ -27,34 +27,28 @@ function greet(n) {
   const b = bio(n), M = mem(n), R = rng(strHash(n.id)), t = TEMPER[b.temper];
   let txt;
   if (M.fed) txt = 'Sei tu! Non ho dimenticato quello che hai fatto per me.';
-  else if (M.who) txt = ['Di nuovo tu. ', 'Ah, sei tornato. ', 'Ciao di nuovo. '][(R() * 3) | 0] + t[1];
+  else if (M.who) txt = `Di nuovo tu. Sono ${n.name}, ti ricordi? ` + t[1];
   else txt = LINES.hello[(R() * LINES.hello.length) | 0];
   talkMenu(n, txt);
 }
+// una domanda alla volta: quando ha risposto, quella domanda sparisce e compare la successiva
 function talkMenu(n, text) {
   const b = bio(n), M = mem(n), trait = n.type === 'trait';
-  const opts = [{ t: 'Chi sei?', f: () => {
-    if (!M.who) { M.who = 1; talkMenu(n, `Mi chiamo ${n.name}. Facevo ${jobName(n)} a ${b.town}. ${TEMPER[b.temper][0]}`); }
-    else talkMenu(n, `Te l'ho già detto: sono ${n.name}, ${jobName(n).replace(/^(il |la |l')/, '')}. Non ho cambiato nome nel frattempo.`);
-  } }];
-  if (M.who) {
-    opts.push({ t: 'Da dove vieni?', f: () => {
-      M.from = (M.from || 0) + 1;
-      if (trait && M.from >= 2 && b.tl < .7) { M.slip = 1; talkMenu(n, `Da ${b.fake}… cioè, da ${b.town}. Sono stanco, mi confondo.`); }
-      else talkMenu(n, M.from > 1 ? `Da ${b.town}, te l'ho detto. Non è rimasto niente.` : `Da ${b.town}. Non è rimasto niente, solo case vuote e morti che camminano.`);
-    } });
-    opts.push({ t: 'Cosa ti è successo?', f: () => { M.story = 1; talkMenu(n, trait && b.tl < .35 ? 'Ah, una brutta storia… preferisco non parlarne. Tu piuttosto: hai una base? Scorte?' : b.loss); } });
-    if (M.story) opts.push({ t: 'Hai visto qualcosa qui intorno?', f: () => {
-      if (M.info) return talkMenu(n, M.infoTxt || 'Ti ho detto tutto quello che so.');
-      M.info = 1; let best = null, bd = 1e9; for (const Q of poiNear(6)) { if (G.poi && G.poi[Q.id] === 'f') continue; const d = Math.hypot(Q.x - G.p.x, Q.z - G.p.z); if (d > 25 && d < bd) { bd = d; best = Q; } }
-      if (best && !(trait && b.tl < .5)) { G.poi = G.poi || {}; G.poi[best.id] = 'k'; M.infoTxt = `Ti ho già detto del posto: ${POI_N[best.k].toLowerCase()}, a ${fmtDist(bd)} da qui.`; talkMenu(n, `Sì. C'è ${art(best.k)}${POI_N[best.k].toLowerCase()}, a ${fmtDist(bd)} da qui. Te l'ho segnato: segui il ? sulla bussola.`); }
-      else if (trait) { M.infoTxt = 'Niente, niente di interessante.'; talkMenu(n, 'Qui intorno? Niente, niente di interessante. Dimmi di te, piuttosto: dove dormi?'); }
-      else { M.infoTxt = 'Niente di buono, te l\'ho detto.'; talkMenu(n, 'Niente di buono. Solo morti che camminano.'); }
-    } });
-    opts.push({ t: 'Cosa sai fare?', f: () => talkMenu(n, `Facevo ${jobName(n)}. Se viaggiamo insieme, ${b.job.perk}`) });
-  }
-  opts.push({ t: 'Osserva bene', dis: n.observed, f: () => { n.observed = true; M.obs = 1; const r = rng(strHash(n.id + 'o'))(); const line = trait ? (r < .8 ? (M.who ? b.job.tell : pickLine(LINES.clue_trait)) : pickLine(LINES.clue_vague)) : (r < .85 ? (M.who ? b.job.clue : pickLine(LINES.clue_civ)) : pickLine(LINES.clue_vague)); talkMenu(n, '(' + line + ')'); } });
-  opts.push({ t: 'Scambiamo?', dis: !n.inv.length, f: () => tradeMenu(n) }, { t: 'Unisciti a me', f: () => recruitMenu(n) }, { t: 'Ciao', f: dlgClose });
+  const Q = [
+    ['who', 'Chi sei?', () => `Mi chiamo ${n.name}. Facevo ${jobName(n)} a ${b.town}. ${TEMPER[b.temper][0]}`],
+    ['story', 'Cosa ti è successo?', () => trait && b.tl < .7 ? `Quando sono scappato da ${b.fake}… cioè, da ${b.town}… è stato un caos. Preferisco non parlarne. Tu piuttosto: hai una base? Scorte?` : b.loss],
+    ['skill', 'Cosa sai fare?', () => `Facevo ${jobName(n)}. Se viaggiamo insieme, ${b.job.perk}`],
+    ['info', 'Hai visto qualcosa qui intorno?', () => {
+      let best = null, bd = 1e9; for (const P of poiNear(6)) { if (G.poi && G.poi[P.id] === 'f') continue; const d = Math.hypot(P.x - G.p.x, P.z - G.p.z); if (d > 25 && d < bd) { bd = d; best = P; } }
+      if (best && !(trait && b.tl < .5)) { G.poi = G.poi || {}; G.poi[best.id] = 'k'; return `Sì. ${best.k === 'campi' ? 'Ci sono' : 'C\'è'} ${art(best.k)}${POI_N[best.k].toLowerCase()}, a ${fmtDist(bd)} da qui. Te l'ho segnato: segui il ? sulla bussola.`; }
+      return trait ? 'Qui intorno? Niente di interessante. Dimmi di te, piuttosto: dove dormi?' : 'Niente di buono. Solo morti che camminano.';
+    }]
+  ];
+  const nx = Q.find(q => !M[q[0]]), opts = [];
+  if (nx) opts.push({ t: '💬 ' + nx[1], f: () => { M[nx[0]] = 1; talkMenu(n, nx[2]()); } });
+  if (!n.observed) opts.push({ t: '👁 Osserva bene', f: () => { n.observed = true; const r = rng(strHash(n.id + 'o'))(); const line = trait ? (r < .8 ? (M.who ? b.job.tell : pickLine(LINES.clue_trait)) : pickLine(LINES.clue_vague)) : (r < .85 ? (M.who ? b.job.clue : pickLine(LINES.clue_civ)) : pickLine(LINES.clue_vague)); talkMenu(n, '(' + line + ')'); } });
+  if (n.inv.length) opts.push({ t: '🔁 Scambiamo?', f: () => tradeMenu(n) });
+  opts.push({ t: '🤝 Unisciti a me', f: () => recruitMenu(n) }, { t: 'Ciao', f: dlgClose });
   dlgShow(n, text, opts);
 }
 const art = k => ({ incidente: 'un ', campeggio: 'un ', pozzo: 'un ', frutteto: 'un ', campi: 'dei ', torre: 'una ', elicottero: 'un ', chiesa: 'una ', cadavere: 'un ', antenna: 'un\'', autofumo: 'un\'', pontile: 'un ' }[k] || '');
@@ -90,11 +84,10 @@ function followerMenu(n, msg) {
   const head = msg || (n.mode === 'wait' ? 'Resto qui finché non mi chiami.' : n.mode === 'base' ? 'Tengo d\'occhio la base.' : 'Sono con te. Cosa facciamo?');
   const info = `Vita ${Math.max(0, Math.round(n.hp))}/${n.max || 80} · Morale ${morTxt(n.mor ?? 70)} · Scorte: ${food} cibo, ${water} acqua\nCosa sa fare: «${bio(n).job.perk}»`;
   sysDlg(n.name, 'Nel tuo gruppo · ' + jobName(n).replace(/^(il |la |l')/, ''), head + '\n' + info, [
-    ['🎒 Zaino da trasporto', () => { dlgClose(); openContainer({ id: bagT(n), k: 'fbag', x: n.x, z: n.z, title: 'Zaino di ' + n.name }, capT(n)); }],
-    ['🍞 Zaino personale (cibo, acqua, bende, arma)', () => { dlgClose(); openContainer({ id: bagP(n), k: 'fpers', x: n.x, z: n.z, title: 'Scorte di ' + n.name }, 5); }],
-    ...(hurt && hasB ? [['🩹 Curalo con ' + (count('bende') ? 'le bende' : 'il kit medico'), () => { const k = count('bende') ? 'bende' : 'medkit'; take(k, 1); n.hp = Math.min(n.max || 80, n.hp + (k === 'bende' ? 30 : 75)); SFX.pickup(); saveFollowers(); followerMenu(n, 'Grazie. Va molto meglio.'); }]] : []),
+    ['🎒 Zaino', () => { dlgClose(); openContainer({ id: bagT(n), k: 'fbag', x: n.x, z: n.z, title: 'Zaino di ' + n.name }, capT(n)); }],
+    ['🍞 Scorte e arma', () => { dlgClose(); openContainer({ id: bagP(n), k: 'fpers', x: n.x, z: n.z, title: 'Scorte di ' + n.name }, 5); }],
+    ...(hurt && hasB ? [['🩹 Curalo', () => { const k = count('bende') ? 'bende' : 'medkit'; take(k, 1); n.hp = Math.min(n.max || 80, n.hp + (k === 'bende' ? 30 : 75)); SFX.pickup(); saveFollowers(); followerMenu(n, 'Grazie. Va molto meglio.'); }]] : []),
     [n.mode === 'follow' ? '✋ Aspetta qui' : '👣 Seguimi', () => { if (n.mode === 'follow') { n.mode = 'wait'; n.wx = n.x; n.wz = n.z; } else n.mode = 'follow'; saveFollowers(); dlgClose(); }],
-    ['💬 Parliamo', () => { DLG = null; talkMenuF(n); }],
     ['Lascia il gruppo', () => { n.follow = false; n.betrayT = null; n.hx = n.x; n.hz = n.z; n.roam = 1; for (const s of G.cont[bagT(n)] || []) if (s) addTo(G.inv, s.id, s.n, capacity()); delete G.cont[bagT(n)]; saveFollowers(); dlgClose(); toast(n.name + ' se ne va per la sua strada', '#c9c0aa'); }, 'red'],
     ['Chiudi', dlgClose]
   ]);
