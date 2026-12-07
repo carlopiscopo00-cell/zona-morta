@@ -18,7 +18,7 @@ const RND = Math.random, pick = (a, b) => a + ((RND() * (b - a + 1)) | 0);
 const IT = {
   legno: { n: 'Legno', st: 20, d: 'Materiale da costruzione' }, pietra: { n: 'Pietra', st: 20, d: 'Materiale da costruzione' },
   metallo: { n: 'Rottami', st: 20, d: 'Metallo recuperato' }, stoffa: { n: 'Stoffa', st: 20, d: 'Per bende, zaini e armi' }, chiodi: { n: 'Chiodi', st: 40, d: 'Si fanno al banco con i rottami' },
-  smartwatch: { n: 'Smartwatch', leg: 1, d: 'LEGGENDARIO. Minimappa, avvisi sugli eventi e 3 punti da segnare. Funziona a pile: tienilo addosso' },
+  smartwatch: { n: 'Smartwatch', slot: 'polso', leg: 1, d: 'LEGGENDARIO. Indossalo al polso: minimappa, avvisi sugli eventi e 3 punti da segnare. Funziona a pile' },
   pile: { n: 'Pile', st: 10, use: {}, d: 'Ricaricano lo smartwatch: usale per caricarlo' },
   bacche: { n: 'Bacche', st: 10, use: { hun: 8, thi: 3 }, d: '+8 fame, +3 sete' }, cibo: { n: 'Scatoletta', st: 5, use: { hun: 35 }, d: '+35 fame' },
   acqua: { n: 'Bottiglia d\'acqua', st: 5, use: { thi: 40 }, d: '+40 sete' }, bende: { n: 'Bende', st: 5, use: { hp: 30 }, d: '+30 vita' }, medkit: { n: 'Kit medico', st: 3, use: { hp: 75 }, d: '+75 vita' },
@@ -40,7 +40,7 @@ const IT = {
   zaino: { n: 'Zaino', slot: 'zaino', bag: 8, d: '+8 posti' }, zainog: { n: 'Zaino grande', slot: 'zaino', bag: 16, d: '+16 posti' }
 };
 for (const k in IT) if (!IT[k].st) IT[k].st = 1;
-const EQS = [['testa', 'Testa'], ['corpo', 'Corpo'], ['gambe', 'Gambe'], ['piedi', 'Piedi'], ['mano', 'Mano'], ['zaino', 'Zaino']];
+const EQS = [['testa', 'Testa'], ['corpo', 'Corpo'], ['gambe', 'Gambe'], ['piedi', 'Piedi'], ['mano', 'Mano'], ['zaino', 'Zaino'], ['polso', 'Polso']];
 const RECIPES = [
   { id: 'ascia', c: { legno: 3, pietra: 3 } }, { id: 'piccone', c: { legno: 3, pietra: 4 } }, { id: 'lancia', c: { legno: 4, pietra: 1, stoffa: 1 } },
   { id: 'bende', c: { stoffa: 2 } }, { id: 'zaino', c: { stoffa: 6, legno: 2 } },
@@ -86,7 +86,7 @@ const LOOT = {
 let G = null;
 const S = { sneak: false, search: null, build: null, hold: false, cd: 0, sw: 0, hurt: 0, walk: 0, noiseT: 0, paused: true, dead: false, joy: { x: 0, y: 0 }, keys: {}, uiT: 0, mapT: 0, saveT: 0, ctx: null, yaw: .75, inside: null, spawnT: 0 };
 function newG(mode) {
-  const g = { mode: mode || 'normale', marks: [], v: 2, seed: (Math.random() * 1e9) | 0, t: 20, bid: 1, p: { x: 6, z: 6, rot: PI, hp: 100, hun: 85, thi: 80 }, inv: [], eq: { testa: null, corpo: null, gambe: null, piedi: null, mano: null, zaino: null }, cont: {}, taken: {}, builds: [], kills: 0, loots: 0, npcGone: {}, followers: [], xp: 0, lvl: 0, sk: {} };
+  const g = { mode: mode || 'normale', marks: [], v: 2, seed: (Math.random() * 1e9) | 0, t: 20, bid: 1, p: { x: 6, z: 6, rot: PI, hp: 100, hun: 85, thi: 80 }, inv: [], eq: { testa: null, corpo: null, gambe: null, piedi: null, mano: null, zaino: null, polso: null }, cont: {}, taken: {}, builds: [], kills: 0, loots: 0, npcGone: {}, followers: [], xp: 0, lvl: 0, sk: {} };
   g.inv = Array(4).fill(null); g.inv[0] = { id: 'bacche', n: 3 }; g.inv[1] = { id: 'acqua', n: 1 };
   if (g.mode === 'normale') { g.ev = [{ id: 'start', kind: 'start', x: 8.4, z: 4.2, t0: 0, reward: 1 }]; g.cont.start = [{ id: 'smartwatch', n: 1, b: 100 }, { id: 'pile', n: 2 }, { id: 'cibo', n: 2 }, { id: 'acqua', n: 1 }, { id: 'bende', n: 1 }, { id: 'stoffa', n: 2 }]; }
   return g;
@@ -556,7 +556,60 @@ function loadExtraProps(GL) {
     sc.userData = { sx: sz.x || 1, sz: sz.z || 1, cx: (b.min.x + b.max.x) / 2, cz: (b.min.z + b.max.z) / 2, my: b.min.y, ry: PROP_RY[n] || 0 };
     PROPS[n] = sc; done();
   }, undefined, done);
-  function done() { if (--left > 0) return; ASSETS.extra = true; for (const k in evObjs) { scene.remove(evObjs[k].g); delete evObjs[k]; } if (G && hero) { refreshHero(); for (const n of npcs) if (n.weapon) attachWeapon(n.c, n.weapon); } if (G && chunks.size) { for (const [k, ch] of [...chunks]) dropChunk(k, ch); S.inside = null; updateChunks(); } }
+  function done() { if (--left > 0) return; ASSETS.extra = true; buildIcons(); for (const k in evObjs) { scene.remove(evObjs[k].g); delete evObjs[k]; } if (G && hero) { refreshHero(); for (const n of npcs) if (n.weapon) attachWeapon(n.c, n.weapon); } if (G && chunks.size) { for (const [k, ch] of [...chunks]) dropChunk(k, ch); S.inside = null; updateChunks(); } }
+}
+/* ===== ICONE 3D: disegnate dal gioco stesso, nello stesso stile cartoon ===== */
+async function buildIcons() {
+  if (!TOON || !window.ICON) return;
+  const R = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); R.setSize(112, 112); R.setPixelRatio(1); R.outputEncoding = T.sRGBEncoding;
+  const sc = new T.Scene(); sc.add(new T.HemisphereLight('#ffffff', '#6a5a4a', 1.15)); const dl = new T.DirectionalLight('#fff4e0', 1.4); dl.position.set(2, 4, 3); sc.add(dl);
+  const cam = new T.PerspectiveCamera(28, 1, .01, 100);
+  const M = c => new T.MeshToonMaterial({ color: L(c), gradientMap: GRAD });
+  const ms = (geo, c, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new T.Mesh(geo, typeof c === 'string' ? M(c) : c); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); return m; };
+  const grp = (...k) => { const g = new T.Group(); k.forEach(o => g.add(o)); return g; };
+  const Cyl = (a, b, h, s = 12) => new T.CylinderGeometry(a, b, h, s), Box = (w, h, d) => new T.BoxGeometry(w, h, d), Sph = (r, w = 12, hh = 8) => new T.SphereGeometry(r, w, hh);
+  const q = {}; await Promise.all(['Axe', 'Spear', 'WoodenBat_Saw', 'WoodenBat_Barbed', 'Knife', 'Pistol', 'Rifle'].map(n => new Promise(res => new T.GLTFLoader().load('assets/q/' + n + '.json', g => { toonify(g.scene); q[n] = g.scene; res(); }, undefined, () => res()))));
+  const qm = (n, rz = 0, rx = 0) => q[n] ? grp(Object.assign(q[n].clone(true), { rotation: new T.Euler(rx, 0, rz) })) : null;
+  const log = (x, y, z) => grp(ms(Cyl(.17, .17, 1.1, 12), '#8a5a32', x, y, z, 0, 0, PI / 2), ms(Cyl(.14, .14, 1.12, 12), '#e0b27a', x, y, z, 0, 0, PI / 2));
+  const boot = x => grp(ms(Box(.28, .42, .3), '#6a4428', x, .21, 0), ms(Box(.3, .2, .5), '#5a3a22', x, .1, .12), ms(Box(.32, .05, .52), '#2a2a2a', x, .01, .12));
+  const D = {
+    legno: () => grp(log(0, 0, -.2), log(0, 0, .2), log(0, .32, 0)),
+    pietra: () => grp(ms(new T.DodecahedronGeometry(.38, 0), '#9a978c', -.12, .2, 0), ms(new T.DodecahedronGeometry(.26, 0), '#7e7c72', .3, .12, .15, .5, .5, 0)),
+    metallo: () => grp(ms(Box(.9, .05, .55), '#8a8e94', 0, .1, 0, 0, .3, .15), ms(Box(.6, .05, .4), '#c06a3a', .1, .2, .1, .2, -.4, -.1), ms(Cyl(.06, .06, .8, 10), '#6a6e74', -.1, .3, -.1, 0, .6, PI / 2)),
+    stoffa: () => grp(ms(Box(.8, .14, .55), '#d8c8a0', 0, .07, 0), ms(Box(.75, .14, .5), '#6a8ab0', .03, .21, 0, 0, .15, 0), ms(Box(.7, .12, .48), '#b05a4a', -.02, .34, .02, 0, -.1, 0)),
+    chiodi: () => { const g = new T.Group(); for (let i = 0; i < 6; i++) { const a = i * 1.1; g.add(grp(ms(Cyl(.025, .025, .55, 6), '#a8a8a0', 0, 0, 0), ms(Cyl(.07, .07, .03, 10), '#8a8a84', 0, .28, 0))); g.children[i].position.set(Math.cos(a) * .2, .05, Math.sin(a) * .2); g.children[i].rotation.set(PI / 2, a, .3); } return g; },
+    bacche: () => { const g = new T.Group(); [[0, .15, 0], [.18, .12, .1], [-.16, .12, .1], [.05, .12, -.18], [-.1, .3, -.02], [.12, .3, .02]].forEach(([x, y, z]) => g.add(ms(Sph(.13), '#d23a3a', x, y, z))); g.add(ms(Sph(.25, 8, 4), '#4f9a3e', -.15, .35, -.15, 0, 0, .8)); g.children[g.children.length - 1].scale.set(1, .25, .6); return g; },
+    cibo: () => grp(ms(Cyl(.3, .3, .5, 16), '#c8c8c0', 0, .25, 0), ms(Cyl(.305, .305, .28, 16), '#d84a2a', 0, .25, 0), ms(Cyl(.26, .26, .02, 16), '#e8e8e0', 0, .51, 0)),
+    acqua: () => grp(ms(Cyl(.2, .2, .6, 14), '#7ac8f0', 0, .3, 0), ms(Cyl(.08, .2, .2, 14), '#7ac8f0', 0, .7, 0), ms(Cyl(.085, .085, .14, 12), '#2a5ab0', 0, .86, 0), ms(Cyl(.205, .205, .2, 14), '#f0f0f0', 0, .32, 0)),
+    bende: () => grp(ms(Cyl(.28, .28, .34, 18), '#f2efe6', 0, .28, 0, PI / 2, 0, 0), ms(Cyl(.08, .08, .35, 10), '#d8d4c8', 0, .28, 0, PI / 2, 0, 0), ms(Box(.34, .02, .5), '#f2efe6', .1, .02, .35, 0, .3, 0)),
+    medkit: () => grp(ms(Box(.8, .5, .45), '#f0f0ea', 0, .25, 0), ms(Box(.36, .1, .02), '#d83a2a', 0, .27, .23), ms(Box(.1, .36, .02), '#d83a2a', 0, .27, .23), ms(Box(.3, .08, .08), '#3a3a3a', 0, .55, 0)),
+    pile: () => grp(ms(Cyl(.12, .12, .55, 14), '#2a2a2a', -.14, .28, 0), ms(Cyl(.125, .125, .2, 14), '#d8a020', -.14, .4, 0), ms(Cyl(.04, .04, .05, 8), '#c8c8c0', -.14, .58, 0), ms(Cyl(.12, .12, .55, 14), '#2a2a2a', .16, .28, 0, 0, 0, .25), ms(Cyl(.125, .125, .2, 14), '#d8a020', .2, .38, 0, 0, 0, .25)),
+    smartwatch: () => grp(ms(Box(.36, .1, .42), '#2a2a32', 0, .1, 0), ms(Box(.3, .02, .34), new T.MeshBasicMaterial({ color: '#6ad0ff' }), 0, .16, 0), ms(Box(.24, .05, .5), '#3a3a42', 0, .04, -.42, -.25, 0, 0), ms(Box(.24, .05, .5), '#3a3a42', 0, .04, .42, .25, 0, 0), ms(Box(.06, .06, .08), '#c8c8d0', .2, .1, 0)),
+    piccone: () => grp(ms(Cyl(.04, .04, 1.1, 8), '#8a5a32', 0, 0, 0), ms(Box(.9, .1, .08), '#8a8a82', 0, .5, 0, 0, 0, .12)),
+    picconef: () => grp(ms(Cyl(.04, .04, 1.1, 8), '#8a5a32', 0, 0, 0), ms(Box(.9, .1, .08), '#c8ccd2', 0, .5, 0, 0, 0, .12)),
+    spranga: () => grp(ms(Cyl(.035, .035, 1.1, 8), '#3a3a44', 0, 0, 0, 0, 0, .1), ms(Cyl(.035, .035, .25, 8), '#3a3a44', .1, .6, 0, 0, 0, -1)),
+    munizioni: () => { const g = new T.Group(); [-.18, 0, .18].forEach((x, i) => g.add(grp(ms(Cyl(.07, .07, .35, 12), '#c9a24a', x, .18, i * .05), ms(new T.ConeGeometry(.07, .15, 12), '#b87333', x, .42, i * .05)))); return g; },
+    cappello: () => grp(ms(new T.SphereGeometry(.32, 14, 8, 0, 6.3, 0, 1.6), '#3a6a3a', 0, 0, 0), ms(Box(.4, .03, .3), '#2f5a2f', 0, 0, .28)),
+    elmetto: () => grp(ms(new T.SphereGeometry(.38, 14, 8, 0, 6.3, 0, 1.6), '#4a5a3a', 0, 0, 0), ms(Cyl(.42, .42, .05, 16), '#3f4e30', 0, 0, 0)),
+    giacca: () => grp(ms(Box(.6, .7, .3), '#c07a2a', 0, .35, 0), ms(Cyl(.1, .09, .65, 8), '#b06a22', -.38, .38, 0, 0, 0, .25), ms(Cyl(.1, .09, .65, 8), '#b06a22', .38, .38, 0, 0, 0, -.25), ms(Box(.3, .1, .32), '#8a5a22', 0, .72, 0)),
+    giubbotto: () => grp(ms(Box(.6, .7, .32), '#3a4a3a', 0, .35, 0), ms(Box(.18, .16, .04), '#2f3c2f', -.14, .3, .17), ms(Box(.18, .16, .04), '#2f3c2f', .14, .3, .17), ms(Box(.16, .2, .3), '#3a4a3a', -.22, .75, 0), ms(Box(.16, .2, .3), '#3a4a3a', .22, .75, 0)),
+    jeans: () => grp(ms(Box(.6, .14, .3), '#3a5a8a', 0, .75, 0), ms(Box(.26, .7, .26), '#3a5a8a', -.15, .35, 0, 0, 0, .05), ms(Box(.26, .7, .26), '#3a5a8a', .15, .35, 0, 0, 0, -.05)),
+    scarponi: () => grp(boot(-.18), boot(.18)),
+    zaino: () => grp(ms(Box(.6, .75, .35), '#6a7a3a', 0, .38, 0), ms(Box(.62, .22, .38), '#5a6a30', 0, .7, .02), ms(Box(.4, .3, .1), '#5a6a30', 0, .25, .2)),
+    zainog: () => grp(ms(Box(.7, .9, .4), '#5a4a2a', 0, .45, 0), ms(Box(.72, .24, .42), '#4a3a20', 0, .86, .02), ms(Cyl(.16, .16, .8, 12), '#3a6a8a', 0, 1.05, 0, 0, 0, PI / 2), ms(Box(.45, .3, .1), '#4a3a20', 0, .3, .24)),
+    ascia: () => qm('Axe'), asciaf: () => qm('Axe'), lancia: () => qm('Spear'), mazza: () => qm('WoodenBat_Saw'), chiodata: () => qm('WoodenBat_Barbed'), machete: () => qm('Knife'), pistola: () => qm('Pistol'), fucile: () => qm('Rifle'),
+    falo: () => { const g = new T.Group(); for (let i = 0; i < 8; i++) g.add(ms(new T.DodecahedronGeometry(.15, 0), '#8a887e', Math.cos(i / 8 * 6.28) * .5, .08, Math.sin(i / 8 * 6.28) * .5)); g.add(log(0, .12, 0), ms(new T.ConeGeometry(.25, .6, 8), new T.MeshBasicMaterial({ color: '#ff9a2a' }), 0, .45, 0), ms(new T.ConeGeometry(.13, .4, 8), new T.MeshBasicMaterial({ color: '#ffe07a' }), 0, .4, .02)); return g; },
+    banco: () => new T.Mesh(BUILD_GEO.banco, BUILD_MAT.banco), muro: () => new T.Mesh(BUILD_GEO.muro, BUILD_MAT.muro), porta: () => new T.Mesh(BUILD_GEO.porta, BUILD_MAT.porta), pavimento: () => new T.Mesh(BUILD_GEO.pavimento, BUILD_MAT.pavimento),
+    cassa: () => PROPS.q_Chest_Special ? PROPS.q_Chest_Special.clone(true) : new T.Mesh(GEO.cassa, VM), letto: () => PROPS.ar_sleeping_bag ? PROPS.ar_sleeping_bag.clone(true) : new T.Mesh(GEO.letto, VM), tavolo: () => new T.Mesh(GEO.tavolo, VM)
+  };
+  for (const id in D) {
+    let o; try { o = D[id](); } catch (e) { o = null; } if (!o) continue;
+    const root = new T.Group(); root.add(o); root.rotation.y = -.6; sc.add(root); root.updateMatrixWorld(true);
+    const bb = new T.Box3().setFromObject(root), c = bb.getCenter(new T.Vector3()), r = bb.getSize(new T.Vector3()).length() / 2 || 1;
+    const dist = r / Math.sin(cam.fov * PI / 360) * .86; cam.position.set(c.x + dist * .35, c.y + dist * .55, c.z + dist * .76); cam.lookAt(c);
+    R.render(sc, cam); ICON[id] = `<img src="${R.domElement.toDataURL('image/png')}" alt="">`; sc.remove(root);
+  }
+  R.dispose(); hotSig = ''; if (G) hotbar();
 }
 function makeMx(kind, into) {
   const src = ASSETS.chars[kind], m = T.SkeletonUtils.clone(src), g = new T.Group();
@@ -1089,7 +1142,7 @@ function eventTick(dt) {
   }
 }
 /* ===== SMARTWATCH, BUSSOLA E PUNTI SEGNATI ===== */
-function watch() { if (!G) return null; for (const s2 of G.inv) if (s2 && s2.id === 'smartwatch') return s2; return null; }
+function watch() { if (!G) return null; const w = G.eq.polso; return w && w.id === 'smartwatch' ? w : null; }
 const watchOn = () => { const w = watch(); return !!(w && (w.b == null || w.b > 0)); };
 function watchTick(dt) {
   const w = watch(); if (w) { if (w.b == null) w.b = 100; if (w.b > 0) { w.b = Math.max(0, w.b - dt * 100 / (CYC * 2.5)); if (w.b <= 0) toast('⌚ Smartwatch scarico: servono pile', '#ff6a5a'); else if (w.b < 15 && !S.lowBat) { S.lowBat = 1; toast('⌚ Batteria bassa', '#ffd36a'); } } if (w.b > 20) S.lowBat = 0; }
@@ -1173,7 +1226,7 @@ function renderPanel() {
     h += '<div class="empty" style="padding:8px 0">Tocca un oggetto per spostarlo.</div>';
   } else if (tab === 'inv') {
     const slot = k => cellHtml(G.eq[k], `data-eq="${k}"`, 'eq ' + (G.eq[k] ? 'has ' : '') + (sel && sel.src === 'eq' && sel.i === k ? 'sel' : '')).replace('</button>', `<small>${EQS.find(e => e[0] === k)[1]}</small></button>`);
-    h += `<div class="eqw"><div class="eqcol">${slot('testa')}${slot('corpo')}${slot('gambe')}</div><div class="fig">${FIG}</div><div class="eqcol">${slot('mano')}${slot('zaino')}${slot('piedi')}</div></div>`;
+    h += `<div class="eqw"><div class="eqcol">${slot('testa')}${slot('corpo')}${slot('gambe')}<div class="cell eq ghost"></div></div><div class="fig">${FIG}</div><div class="eqcol">${slot('mano')}${slot('zaino')}${slot('piedi')}${slot('polso')}</div></div>`;
     const w = weapon();
     h += `<div class="stats"><span>Danno <b>${w ? w.dmg : 8}</b></span><span>Armatura <b>${armor()}</b></span><span>Posti <b>${G.inv.filter(x => x).length}/${capacity()}</b></span><span>Zombie <b>${G.kills}</b></span></div>`;
     h += `<div class="sec"><span>Tasche${G.eq.zaino ? ' e zaino' : ''}</span><span>${G.eq.zaino ? '' : 'Trova o crea uno zaino'}</span></div>` + invGrid();
@@ -1207,7 +1260,7 @@ function renderDetail() {
   d.hidden = false;
 }
 function useItem(s, i) {
-  if (s.id === 'pile') { const w = watch(); if (!w) { toast('Non hai uno smartwatch da ricaricare'); return; } if ((w.b || 0) >= 99) { toast('Lo smartwatch è già carico'); return; } w.b = Math.min(100, (w.b || 0) + 50); s.n--; if (!s.n) { G.inv[i] = null; sel = null; } toast('⌚ Smartwatch al ' + Math.round(w.b) + '%', '#6ad0ff'); SFX.pickup(); return; }
+  if (s.id === 'pile') { const w = watch() || G.inv.find(x => x && x.id === 'smartwatch'); if (!w) { toast('Non hai uno smartwatch da ricaricare'); return; } if ((w.b || 0) >= 99) { toast('Lo smartwatch è già carico'); return; } w.b = Math.min(100, (w.b || 0) + 50); s.n--; if (!s.n) { G.inv[i] = null; sel = null; } toast('⌚ Smartwatch al ' + Math.round(w.b) + '%', '#6ad0ff'); SFX.pickup(); return; }
   const u = IT[s.id].use, p = G.p;
   p.hp = Math.min(100, p.hp + (u.hp || 0)); p.hun = Math.min(100, p.hun + (u.hun || 0)); p.thi = Math.min(100, p.thi + (u.thi || 0));
   (s.id === 'acqua' ? SFX.drink : SFX.eat)(); s.n--; if (!s.n) { G.inv[i] = null; sel = null; } toast(s.id === 'acqua' ? 'Bevi' : u.hp ? 'Ti curi le ferite' : 'Mangi'); bars();
@@ -1958,7 +2011,7 @@ function clearWorld() {
 }
 function begin(g) {
   clearWorld(); G = g; fitInv(); S.dead = false; S.search = null; S.sneak = false; $('bSneak').setAttribute('aria-pressed', 'false');
-  G.npcGone = G.npcGone || {}; G.followers = G.followers || []; G.xp = G.xp || 0; G.lvl = G.lvl || 0; G.sk = G.sk || {}; if (!G.seen) { G.seen = {}; for (const s2 of [...G.inv, ...Object.values(G.eq)]) if (s2) G.seen[s2.id] = 1; }
+  G.eq.polso = G.eq.polso || null; G.npcGone = G.npcGone || {}; G.followers = G.followers || []; G.xp = G.xp || 0; G.lvl = G.lvl || 0; G.sk = G.sk || {}; if (!G.seen) { G.seen = {}; for (const s2 of [...G.inv, ...Object.values(G.eq)]) if (s2) G.seen[s2.id] = 1; }
   refreshHero(); for (const b of G.builds.slice()) addBuild(b); syncBuilds();
   for (const f of G.followers) spawnNpc(Object.assign({}, f, { x: G.p.x - 1.5 - RND(), z: G.p.z - 1.5 - RND(), follow: true, chunk: 'follow' }));
   updateChunks(); bars(); xpBar(); hotSig = ''; hotbar(); drawMap(); applySettings();
