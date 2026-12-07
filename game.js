@@ -1037,7 +1037,7 @@ function spawnEvent(kind) {
 }
 function buildEvent(ev) {
   const g = new T.Group(); g.position.set(ev.x, 0, ev.z);
-  const box = propInst(ev.kind === 'drop' || ev.kind === 'start' ? 'q_Chest_Special' : 'q_Vehicle_Truck_Armored', ev.kind === 'drop' ? 1.4 : 2.4, ev.kind === 'drop' ? 0 : 5.5);
+  const box = propInst(ev.kind === 'drop' || ev.kind === 'start' ? 'q_Chest_Special' : 'q_Vehicle_Truck_Armored', ev.kind === 'drop' ? 1.3 : ev.kind === 'start' ? .95 : 2.4, ev.kind === 'crash' ? 5.5 : 0);
   if (box) { if (ev.kind === 'crash') { box.rotation.z = .35; box.position.y = .4; } box.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.add(box); }
   if (ev.kind === 'start') { for (let i = 0; i < 14; i++); }
   if (ev.kind === 'drop') { const ch2 = new T.Mesh(new T.SphereGeometry(1.6, 12, 6, 0, 6.28, 0, 1.3), new T.MeshToonMaterial({ color: L('#e8e0cc'), gradientMap: GRAD, side: T.DoubleSide })); ch2.position.set(1.8, .35, .6); ch2.rotation.set(1.4, 0, .3); ch2.scale.y = .35; g.add(ch2); }
