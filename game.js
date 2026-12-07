@@ -1178,6 +1178,7 @@ const watchOn = () => { const w = watch(); return !!(w && (w.b == null || w.b > 
 function watchTick(dt) {
   const w = watch(); if (w) { if (w.b == null) w.b = 100; if (w.b > 0) { w.b = Math.max(0, w.b - dt * 100 / (CYC * 2.5)); if (w.b <= 0) toast('⌚ Smartwatch scarico: servono pile', '#ff6a5a'); else if (w.b < 15 && !S.lowBat) { S.lowBat = 1; toast('⌚ Batteria bassa', '#ffd36a'); } } if (w.b > 20) S.lowBat = 0; }
   const on = watchOn(); if (on !== S.wOn) { S.wOn = on; $('map').hidden = !on; $('mapw').hidden = !on; $('compass').hidden = on; }
+  const dead = !!(w && w.b != null && w.b <= 0); if (dead !== S.wDead) { S.wDead = dead; $('wbat').hidden = !dead; if (dead && S.wAnn !== G.t) toast('⌚ Lo smartwatch è scarico: usa delle pile (le trovi nei distributori, nelle ferramenta e sugli zombie)', '#ffd36a'); S.wAnn = G.t; }
   if (!on) { const dg = camYaw * 180 / PI, cf = $('compass').firstChild; cf.style.transform = `rotate(${dg}deg)`; for (const b of cf.querySelectorAll('b')) b.style.transform = `rotate(${-dg}deg)`; compassMarks(); }
 }
 function markMenu() {
