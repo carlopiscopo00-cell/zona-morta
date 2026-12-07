@@ -26,6 +26,8 @@ const IT = {
   mazza: { n: 'Mazza da baseball', slot: 'mano', dmg: 22, rng: 2, dur: 90, d: 'Si trova frugando' },
   asciaf: { n: 'Ascia di ferro', slot: 'mano', tool: 'axe', dmg: 24, rng: 2, dur: 150, d: 'Arma e attrezzo robusto' },
   chiodata: { n: 'Mazza chiodata', slot: 'mano', dmg: 32, rng: 2.1, dur: 110, d: 'Fa malissimo' },
+  machete: { n: 'Machete', slot: 'mano', dmg: 28, rng: 2, dur: 130, d: 'Lama lunga e affilata. Si trova frugando' },
+  spranga: { n: 'Piede di porco', slot: 'mano', dmg: 20, rng: 1.9, dur: 220, d: 'Robustissimo, quasi non si rompe' },
   cappello: { n: 'Cappello', slot: 'testa', arm: 4, d: 'Armatura +4' }, elmetto: { n: 'Elmetto', slot: 'testa', arm: 12, d: 'Armatura +12' },
   giacca: { n: 'Giacca', slot: 'corpo', arm: 8, d: 'Armatura +8' }, giubbotto: { n: 'Giubbotto antiproiettile', slot: 'corpo', arm: 22, d: 'Armatura +22' },
   jeans: { n: 'Jeans', slot: 'gambe', arm: 5, d: 'Armatura +5' }, scarponi: { n: 'Scarponi', slot: 'piedi', arm: 4, d: 'Armatura +4, passi più silenziosi' },
@@ -54,7 +56,7 @@ const PIECES = {
   tavolo: { n: 'Tavolo del sopravvissuto', c: { legno: 8, pietra: 4, stoffa: 3, metallo: 2 }, hp: 999, d: 'Spendi i livelli per migliorare le abilità', bench: 1 }
 };
 const LOOT = {
-  auto: { n: 'Bagagliaio', empty: .25, t: [['metallo', 1, 3, .9], ['stoffa', 1, 2, .5], ['acqua', 1, 1, .35], ['cibo', 1, 1, .25], ['chiodi', 2, 6, .25], ['bende', 1, 1, .12], ['mazza', 1, 1, .05], ['scarponi', 1, 1, .04], ['munizioni', 2, 5, .06], ['pistola', 1, 1, .012]] },
+  auto: { n: 'Bagagliaio', empty: .25, t: [['metallo', 1, 3, .9], ['stoffa', 1, 2, .5], ['acqua', 1, 1, .35], ['cibo', 1, 1, .25], ['chiodi', 2, 6, .25], ['bende', 1, 1, .12], ['mazza', 1, 1, .05], ['scarponi', 1, 1, .04], ['munizioni', 2, 5, .06], ['pistola', 1, 1, .012], ['spranga', 1, 1, .05]] },
   crate: { n: 'Cassa abbandonata', empty: .1, t: [['legno', 2, 4, .7], ['stoffa', 1, 2, .6], ['metallo', 1, 2, .45], ['chiodi', 2, 5, .35], ['cibo', 1, 1, .35]] },
   frigo: { n: 'Frigorifero', empty: .4, t: [['cibo', 1, 2, .6], ['acqua', 1, 2, .55], ['bacche', 2, 4, .2]] },
   credenza: { n: 'Credenza', empty: .35, t: [['cibo', 1, 3, .55], ['stoffa', 1, 2, .3], ['chiodi', 2, 5, .25], ['acqua', 1, 1, .2]] },
@@ -68,11 +70,11 @@ const LOOT = {
   super: { n: 'Scaffale del supermercato', empty: .12, t: [['cibo', 1, 4, .8], ['acqua', 1, 3, .7], ['bacche', 2, 5, .3], ['bende', 1, 2, .2], ['stoffa', 1, 2, .2]] },
   farmacia: { n: 'Scaffale della farmacia', empty: .15, t: [['bende', 1, 3, .8], ['medkit', 1, 1, .35], ['acqua', 1, 2, .3]] },
   polizia: { n: 'Armadietto della polizia', empty: .15, t: [['munizioni', 3, 10, .55], ['pistola', 1, 1, .12], ['elmetto', 1, 1, .18], ['giubbotto', 1, 1, .1], ['bende', 1, 2, .3], ['scarponi', 1, 1, .12]] },
-  ferramenta: { n: 'Scaffale della ferramenta', empty: .1, t: [['chiodi', 5, 15, .8], ['metallo', 2, 5, .7], ['legno', 2, 5, .4], ['asciaf', 1, 1, .08], ['picconef', 1, 1, .08]] },
+  ferramenta: { n: 'Scaffale della ferramenta', empty: .1, t: [['chiodi', 5, 15, .8], ['metallo', 2, 5, .7], ['legno', 2, 5, .4], ['asciaf', 1, 1, .08], ['picconef', 1, 1, .08], ['machete', 1, 1, .1], ['spranga', 1, 1, .12]] },
   fattoria: { n: 'Dispensa della fattoria', empty: .2, t: [['cibo', 1, 3, .6], ['bacche', 3, 6, .5], ['acqua', 1, 2, .45], ['stoffa', 1, 3, .4], ['legno', 2, 4, .4], ['scarponi', 1, 1, .08]] },
-  militare: { n: 'Cassa militare', empty: .05, t: [['munizioni', 5, 15, .75], ['fucile', 1, 1, .12], ['pistola', 1, 1, .2], ['giubbotto', 1, 1, .2], ['elmetto', 1, 1, .25], ['medkit', 1, 2, .35], ['zainog', 1, 1, .08]] },
+  militare: { n: 'Cassa militare', empty: .05, t: [['munizioni', 5, 15, .75], ['fucile', 1, 1, .12], ['machete', 1, 1, .15], ['pistola', 1, 1, .2], ['giubbotto', 1, 1, .2], ['elmetto', 1, 1, .25], ['medkit', 1, 2, .35], ['zainog', 1, 1, .08]] },
   bunker: { n: 'Scorte del bunker', empty: .05, t: [['cibo', 2, 5, .8], ['acqua', 2, 5, .8], ['medkit', 1, 2, .4], ['munizioni', 4, 10, .5], ['zainog', 1, 1, .15], ['fucile', 1, 1, .06]] },
-  garage: { n: 'Scaffale', empty: .25, t: [['metallo', 1, 3, .6], ['chiodi', 3, 8, .5], ['legno', 1, 3, .4], ['elmetto', 1, 1, .05], ['giubbotto', 1, 1, .03], ['munizioni', 2, 6, .1], ['fucile', 1, 1, .015]] }
+  garage: { n: 'Scaffale', empty: .25, t: [['metallo', 1, 3, .6], ['chiodi', 3, 8, .5], ['legno', 1, 3, .4], ['elmetto', 1, 1, .05], ['giubbotto', 1, 1, .03], ['munizioni', 2, 6, .1], ['fucile', 1, 1, .015], ['spranga', 1, 1, .08], ['machete', 1, 1, .05]] }
 };
 
 /* ================= STATO ================= */
@@ -198,7 +200,7 @@ const PROP_LIST = ['Barrel_01', 'barrel_03', 'ammo_box', 'can_rusted', 'wooden_c
 const PROP_RY = {};
 const PROP_EXTRA = ['painted_wooden_cabinet', 'vintage_wooden_drawer_01', 'painted_wooden_table', 'sofa_02', 'Television_01', 'steel_frame_shelves_02', 'wooden_display_shelves_01', 'metal_office_desk', 'CashRegister_01',
   'old_tyre', 'trashbag', 'cement_bag', 'plastic_crate_02', 'metal_jerrycan_green', 'propane_tank', 'Barrel_02', 'utility_box_01', 'old_military_crate', 'medical_box', 'stone_fire_pit', 'wooden_picnic_table', 'painted_wooden_bench',
-  'ar_car', 'ar_electric_pole_1', 'ar_road_barrier', 'ar_wooden_spike_barricade', 'ar_tire', 'ar_barrel', 'ar_pallet_cluster_1', 'ar_metal_board_1', 'ar_metal_board_2', 'ar_metal_board_3', 'ar_jerry_can_with_nozzle', 'ar_sleeping_bag'];
+  'ar_car', 'ar_electric_pole_1', 'ar_road_barrier', 'ar_wooden_spike_barricade', 'ar_tire', 'ar_barrel', 'ar_pallet_cluster_1', 'ar_metal_board_1', 'ar_metal_board_2', 'ar_metal_board_3', 'ar_jerry_can_with_nozzle', 'ar_sleeping_bag', 'hatchet', 'wooden_axe', 'baseball_bat', 'machete', 'crowbar_01'];
 const PROP_FOR = { libreria: ['wooden_bookshelf_worn'], comodino: ['painted_wooden_nightstand', 'vintage_wooden_drawer_01'], tavolo: ['round_wooden_table_01', 'painted_wooden_table'], divano: ['Sofa_01', 'sofa_02'], scaffale: ['steel_frame_shelves_01', 'steel_frame_shelves_02'], credenza: ['painted_wooden_cabinet'], tv: ['Television_01'] };
 const SPEC_FOR = { super: { scaffale: ['wooden_display_shelves_01', 'steel_frame_shelves_02'] }, polizia: { credenza: ['metal_office_desk'] }, militare: { credenza: ['old_military_crate'], scaffale: ['steel_frame_shelves_02'] }, farmacia: { comodino: ['medical_box'] } };
 function propFor(k, spec, r) { const L2 = ((spec && SPEC_FOR[spec] && SPEC_FOR[spec][k]) || PROP_FOR[k] || []).filter(n => PROPS[n]); return L2.length ? L2[(r() * L2.length) | 0] : null; }
@@ -354,6 +356,34 @@ function carGeo2(col) {
 }
 GEO.oak = [0, 1].map(oakGeo); GEO.pine = [0, 1].map(pineGeo); GEO.bush = bushGeo(); GEO.rock = [0, 1, 2].map(rockGeo2); GEO.grass = grassGeo();
 GEO.car = ['#4f7a78', '#8a4a2a', '#6a6a70', '#9a8a5a', '#3a4a6a'].map(carGeo2);
+// macchie a terra: olio, pozzanghere, terra, sangue secco, foglie
+function blobTex(cols, n, soft) { return canvasTex(128, 128, (g, w, h) => { for (let i = 0; i < n; i++) { const a = TR() * 6.28, d = Math.pow(TR(), .7) * w * .36, x = w / 2 + Math.cos(a) * d, y = h / 2 + Math.sin(a) * d, r = (soft ? 10 : 5) + TR() * (soft ? 18 : 10); const gr = g.createRadialGradient(x, y, 0, x, y, r); const c = cols[(TR() * cols.length) | 0]; gr.addColorStop(0, c); gr.addColorStop(1, c.replace(/[\d.]+\)$/, '0)')); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.28); g.fill(); } }); }
+const DECAL = {
+  oil: new T.MeshStandardMaterial({ map: blobTex(['rgba(12,10,8,.55)', 'rgba(20,16,12,.45)'], 40, 1), transparent: true, depthWrite: false, roughness: .25, metalness: .2, polygonOffset: true, polygonOffsetFactor: -2 }),
+  water: new T.MeshStandardMaterial({ map: blobTex(['rgba(40,52,56,.75)', 'rgba(60,70,72,.6)'], 30, 1), transparent: true, depthWrite: false, roughness: .05, metalness: .5, polygonOffset: true, polygonOffsetFactor: -2 }),
+  dirt: new T.MeshStandardMaterial({ map: blobTex(['rgba(96,74,46,.55)', 'rgba(120,96,60,.45)', 'rgba(70,56,36,.5)'], 70, 1), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 }),
+  blood: new T.MeshStandardMaterial({ map: blobTex(['rgba(70,10,8,.75)', 'rgba(50,8,6,.7)'], 25, 0), transparent: true, depthWrite: false, roughness: .5, polygonOffset: true, polygonOffsetFactor: -3 }),
+  leaves: new T.MeshStandardMaterial({ map: canvasTex(128, 128, (g, w, h) => { for (let i = 0; i < 160; i++) { const a = TR() * 6.28, d = Math.pow(TR(), .6) * w * .42; g.save(); g.translate(w / 2 + Math.cos(a) * d, h / 2 + Math.sin(a) * d); g.rotate(TR() * 6.28); g.fillStyle = ['#8a6a24', '#a0582a', '#6e5a2a', '#5d4a20', '#7a7a30'][(TR() * 5) | 0]; g.beginPath(); g.ellipse(0, 0, 4, 2, 0, 0, 6.28); g.fill(); g.restore(); } }), alphaTest: .4, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 })
+};
+function decals(ch, list) {
+  const by = {};
+  for (const [k, x, z, s, a] of list) { const g = new T.PlaneGeometry(s, s * (.6 + ((x * 7.3 + z) % 1 + 1) % 1 * .5)).toNonIndexed(); M4.compose(V3.set(x, .02 + (k === 'blood' ? .01 : 0), z), Q.setFromEuler(E.set(-PI / 2, 0, a)), SC.set(1, 1, 1)); g.applyMatrix4(M4); const n = g.attributes.position.count; g.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); (by[k] = by[k] || []).push(g); }
+  for (const k in by) { const geo = mergeG([by[k]]); const m = new T.Mesh(geo, DECAL[k]); m.receiveShadow = true; m.renderOrder = 1; ch.group.add(m); ch.disp.push(geo); }
+}
+// costruzioni del giocatore: tronchi con corteccia e assi di legno vere
+const PLANKM = TM.planks;
+function logs(ps, x, y, z, r, h, rz = 0, ry = 0) { const g = vpart(new T.CylinderGeometry(r * .92, r, h, 8), '#ffffff', x, y, z, 0, ry, rz); const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, Math.atan2(p.getZ(i) - z, p.getX(i) - x) / 6.28 * 1.5, p.getY(i) / 1.5); ps.push(g); }
+function board(ps, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) { ps.push(boxUV(vpart(new T.BoxGeometry(w, h, d), '#ffffff', x, y, z, rx, ry, rz), 1.2)); }
+const BUILD_GEO = {
+  muro: (() => { const L4 = [], P = [], R4 = rng(31); [-.8, -.4, 0, .4, .8].forEach((x, i) => { const h = 2.1 + (i % 2) * .25 + R4() * .1; logs(L4, x, h / 2, 0, .19, h); L4.push(vpart(new T.ConeGeometry(.17, .45, 8), '#d8c8a8', x, h + .22, 0)); }); board(P, 2.1, .16, .08, 0, .7, .22); board(P, 2.1, .16, .08, 0, 1.6, .22); board(P, .14, 1.3, .08, 0, 1.15, .24, 0, 0, .55); return mergeG([L4, P]); })(),
+  porta: (() => { const L4 = [], P = [], M = []; logs(L4, -.95, 1.25, 0, .16, 2.5); logs(L4, .95, 1.25, 0, .16, 2.5); logs(L4, 0, 2.42, 0, .13, 2.2, PI / 2); for (let i = 0; i < 5; i++) board(P, .3, 1.95, .1, -.62 + i * .31, 1.02, 0); board(P, .16, 1.6, .1, 0, 1, .08, 0, 0, .75); M.push(vpart(new T.BoxGeometry(1.6, .1, .14), '#5a5a54', 0, .45, .04), vpart(new T.BoxGeometry(1.6, .1, .14), '#5a5a54', 0, 1.6, .04)); return mergeG([L4, P, M]); })(),
+  pavimento: (() => { const P = []; for (let i = 0; i < 6; i++) board(P, 2, .1, .32, 0, .05, -.83 + i * .333); return mergeG([P]); })(),
+  banco: (() => { const L4 = [], P = [], M = []; for (const [x, z] of [[-.8, -.36], [.8, -.36], [-.8, .36], [.8, .36]]) logs(L4, x, .45, z, .07, .9); for (let i = 0; i < 3; i++) board(P, 1.9, .08, .3, 0, .92, -.3 + i * .3); board(P, 1.7, .06, .7, 0, .3, 0);
+    M.push(vpart(new T.BoxGeometry(.25, .18, .2), '#4a5a6a', .7, 1.05, .25), vpart(new T.BoxGeometry(.06, .06, .3), '#8a8a86', .7, 1.05, .45), vpart(new T.BoxGeometry(.5, .04, .08), '#7a5a3a', -.3, .98, .1, 0, .4), vpart(new T.BoxGeometry(.12, .1, .06), '#6a6a66', -.08, .98, .02, 0, .4), vpart(new T.CylinderGeometry(.12, .12, .25, 10), '#7a7a74', -.6, 1.08, -.2)); return mergeG([L4, P, M]); })(),
+  faloLogs: (() => { const L4 = []; for (let i = 0; i < 4; i++) logs(L4, Math.cos(i * PI / 2) * .2, .25, -Math.sin(i * PI / 2) * .2, .09, 1.1, PI / 2.6, i * PI / 2); return mergeG([L4]); })(),
+};
+const BUILD_MAT = { muro: [BARKM, PLANKM], porta: [BARKM, PLANKM, CARM], pavimento: PLANKM, banco: [BARKM, PLANKM, CARM] };
+const BUILD_PROP = { falo: ['stone_fire_pit', 1.7], cassa: ['wooden_crate_02', 1.1], letto: ['ar_sleeping_bag', 1.1] };
 const INST_MAT = k => k === 'berry' ? VM : k === 'bush' ? [COREM, FOLM] : k.startsWith('oak1') ? [BARKM, COREA, AUTM] : k.startsWith('oak') ? [BARKM, COREM, FOLM] : k.startsWith('pine') ? [BARKM, PINEM] : k.startsWith('rock') ? ROCKM : VM;
 
 
@@ -427,8 +457,18 @@ function person(o) {
   const arms = [1, -1].map(s => { const a = new T.Group(); a.position.set(s * .4, 1.42, 0); mk(Bx(.18, .66, .2), mat(o.arms || o.shirt), 0, -.3, 0, a); body.add(a); return a; });
   scene.add(g); return { g, body, legs, arms, head };
 }
+const WPROP = { ascia: ['hatchet', .62, PI], asciaf: ['wooden_axe', .85, PI], mazza: ['baseball_bat', .95, -PI / 2], chiodata: ['baseball_bat', .95, -PI / 2], machete: ['machete', .8, PI], spranga: ['crowbar_01', .78, PI] };
 function weaponMesh(id) {
   const w = new T.Group(); if (!id) return w;
+  const wp = WPROP[id];
+  if (wp && PROPS[wp[0]]) {
+    const inner = PROPS[wp[0]].clone(true), wrap = new T.Group(); inner.rotation.x = wp[2]; wrap.add(inner);
+    let bb = new T.Box3().setFromObject(wrap); const sz = bb.getSize(new T.Vector3()); wrap.scale.setScalar(wp[1] / Math.max(sz.y, .01));
+    bb = new T.Box3().setFromObject(wrap); const c = bb.getCenter(new T.Vector3()); wrap.position.set(-c.x, -bb.max.y + .08, -c.z);
+    inner.traverse(o => { if (o.isMesh) o.castShadow = true; }); w.add(wrap);
+    if (id === 'chiodata') for (let i = 0; i < 6; i++) mk(Bx(.22, .025, .025), mat('#9a9a90'), 0, -.55 - i * .065, 0, w).rotation.y = i * 1.1;
+    w.position.set(0, -.58, 0); w.rotation.x = 1.25; return w;
+  }
   const Lg = id === 'lancia' ? 1.8 : 1;
   mk(Cy(.04, .04, Lg, 6), mat('#5a3d22'), 0, -Lg / 2, 0, w);
   if (id === 'ascia' || id === 'asciaf') mk(Bx(.06, .26, .3), mat(id === 'asciaf' ? '#c8ccd2' : '#8a8a82'), 0, -.85, .14, w);
@@ -475,7 +515,7 @@ function loadExtraProps(GL) {
     sc.userData = { sx: sz.x || 1, sz: sz.z || 1, cx: (b.min.x + b.max.x) / 2, cz: (b.min.z + b.max.z) / 2, my: b.min.y, ry: PROP_RY[n] || 0 };
     PROPS[n] = sc; done();
   }, undefined, done);
-  function done() { if (--left > 0) return; ASSETS.extra = true; if (G && chunks.size) { for (const [k, ch] of [...chunks]) dropChunk(k, ch); S.inside = null; updateChunks(); } }
+  function done() { if (--left > 0) return; ASSETS.extra = true; if (G && hero) { refreshHero(); for (const n of npcs) if (n.weapon) attachWeapon(n.c, n.weapon); } if (G && chunks.size) { for (const [k, ch] of [...chunks]) dropChunk(k, ch); S.inside = null; updateChunks(); } }
 }
 function makeMx(kind, into) {
   const src = ASSETS.chars[kind], m = T.SkeletonUtils.clone(src), g = new T.Group();
@@ -566,6 +606,20 @@ function genHouse(ch, r, hx, hz, rot, id, garage, spec) {
   let wallM = !garage && r() < .35 ? 'brick' : 'plaster';
   if (SP) { wc = [SP.wall, '#4a4a4e']; wallM = SP.mat; }
   const flip = rot ? -1 : 1, wx = (lx) => hx + lx * flip, wz = (lz) => hz + lz * flip;
+  const dr = rng(hi((hx * 10) | 0, (hz * 10) | 0, 77)), trim = SP ? '#3a3a3a' : ['#e8e0d0', '#4a3a2e', '#2f4a4a', '#6b2a22', '#3a3a3a'][(dr() * 5) | 0], aband = dr();
+  // sporco: la parte bassa dei muri è più scura
+  const grime = (g, h, k = .62) => { const p = g.attributes.position, c = g.attributes.color; for (let i = 0; i < p.count; i++) { const t = Math.min(1, Math.max(0, p.getY(i) / h)), m = k + (1 - k) * Math.pow(t, .6); c.setXYZ(i, c.getX(i) * m, c.getY(i) * m, c.getZ(i) * m); } return g; };
+  function addWindow(axis, lx, lz, ww) {
+    const T2 = TH + .08, ax = axis === 'x', B = (a, h, b, col, x, y, z) => full.add('vm', part(Bx(ax ? a : b, h, ax ? b : a), col, x, y, z)), wh = .95, y0 = 1.55;
+    const st = dr(), boarded = st < .22 + aband * .2, broken = !boarded && st < .45 + aband * .25;
+    B(ww, wh, T2 - .04, broken ? '#0c0f12' : '#26343e', lx, y0, lz);
+    B(ww + .16, .09, T2, trim, lx, y0 + wh / 2 + .04, lz); B(ww + .16, .07, T2 + .1, trim, lx, y0 - wh / 2 - .03, lz);
+    for (const sx of [-1, 1]) { const ox = ax ? lx + sx * (ww / 2 + .04) : lx, oz = ax ? lz : lz + sx * (ww / 2 + .04); B(.09, wh + .1, T2, trim, ox, y0, oz); }
+    if (!broken) { B(.05, wh, T2 - .02, trim, lx, y0, lz); B(ww, .05, T2 - .02, trim, lx, y0 + .05, lz); }
+    else for (let i = 0; i < 3; i++) { const a = dr() * ww - ww / 2; full.add('vm', part(Bx(ax ? .12 : T2 - .03, .18 + dr() * .2, ax ? T2 - .03 : .12), '#9ab0b8', ax ? lx + a : lx, y0 + wh / 2 - .15, ax ? lz : lz + a, 0, 0, (dr() - .5) * 1.2)); }
+    if (boarded) for (let i = 0; i < 3; i++) { const y = y0 - .3 + i * .3 + (dr() - .5) * .08; full.add('planks', tpart(1.2, Bx(ax ? ww + .3 : T2 + .06, .16, ax ? T2 + .06 : ww + .3), '#c8b49a', lx, y, lz, ax ? 0 : (dr() - .5) * .3, 0, ax ? (dr() - .5) * .3 : 0)); }
+    else if (!SP && dr() < .4) for (const sx of [-1, 1]) { const o = ww / 2 + .3; B(.42, wh + .05, T2 + .05, trim, ax ? lx + sx * o : lx, y0, ax ? lz : lz + sx * o); }
+  }
   const rooms = [], gaps = [], full = buckets(), cut = buckets(), floor = buckets(), cols = [], doors = [], propsIn = [];
   const X0 = -W / 2, X1 = W / 2, Z0 = -D / 2, Z1 = D / 2;
   if (garage) {
@@ -589,16 +643,24 @@ function genHouse(ch, r, hx, hz, rot, id, garage, spec) {
     for (const [p0, p1] of segs) {
       const len = p1 - p0, c = (p0 + p1) / 2, lx = axis === 'x' ? c : fixed, lz = axis === 'x' ? fixed : c, w = axis === 'x' ? len : TH, d = axis === 'x' ? TH : len;
       const wm = ext ? wallM : SP ? SP.mat : 'plaster', tint = wm === 'brick' && !SP ? '#ffffff' : wc[0];
-      full.add(wm, tpart(wm === 'brick' ? 1.6 : wm === 'concrete' ? 1.5 : 2.2, Bx(w, H, d), tint, lx, H / 2, lz)); full.add('concrete', tpart(1.5, Bx(w + .02, .25, d + .02), '#9a948a', lx, .125, lz));
+      full.add(wm, grime(tpart(wm === 'brick' ? 1.6 : wm === 'concrete' ? 1.5 : 2.2, Bx(w, H, d), tint, lx, H / 2, lz), H, ext ? .55 : .85)); full.add('concrete', tpart(1.5, Bx(w + .03, .3, d + .03), '#8a847a', lx, .15, lz));
       cut.add(wm, tpart(wm === 'brick' ? 1.6 : 2.2, Bx(w, .9, d), tint, lx, .45, lz)); cut.add('vm', part(Bx(w + .02, .05, d + .02), '#e8e0d0', lx, .92, lz));
-      if (ext && len > 1.8) { const ww = Math.min(1.1, len - .7); full.add('vm', part(Bx(axis === 'x' ? ww : TH + .06, .85, axis === 'x' ? TH + .06 : ww), '#1e2830', lx, 1.6, lz)); full.add('vm', part(Bx(axis === 'x' ? ww + .14 : TH + .1, .08, axis === 'x' ? TH + .1 : ww + .14), '#efe9dc', lx, 1.16, lz)); }
+      if (ext && len > 1.8 && !(garage && SP)) { if (len > 4.2 && !garage) { const ww = 1; addWindow(axis, axis === 'x' ? lx - len / 4 : lx, axis === 'x' ? lz : lz - len / 4, ww); addWindow(axis, axis === 'x' ? lx + len / 4 : lx, axis === 'x' ? lz : lz + len / 4, ww); } else addWindow(axis, lx, lz, Math.min(1.1, len - .8)); }
       cols.push({ t: 'b', x: wx(lx), z: wz(lz), hw: w / 2, hd: d / 2 });
     }
   }
   // pavimenti
   const FM = { soggiorno: 'laminate', camera: 'laminate', cucina: 'tiles', bagno: 'tiles', garage: 'concrete' };
   for (const rm of rooms) { const fm = SP ? SP.floor : FM[rm.t]; floor.add(fm, tpart(fm === 'tiles' ? 1.4 : 2.5, Bx(rm.x1 - rm.x0, .06, rm.z1 - rm.z0), '#ffffff', (rm.x0 + rm.x1) / 2, .03, (rm.z0 + rm.z1) / 2)); }
-  for (const g of gaps) if (g.ext) floor.add('concrete', tpart(1.5, Bx(g.w + .3, .14, .8), '#ffffff', g.x, .07, g.z + Math.sign(g.z) * .45));
+  for (const g of gaps) if (g.ext) {
+    floor.add('concrete', tpart(1.5, Bx(g.w + .5, .14, .9), '#ffffff', g.x, .07, g.z + Math.sign(g.z) * .5));
+    const sg = Math.sign(g.z) || 1, dh = garage ? 2.3 : 2.15;
+    for (const sx of [-1, 1]) full.add('vm', part(Bx(.12, dh, TH + .1), trim, g.x + sx * (g.w / 2 + .03), dh / 2, g.z));
+    full.add('vm', part(Bx(g.w + .3, .14, TH + .12), trim, g.x, dh + .05, g.z)); full.add('vm', part(Bx(g.w, H - dh, TH), wc[0], g.x, (H + dh) / 2, g.z));
+    if (garage) full.add('rust', tpart(1.2, Bx(g.w, .7 + dr() * .5, .08), '#c8c0b0', g.x, dh - .45, g.z + sg * .02));
+    else { const lw = g.w - .1, hs = dr() < .5 ? 1 : -1, ph = 1.2 + dr() * .5, hxp = g.x - lw / 2 * hs, hz2 = g.z - sg * .08, dx = hs * Math.cos(ph), dz = -sg * Math.sin(ph); full.add('planks', tpart(1.3, Bx(lw, dh - .05, .06), trim === '#e8e0d0' ? '#c0a080' : trim, hxp + dx * lw / 2, (dh - .05) / 2, hz2 + dz * lw / 2, 0, Math.atan2(-dz, dx), 0)); }
+    if (!SP && !garage) { full.add('vm', part(Bx(.16, .22, .12), '#2a2a28', g.x + g.w / 2 + .35, 2.1, g.z + sg * .16)); full.add('vm', part(Bx(.1, .12, .06), '#f0e0a0', g.x + g.w / 2 + .35, 2.06, g.z + sg * .24)); }
+  }
   // mobili
   const placed = [], conts = [];
   const gapPts = gaps.map(g => ({ x: g.x, z: g.z }));
@@ -635,6 +697,9 @@ function genHouse(ch, r, hx, hz, rot, id, garage, spec) {
   const rr = 1.7, roofB = buckets();
   roofB.add('roof', tpart(1.6, Cy(rr, rr, W + .7, 3), '#ffffff', 0, H + rr * .5, 0, -PI / 2, 0, PI / 2, (D + .8) / (2 * .866 * rr), 1, 1));
   roofB.add('vm', part(Bx(W + .2, .2, D + .2), '#5a5248', 0, H + .05, 0));
+  for (const sx of [-1, 1]) roofB.add(wallM, tpart(wallM === 'brick' ? 1.6 : 2.2, Cy(rr, rr, TH, 3), wallM === 'brick' && !SP ? '#ffffff' : wc[0], sx * (W / 2), H + rr * .5 - .02, 0, -PI / 2, 0, PI / 2, (D + .1) / (2 * .866 * rr), 1, .96));
+  for (const sz of [-1, 1]) { roofB.add('vm', part(Bx(W + .75, .1, .12), '#3a3a36', 0, H + .02, sz * (D / 2 + .42))); full.add('vm', part(Bx(.08, H, .08), '#3a3a36', (W / 2 + .3) * (dr() < .5 ? 1 : -1), H / 2, sz * (D / 2 + .38))); }
+  if (!SP && !garage && dr() < .65) { const cx2 = (dr() - .5) * W * .6, cz2 = (dr() < .5 ? -1 : 1) * D * .18; roofB.add('brick', tpart(1.6, Bx(.6, 1.6, .6), '#ffffff', cx2, H + rr * .5 + .25, cz2)); roofB.add('vm', part(Bx(.72, .1, .72), '#4a4642', cx2, H + rr * .5 + 1.07, cz2)); }
   const grp = new T.Group(); grp.position.set(hx, 0, hz); grp.rotation.y = rot ? PI : 0;
   const mF = bucketGroup(full, ch), mC = bucketGroup(cut, ch), mFl = bucketGroup(floor, ch), mR = bucketGroup(roofB, ch);
   if (SP) { const sw = Math.min(W * .8, 7), sg = new T.PlaneGeometry(sw, sw * 96 / 512 * 1.3); const sm = new T.Mesh(sg, signMat(spec)); sm.position.set(0, H + .55, D / 2 + .32); sm.castShadow = true; mR.add(sm); ch.disp.push(sg); const bk = new T.Mesh(new T.BoxGeometry(sw + .2, sw * 96 / 512 * 1.3 + .2, .1), VM); bk.position.set(0, H + .55, D / 2 + .25); ch.disp.push(bk.geometry); mR.add(bk); }
@@ -752,6 +817,13 @@ function genChunk(cx, cz) {
     if (!ok(x, z, w * .5, 1)) continue; occ.push({ x, z, hx: w * .5 }); place(n, w, x, z, r() * 6.28, w > .5 ? w * .4 : 0); break;
   }
   if (town && rX && r() < .4) { const side = r() < .5 ? -1 : 1, x = ox + side * (CS / 2 - 2), z = oz + (r() - .5) * 3; if (ok(x, z, 1, 1)) { occ.push({ x, z, hx: 1 }); place('ar_wooden_spike_barricade', 1.8, x, z, PI / 2 + (r() - .5) * .5, .8); place('ar_road_barrier', 1, x, z + 2.2, PI / 2, .4); } }
+  { const dl = []; const R3 = rng(hi(cx, cz, G.seed + 55));
+    if (rX) for (let i = 0; i < 4; i++) dl.push([R3() < .6 ? 'oil' : 'water', ox + (R3() - .5) * CS, oz + (R3() - .5) * 5, 1 + R3() * 2.2, R3() * 6]);
+    if (rZ) for (let i = 0; i < 3; i++) dl.push([R3() < .6 ? 'oil' : 'water', ox + (R3() - .5) * 5, oz + (R3() - .5) * CS, 1 + R3() * 2.2, R3() * 6]);
+    for (let i = 0; i < (biome === 'field' ? 6 : biome === 'forest' ? 3 : 2); i++) { const x = ox + (R3() - .5) * CS, z = oz + (R3() - .5) * CS; if ((rX && Math.abs(z - oz) < 3.5) || (rZ && Math.abs(x - ox) < 3.5)) continue; dl.push(['dirt', x, z, 2.5 + R3() * 4, R3() * 6]); }
+    if (biome === 'forest' || biome === 'lake') for (let i = 0; i < 8; i++) dl.push(['leaves', ox + (R3() - .5) * CS, oz + (R3() - .5) * CS, 1.5 + R3() * 2, R3() * 6]);
+    if (R3() < (town ? .7 : .25)) dl.push(['blood', ox + (R3() - .5) * CS * .8, oz + (R3() - .5) * CS * .8, .8 + R3() * 1.2, R3() * 6]);
+    decals(ch, dl); }
   // lattine da raccogliere
   ch.picks = [];
   const nP = town ? 3 : 1;
@@ -822,6 +894,8 @@ const blockedAt = (x, z, rad) => { const e = { x, z }; collide(e, rad, true); re
 
 /* ================= COSTRUZIONI ================= */
 const builds = [], flames = [];
+const FIRE_TEX = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,240,180,1)'); gr.addColorStop(.35, 'rgba(255,150,40,.85)'); gr.addColorStop(1, 'rgba(255,60,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const SMOKE_TEX = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
 function pieceCol(k, x, z, rot) {
   if (k === 'muro' || k === 'porta') return rot % 2 ? { t: 'b', x, z, hw: .22, hd: 1 } : { t: 'b', x, z, hw: 1, hd: .22 };
   if (k === 'falo') return { t: 'c', x, z, r: .7 };
@@ -832,9 +906,12 @@ function pieceCol(k, x, z, rot) {
 }
 const syncBuilds = () => { G.builds = builds.map(b => ({ id: b.id, k: b.k, x: b.x, z: b.z, rot: b.rot, hp: b.hp })); };
 function addBuild(b) {
-  const m = new T.Mesh(GEO[b.k], VM); m.position.set(b.x, 0, b.z); m.rotation.y = b.rot * PI / 2; m.castShadow = m.receiveShadow = true; scene.add(m);
+  let m; const bp = BUILD_PROP[b.k], pi = bp && PROPS[bp[0]] && propInst(bp[0], bp[1]);
+  if (pi) { m = new T.Group(); m.add(pi); if (b.k === 'falo') m.add(new T.Mesh(BUILD_GEO.faloLogs, BARKM)); pi.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); }
+  else m = new T.Mesh(BUILD_GEO[b.k] || GEO[b.k], BUILD_MAT[b.k] || VM);
+  m.position.set(b.x, 0, b.z); m.rotation.y = b.rot * PI / 2; m.castShadow = m.receiveShadow = true; scene.add(m);
   const o = Object.assign({}, b, { mesh: m, col: pieceCol(b.k, b.x, b.z, b.rot) });
-  if (b.k === 'falo') { o.fl = [['#ff5a1a', .4, 1.2], ['#ff9a2a', .28, .9], ['#ffe07a', .15, .6]].map(([c, rr, h]) => { const f = new T.Mesh(Co(rr, h, 6), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .92 })); f.position.set(b.x, .3 + h / 2, b.z); scene.add(f); return f; }); flames.push(o); }
+  if (b.k === 'falo') { o.fl = []; for (let i = 0; i < 18; i++) { const smoke = i >= 13, sp = new T.Sprite(new T.SpriteMaterial({ map: smoke ? SMOKE_TEX : FIRE_TEX, color: smoke ? '#6a645c' : '#ffffff', transparent: true, depthWrite: false, blending: smoke ? T.NormalBlending : T.AdditiveBlending, opacity: 0 })); sp.userData = { ph: i / 13 + Math.random() * .3, smoke, ox: (Math.random() - .5) * .35, oz: (Math.random() - .5) * .35 }; sp.position.set(b.x, .4, b.z); scene.add(sp); o.fl.push(sp); } flames.push(o); }
   builds.push(o); return o;
 }
 function removeBuild(o) {
@@ -856,10 +933,12 @@ let m;
   zs.push({ x, z, rot: RND() * 6.28, hp, max: hp, state: state || 'wander', tx: x, tz: z, last: -99, atk: 0, wa: RND() * 6.28, ph: RND() * 6, look: 0, m, icon, hit: 0, sp: .9 + RND() * .25 });
 }
 const corpses = [];
+const stains = [];
+function stain(x, z) { const g = new T.PlaneGeometry(1.1 + Math.random() * .8, .9 + Math.random() * .6); const m = new T.Mesh(g, DECAL.blood); m.rotation.set(-PI / 2, 0, Math.random() * 6); m.position.set(x, .035, z); m.renderOrder = 1; scene.add(m); stains.push(m); if (stains.length > 25) { const o = stains.shift(); scene.remove(o); o.geometry.dispose(); } }
 function killZombie(z, drop, byNpc) {
   z.icon.remove(); zs.splice(zs.indexOf(z), 1);
   if (drop || byNpc) {
-    if (!byNpc) { G.kills++; gainXP(8, z.x, z.z); } floater(z.x, 2, z.z, '✕', '#ff6a5a');
+    if (!byNpc) { G.kills++; gainXP(8, z.x, z.z); } stain(z.x, z.z); floater(z.x, 2, z.z, '✕', '#ff6a5a');
     const id = 'corpo' + (G.cid = (G.cid || 0) + 1);
     G.cont[id] = roll('zombie');
     if (z.m.kind === 'mx') playA(z.m, 'death', .15, true); else { z.m.body.rotation.x = -PI / 2; z.m.body.position.y = .25; }
@@ -1195,8 +1274,8 @@ function act() {
   S.sw = .3; S.swing = (S.swing || 0) + 1;
   S.cd = .45;
   const R = c.tg; face(R.x, R.z);
-  if (c.k === 'chop') { SFX.chop(); gainXP(1); const n = w && w.tool === 'axe' ? 2 : 1; if (gain('legno', n, R.x, R.z, 2.5)) { R.hp -= n; if (w && w.tool === 'axe') wear(); } noise(p.x, p.z, 6, true); if (R.hp <= 0) { R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
-  else if (c.k === 'mine') { SFX.stone(); gainXP(1); const n = w && w.tool === 'pick' ? (G.eq.mano.id === 'picconef' ? 3 : 2) : 1; if (gain('pietra', n, R.x, R.z, 1.5)) { R.hp -= n; if (w && w.tool === 'pick') wear(); } noise(p.x, p.z, 7, true); if (R.hp <= 0) { R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
+  if (c.k === 'chop') { SFX.chop(); const ax = w && w.tool === 'axe'; if (!ax) { S.cd = .8; if (!S.tipAxe) { S.tipAxe = 1; toast('A mani nude raccogli solo qualche ramo: serve un\'ascia', '#ffd36a'); } if (RND() < .4) gain('legno', 1, R.x, R.z, 2.5); noise(p.x, p.z, 3, false); return; } gainXP(1); const n = 2; if (gain('legno', n, R.x, R.z, 2.5)) { R.hp -= n; wear(); } noise(p.x, p.z, 6, true); if (R.hp <= 0) { R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
+  else if (c.k === 'mine') { SFX.stone(); const pk = w && w.tool === 'pick'; if (!pk) { S.cd = .8; if (!S.tipPick) { S.tipPick = 1; toast('A mani nude raccogli solo qualche sasso: serve un piccone', '#ffd36a'); } if (RND() < .4) gain('pietra', 1, R.x, R.z, 1.5); noise(p.x, p.z, 3, false); return; } gainXP(1); const n = G.eq.mano.id === 'picconef' ? 3 : 2; if (gain('pietra', n, R.x, R.z, 1.5)) { R.hp -= n; wear(); } noise(p.x, p.z, 7, true); if (R.hp <= 0) { R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
   else if (c.k === 'pick') { SFX.rustle(); if (gain('bacche', 2 + ((RND() * 2) | 0), R.x, R.z, 1.4)) { R.berries = false; G.taken[R.id] = G.t; setInst(R, false, true); } noise(p.x, p.z, 1.5, false); }
   else if (c.k === 'drink') { SFX.drink(); p.thi = Math.min(100, p.thi + 22); floater(p.x, 2.2, p.z, '+sete', '#5fb0d9'); S.cd = .7; noise(p.x, p.z, 2, false); }
 }
@@ -1589,7 +1668,9 @@ function light(t) {
   torch.intensity = nightW * 2.8; torch.position.set(p.x, 1.7, p.z); torch.target.position.set(p.x + Math.sin(p.rot) * 7, 0, p.z + Math.cos(p.rot) * 7);
   const near = flames.slice().sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
   fireLights.forEach((l, i) => { const f = near[i]; if (f && Math.hypot(f.x - p.x, f.z - p.z) < 40) { l.position.set(f.x, 1.3, f.z); l.intensity = (1.4 + nightW * 2.4) * (.85 + Math.sin(t * 13 + i) * .08 + Math.sin(t * 7.3 + i * 2) * .07); } else l.intensity = 0; });
-  for (const f of flames) f.fl.forEach((m, i) => { const k = 1 + Math.sin(t * (9 + i * 3) + i + f.x) * .12; m.scale.set(k, 1 + Math.sin(t * (11 + i * 2) + f.z) * .18, k); });
+  for (const f of flames) f.fl.forEach(m => { const u = m.userData, sp = u.smoke ? .35 : 1.4, l = ((t * sp + u.ph) % 1 + 1) % 1;
+    if (u.smoke) { m.position.set(f.x + u.ox + Math.sin(t + u.ph * 9) * .3 * l, 1.2 + l * 2.6, f.z + u.oz); m.scale.setScalar(.5 + l * 1.4); m.material.opacity = (1 - l) * .35 * Math.min(1, l * 4); }
+    else { m.position.set(f.x + u.ox * (1 - l), .35 + l * 1.25, f.z + u.oz * (1 - l)); m.scale.setScalar((1 - l * .75) * .75); m.material.opacity = Math.min(1, (1 - l) * 1.6); m.material.color.setRGB(1, 1 - l * .45, 1 - l * .9); } });
 }
 let camYaw = .75;
 function animate(dt, t) {
