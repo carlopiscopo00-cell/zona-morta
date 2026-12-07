@@ -74,7 +74,7 @@ function recruitMenu(n) {
     { t: 'Ci ho ripensato', f: () => talkMenu(n, 'Peccato. Sarà per un\'altra volta.') }]);
   const can = count('cibo') >= 2 && count('acqua') >= 1;
   dlgShow(n, 'Vengo con te, ma ho bisogno di mangiare: due scatolette e una bottiglia d\'acqua. Le tengo nel mio zaino per i prossimi pasti.', [
-    { t: 'Dai 2 scatolette e 1 acqua', dis: !can, f: () => { take('cibo', 2); take('acqua', 1); joinParty(n, [['cibo', 2], ['acqua', 1]]); dlgClose(); } },
+    { cls: 'trade', t: `<span class="trr"><span class="tri">${ico('cibo')}<b>×2</b></span><span class="tri">${ico('acqua')}<b>×1</b></span><em>→</em><span class="tri">🤝</span></span><small>Dai 2 scatolette e 1 acqua</small>`, dis: !can, f: () => { take('cibo', 2); take('acqua', 1); joinParty(n, [['cibo', 2], ['acqua', 1]]); dlgClose(); } },
     { t: can ? 'Non ora' : 'Non le ho', f: () => talkMenu(n, 'Torna quando le avrai. Io resto qui.') }]);
 }
 const morTxt = m => m > 75 ? 'alto' : m > 45 ? 'buono' : m > 20 ? 'basso' : 'pessimo';

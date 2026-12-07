@@ -100,13 +100,13 @@ let G = null;
 const S = { sneak: false, search: null, build: null, hold: false, cd: 0, sw: 0, hurt: 0, walk: 0, noiseT: 0, paused: true, dead: false, joy: { x: 0, y: 0 }, keys: {}, uiT: 0, mapT: 0, saveT: 0, ctx: null, yaw: .75, inside: null, spawnT: 0 };
 function newG(mode) {
   const g = { mode: mode || 'normale', marks: [], v: 2, seed: (Math.random() * 1e9) | 0, t: 20, bid: 1, p: { x: 6, z: 6, rot: PI, hp: 100, hun: 85, thi: 80 }, inv: [], eq: { testa: null, corpo: null, gambe: null, piedi: null, mano: null, zaino: null, polso: null }, cont: {}, taken: {}, builds: [], kills: 0, loots: 0, npcGone: {}, followers: [], xp: 0, lvl: 0, sk: {} };
-  g.inv = Array(4).fill(null); g.inv[0] = { id: 'bacche', n: 3 }; g.inv[1] = { id: 'acqua', n: 1 };
+  g.inv = Array(8).fill(null); g.inv[0] = { id: 'bacche', n: 3 }; g.inv[1] = { id: 'acqua', n: 1 };
   g.p.x = ROCCA.P0[0]; g.p.z = ROCCA.P0[1];
   return g;
 }
 
 /* ================= INVENTARIO ================= */
-const capacity = () => 4 + (G.eq.zaino ? IT[G.eq.zaino.id].bag : 0);
+const capacity = () => 8 + (G.eq.zaino ? IT[G.eq.zaino.id].bag : 0);
 function fitInv() { const c = capacity(); while (G.inv.length < c) G.inv.push(null); }
 const mkItem = (id, n) => { const o = { id, n }; if (IT[id].dur) o.d = IT[id].dur; return o; };
 function addTo(arr, id, n, cap) {
@@ -1249,7 +1249,7 @@ function renderPanel() {
   $('tabs').hidden = !tabsOn; $('ptitle').hidden = tabsOn;
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab));
   let h = '';
-  const invGrid = () => { const c = capacity(); let g = '<div class="grid">'; for (let i = 0; i < 20; i++) g += i < c ? cellHtml(G.inv[i], `data-inv="${i}"`, sel && sel.src === 'inv' && sel.i === i ? 'sel' : '') : '<span class="cell lock"></span>'; return g + '</div>'; };
+  const invGrid = () => { const c = capacity(); let g = '<div class="grid">'; for (let i = 0, N = Math.max(16, Math.ceil(c / 4) * 4); i < N; i++) g += i < c ? cellHtml(G.inv[i], `data-inv="${i}"`, sel && sel.src === 'inv' && sel.i === i ? 'sel' : '') : '<span class="cell lock"></span>'; return g + '</div>'; };
   if (panelMode === 'skills') {
     $('ptitle').textContent = 'Tavolo del sopravvissuto';
     h += `<div class="lvlbox"><b>${G.lvl}</b><span>${G.lvl === 1 ? 'livello da spendere' : 'livelli da spendere'}</span><i><u style="width:${Math.min(100, G.xp / xpNeed(G.lvl) * 100)}%"></u></i><small>${G.xp}/${xpNeed(G.lvl)} XP al prossimo livello</small></div>`;
@@ -1314,7 +1314,7 @@ function equip(i) {
 }
 function unequip(k) {
   const s = G.eq[k];
-  if (k === 'zaino') { const items = G.inv.filter(x => x).length; if (items >= 4) { toast('Le tasche sono piene: svuota lo zaino', '#ff6a5a'); return; } G.eq.zaino = null; compact(); G.inv.length = 4; const i = G.inv.indexOf(null); G.inv[i] = s; }
+  if (k === 'zaino') { const items = G.inv.filter(x => x).length; if (items >= 8) { toast('Le tasche sono piene: svuota lo zaino', '#ff6a5a'); return; } G.eq.zaino = null; compact(); G.inv.length = 8; const i = G.inv.indexOf(null); G.inv[i] = s; }
   else { const i = G.inv.indexOf(null); if (i < 0 || i >= capacity()) { toast('Non c\'è spazio', '#ff6a5a'); return; } G.inv[i] = s; G.eq[k] = null; }
   sel = null; refreshHero();
 }
@@ -1763,7 +1763,8 @@ function tradeMenu(n) {
   const mats = ['legno', 'pietra', 'metallo', 'stoffa', 'chiodi', 'cibo', 'acqua', 'bacche'].filter(k => count(k) > 0).sort((a, b) => count(b) * VAL[b] - count(a) * VAL[a]);
   const opts = n.inv.map((s, i) => {
     const val = (VAL[s.id] || 3) * 1, want = mats.find(k => k !== s.id && count(k) >= Math.ceil(val / VAL[k])) || null, q = want ? Math.ceil(val / VAL[want]) : 0;
-    return { t: want ? `Prendi 1 ${IT[s.id].n.toLowerCase()} per ${q} ${IT[want].n.toLowerCase()}` : `${IT[s.id].n}: non hai niente da dare`, dis: !want, f: () => {
+    const card = (id, k) => `<span class="tri">${ico(id)}<b>×${k}</b></span>`;
+    return { cls: 'trade', t: want ? `<span class="trr">${card(s.id, 1)}<em>⇄</em>${card(want, q)}</span><small>Ricevi ${IT[s.id].n.toLowerCase()} · dai ${q} ${IT[want].n.toLowerCase()}</small>` : `<span class="trr">${card(s.id, 1)}<em>⇄</em><span class="tri none">?</span></span><small>${IT[s.id].n}: non hai niente da dare in cambio</small>`, dis: !want, f: () => {
       if (addItem(s.id, 1)) { toast('Inventario pieno', '#ff6a5a'); return; }
       take(want, q); s.n--; if (!s.n) n.inv.splice(i, 1); toast('Scambio fatto'); tradeMenu(n);
     } };
@@ -1986,7 +1987,7 @@ function animate(dt, t) {
   if (!S.dead) combatFx(dt);
   for (let i = fls.length - 1; i >= 0; i--) { const f = fls[i]; f.t -= dt; f.y += dt * .9; const [x, y] = toScreen(f.x, f.y, f.z); f.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; f.e.style.opacity = Math.min(1, f.t * 1.5); if (f.t <= 0) { f.e.remove(); fls.splice(i, 1); } }
   camYaw = lerpAngle(camYaw, S.yaw, Math.min(1, dt * 12));
-  const el = S.inside ? 1.05 : .95, r = (innerWidth < innerHeight ? 19 : 17) * (S.inside ? .85 : 1) * (S.zoom || 1) * (S.zoomSet || 1);
+  const el = S.inside ? 1.05 : .95, r = (innerWidth < innerHeight ? 19 : 17) * (S.zoom || 1) * (S.zoomSet || 1);
   cam.position.set(p.x + Math.sin(camYaw) * Math.cos(el) * r, Math.sin(el) * r, p.z + Math.cos(camYaw) * Math.cos(el) * r); cam.lookAt(p.x, .8, p.z);
 }
 const mctx = $('map').getContext('2d');
@@ -2805,7 +2806,7 @@ function recruitMenu(n) {
     { t: 'Ci ho ripensato', f: () => talkMenu(n, 'Peccato. Sarà per un\'altra volta.') }]);
   const can = count('cibo') >= 2 && count('acqua') >= 1;
   dlgShow(n, 'Vengo con te, ma ho bisogno di mangiare: due scatolette e una bottiglia d\'acqua. Le tengo nel mio zaino per i prossimi pasti.', [
-    { t: 'Dai 2 scatolette e 1 acqua', dis: !can, f: () => { take('cibo', 2); take('acqua', 1); joinParty(n, [['cibo', 2], ['acqua', 1]]); dlgClose(); } },
+    { cls: 'trade', t: `<span class="trr"><span class="tri">${ico('cibo')}<b>×2</b></span><span class="tri">${ico('acqua')}<b>×1</b></span><em>→</em><span class="tri">🤝</span></span><small>Dai 2 scatolette e 1 acqua</small>`, dis: !can, f: () => { take('cibo', 2); take('acqua', 1); joinParty(n, [['cibo', 2], ['acqua', 1]]); dlgClose(); } },
     { t: can ? 'Non ora' : 'Non le ho', f: () => talkMenu(n, 'Torna quando le avrai. Io resto qui.') }]);
 }
 const morTxt = m => m > 75 ? 'alto' : m > 45 ? 'buono' : m > 20 ? 'basso' : 'pessimo';
@@ -2903,7 +2904,7 @@ function introLines(normal) {
     [0.4, 'Il Capo', 'Tre mesi senza pagare le tasse. Qui alla Rocca si mangia solo se si paga.'],
     [4.2, 'Tu', 'Vi prego… datemi ancora una settimana!'],
     [6.8, 'Il Capo', 'Le regole sono regole. Fuori dalle mura!'],
-    [9.4, 'Guardia Tommaso', normal ? 'Tieni, di nascosto: un vecchio smartwatch, senza pile, e un coltello. Non l\'hai avuto da me.' : 'Per te niente. Muoviti.'],
+    [9.4, 'Guardia Tommaso', normal ? 'Tieni, di nascosto: il mio vecchio smartwatch, ancora carico, e un coltello. Non l\'hai avuto da me.' : 'Per te niente. Muoviti.'],
     [13.4, '', ''],
     [15.0, 'Il Capo', 'E non tornare!']
   ];
@@ -2915,14 +2916,14 @@ function startIntro() {
   for (const ch of chunks.values()) setGate(ch, false);
 }
 function introNpc(id) { return npcs.find(q => q.id === id); }
-function giveGifts() { if (G.intro.given) return; G.intro.given = true; if (!G.intro.normal) return; addItem('smartwatch', 1); const w = G.inv.find(s => s && s.id === 'smartwatch'); if (w) w.b = 0; addItem('coltello', 1); floater(G.p.x, 2.4, G.p.z, '+ Smartwatch  + Coltello', '#ffd36a'); SFX.pickup(); }
+function giveGifts() { if (G.intro.given) return; G.intro.given = true; if (!G.intro.normal) return; addItem('smartwatch', 1); const w = G.inv.find(s => s && s.id === 'smartwatch'); if (w) w.b = 100; addItem('coltello', 1); floater(G.p.x, 2.4, G.p.z, '+ Smartwatch  + Coltello', '#ffd36a'); SFX.pickup(); }
 function endIntro() {
   const I = G.intro; if (!I || I.done) return; I.done = true; giveGifts();
   G.p.x = ROCCA.P1[0]; G.p.z = ROCCA.P1[1]; G.p.rot = 0; hero.g.position.y = 0; hero.g.rotation.x = 0; playA(hero, 'idle', .3);
   for (const ch of chunks.values()) setGate(ch, true);
   const cp = introNpc('roccaCapo'), gd = introNpc('roccaGuardia'); if (cp) { cp.x = ROCCA.x; cp.z = ROCCA.z + 4; cp.rot = 0; } if (gd) { gd.x = ROCCA.gx + 1.6; gd.z = ROCCA.gz - 1.6; gd.rot = PI; }
   document.body.classList.remove('cine'); $('cine').hidden = true; S.paused = false; S.intro = false; hotSig = '';
-  toast(I.normal ? 'Sei solo. Equipaggia lo smartwatch al polso: ti servono delle pile.' : 'Modalità estrema: niente aiuti, se muori perdi il mondo.', '#ffd36a');
+  toast(I.normal ? 'Sei solo. Equipaggia lo smartwatch al polso: ti mostra la mappa finché ha batteria.' : 'Modalità estrema: niente aiuti, se muori perdi il mondo.', '#ffd36a');
   save();
 }
 const easeIO = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;

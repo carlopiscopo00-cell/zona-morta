@@ -38,7 +38,7 @@ function introLines(normal) {
     [0.4, 'Il Capo', 'Tre mesi senza pagare le tasse. Qui alla Rocca si mangia solo se si paga.'],
     [4.2, 'Tu', 'Vi prego… datemi ancora una settimana!'],
     [6.8, 'Il Capo', 'Le regole sono regole. Fuori dalle mura!'],
-    [9.4, 'Guardia Tommaso', normal ? 'Tieni, di nascosto: un vecchio smartwatch, senza pile, e un coltello. Non l\'hai avuto da me.' : 'Per te niente. Muoviti.'],
+    [9.4, 'Guardia Tommaso', normal ? 'Tieni, di nascosto: il mio vecchio smartwatch, ancora carico, e un coltello. Non l\'hai avuto da me.' : 'Per te niente. Muoviti.'],
     [13.4, '', ''],
     [15.0, 'Il Capo', 'E non tornare!']
   ];
@@ -50,14 +50,14 @@ function startIntro() {
   for (const ch of chunks.values()) setGate(ch, false);
 }
 function introNpc(id) { return npcs.find(q => q.id === id); }
-function giveGifts() { if (G.intro.given) return; G.intro.given = true; if (!G.intro.normal) return; addItem('smartwatch', 1); const w = G.inv.find(s => s && s.id === 'smartwatch'); if (w) w.b = 0; addItem('coltello', 1); floater(G.p.x, 2.4, G.p.z, '+ Smartwatch  + Coltello', '#ffd36a'); SFX.pickup(); }
+function giveGifts() { if (G.intro.given) return; G.intro.given = true; if (!G.intro.normal) return; addItem('smartwatch', 1); const w = G.inv.find(s => s && s.id === 'smartwatch'); if (w) w.b = 100; addItem('coltello', 1); floater(G.p.x, 2.4, G.p.z, '+ Smartwatch  + Coltello', '#ffd36a'); SFX.pickup(); }
 function endIntro() {
   const I = G.intro; if (!I || I.done) return; I.done = true; giveGifts();
   G.p.x = ROCCA.P1[0]; G.p.z = ROCCA.P1[1]; G.p.rot = 0; hero.g.position.y = 0; hero.g.rotation.x = 0; playA(hero, 'idle', .3);
   for (const ch of chunks.values()) setGate(ch, true);
   const cp = introNpc('roccaCapo'), gd = introNpc('roccaGuardia'); if (cp) { cp.x = ROCCA.x; cp.z = ROCCA.z + 4; cp.rot = 0; } if (gd) { gd.x = ROCCA.gx + 1.6; gd.z = ROCCA.gz - 1.6; gd.rot = PI; }
   document.body.classList.remove('cine'); $('cine').hidden = true; S.paused = false; S.intro = false; hotSig = '';
-  toast(I.normal ? 'Sei solo. Equipaggia lo smartwatch al polso: ti servono delle pile.' : 'Modalità estrema: niente aiuti, se muori perdi il mondo.', '#ffd36a');
+  toast(I.normal ? 'Sei solo. Equipaggia lo smartwatch al polso: ti mostra la mappa finché ha batteria.' : 'Modalità estrema: niente aiuti, se muori perdi il mondo.', '#ffd36a');
   save();
 }
 const easeIO = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
