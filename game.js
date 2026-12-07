@@ -18,6 +18,8 @@ const RND = Math.random, pick = (a, b) => a + ((RND() * (b - a + 1)) | 0);
 const IT = {
   legno: { n: 'Legno', st: 20, d: 'Materiale da costruzione' }, pietra: { n: 'Pietra', st: 20, d: 'Materiale da costruzione' },
   metallo: { n: 'Rottami', st: 20, d: 'Metallo recuperato' }, stoffa: { n: 'Stoffa', st: 20, d: 'Per bende, zaini e armi' }, chiodi: { n: 'Chiodi', st: 40, d: 'Si fanno al banco con i rottami' },
+  smartwatch: { n: 'Smartwatch', leg: 1, d: 'LEGGENDARIO. Minimappa, avvisi sugli eventi e 3 punti da segnare. Funziona a pile: tienilo addosso' },
+  pile: { n: 'Pile', st: 10, use: {}, d: 'Ricaricano lo smartwatch: usale per caricarlo' },
   bacche: { n: 'Bacche', st: 10, use: { hun: 8, thi: 3 }, d: '+8 fame, +3 sete' }, cibo: { n: 'Scatoletta', st: 5, use: { hun: 35 }, d: '+35 fame' },
   acqua: { n: 'Bottiglia d\'acqua', st: 5, use: { thi: 40 }, d: '+40 sete' }, bende: { n: 'Bende', st: 5, use: { hp: 30 }, d: '+30 vita' }, medkit: { n: 'Kit medico', st: 3, use: { hp: 75 }, d: '+75 vita' },
   ascia: { n: 'Ascia di pietra', slot: 'mano', tool: 'axe', dmg: 14, rng: 1.9, dur: 60, d: 'Taglia alberi più in fretta' },
@@ -56,7 +58,7 @@ const PIECES = {
   tavolo: { n: 'Tavolo del sopravvissuto', c: { legno: 8, pietra: 4, stoffa: 3, metallo: 2 }, hp: 999, d: 'Spendi i livelli per migliorare le abilità', bench: 1 }
 };
 const LOOT = {
-  auto: { n: 'Bagagliaio', empty: .25, t: [['metallo', 1, 3, .9], ['stoffa', 1, 2, .5], ['acqua', 1, 1, .35], ['cibo', 1, 1, .25], ['chiodi', 2, 6, .25], ['bende', 1, 1, .12], ['mazza', 1, 1, .05], ['scarponi', 1, 1, .04], ['munizioni', 2, 5, .06], ['pistola', 1, 1, .012], ['spranga', 1, 1, .05]] },
+  auto: { n: 'Bagagliaio', empty: .25, t: [['metallo', 1, 3, .9], ['stoffa', 1, 2, .5], ['acqua', 1, 1, .35], ['cibo', 1, 1, .25], ['chiodi', 2, 6, .25], ['bende', 1, 1, .12], ['mazza', 1, 1, .05], ['scarponi', 1, 1, .04], ['munizioni', 2, 5, .06], ['pistola', 1, 1, .012], ['spranga', 1, 1, .05], ['pile', 1, 2, .14]] },
   crate: { n: 'Cassa abbandonata', empty: .1, t: [['legno', 2, 4, .7], ['stoffa', 1, 2, .6], ['metallo', 1, 2, .45], ['chiodi', 2, 5, .35], ['cibo', 1, 1, .35]] },
   frigo: { n: 'Frigorifero', empty: .4, t: [['cibo', 1, 2, .6], ['acqua', 1, 2, .55], ['bacche', 2, 4, .2]] },
   credenza: { n: 'Credenza', empty: .35, t: [['cibo', 1, 3, .55], ['stoffa', 1, 2, .3], ['chiodi', 2, 5, .25], ['acqua', 1, 1, .2]] },
@@ -66,12 +68,12 @@ const LOOT = {
   lavabo: { n: 'Mobiletto del bagno', empty: .35, t: [['bende', 1, 2, .55], ['medkit', 1, 1, .1], ['acqua', 1, 1, .2]] },
   bandit: { n: 'Bandito', empty: 0, t: [['cibo', 1, 3, .7], ['acqua', 1, 2, .6], ['bende', 1, 2, .45], ['chiodi', 3, 8, .4], ['metallo', 1, 3, .4], ['medkit', 1, 1, .15], ['giacca', 1, 1, .12], ['elmetto', 1, 1, .06], ['munizioni', 3, 8, .3], ['pistola', 1, 1, .07]] },
   npc: { n: 'Sopravvissuto', empty: .2, t: [['cibo', 1, 1, .4], ['acqua', 1, 1, .4], ['stoffa', 1, 2, .4]] },
-  airdrop: { n: 'Rifornimenti', empty: 0, t: [['munizioni', 6, 16, .8], ['pistola', 1, 1, .25], ['fucile', 1, 1, .15], ['medkit', 1, 2, .6], ['cibo', 2, 4, .7], ['acqua', 2, 4, .7], ['giubbotto', 1, 1, .2], ['elmetto', 1, 1, .25], ['zainog', 1, 1, .12], ['machete', 1, 1, .15], ['metallo', 3, 6, .4]] },
-  zombie: { n: 'Zombie', empty: .45, t: [['stoffa', 1, 2, .5], ['cibo', 1, 1, .2], ['bende', 1, 1, .12], ['acqua', 1, 1, .12], ['chiodi', 1, 3, .15], ['cappello', 1, 1, .03], ['mazza', 1, 1, .02]] },
+  airdrop: { n: 'Rifornimenti', empty: 0, t: [['pile', 2, 4, .6], ['munizioni', 6, 16, .8], ['pistola', 1, 1, .25], ['fucile', 1, 1, .15], ['medkit', 1, 2, .6], ['cibo', 2, 4, .7], ['acqua', 2, 4, .7], ['giubbotto', 1, 1, .2], ['elmetto', 1, 1, .25], ['zainog', 1, 1, .12], ['machete', 1, 1, .15], ['metallo', 3, 6, .4]] },
+  zombie: { n: 'Zombie', empty: .45, t: [['stoffa', 1, 2, .5], ['cibo', 1, 1, .2], ['bende', 1, 1, .12], ['acqua', 1, 1, .12], ['chiodi', 1, 3, .15], ['cappello', 1, 1, .03], ['mazza', 1, 1, .02], ['pile', 1, 1, .06]] },
   super: { n: 'Scaffale del supermercato', empty: .12, t: [['cibo', 1, 4, .8], ['acqua', 1, 3, .7], ['bacche', 2, 5, .3], ['bende', 1, 2, .2], ['stoffa', 1, 2, .2]] },
   farmacia: { n: 'Scaffale della farmacia', empty: .15, t: [['bende', 1, 3, .8], ['medkit', 1, 1, .35], ['acqua', 1, 2, .3]] },
   polizia: { n: 'Armadietto della polizia', empty: .15, t: [['munizioni', 3, 10, .55], ['pistola', 1, 1, .12], ['elmetto', 1, 1, .18], ['giubbotto', 1, 1, .1], ['bende', 1, 2, .3], ['scarponi', 1, 1, .12]] },
-  ferramenta: { n: 'Scaffale della ferramenta', empty: .1, t: [['chiodi', 5, 15, .8], ['metallo', 2, 5, .7], ['legno', 2, 5, .4], ['asciaf', 1, 1, .08], ['picconef', 1, 1, .08], ['machete', 1, 1, .1], ['spranga', 1, 1, .12]] },
+  ferramenta: { n: 'Scaffale della ferramenta', empty: .1, t: [['pile', 1, 3, .35], ['chiodi', 5, 15, .8], ['metallo', 2, 5, .7], ['legno', 2, 5, .4], ['asciaf', 1, 1, .08], ['picconef', 1, 1, .08], ['machete', 1, 1, .1], ['spranga', 1, 1, .12]] },
   fattoria: { n: 'Dispensa della fattoria', empty: .2, t: [['cibo', 1, 3, .6], ['bacche', 3, 6, .5], ['acqua', 1, 2, .45], ['stoffa', 1, 3, .4], ['legno', 2, 4, .4], ['scarponi', 1, 1, .08]] },
   militare: { n: 'Cassa militare', empty: .05, t: [['munizioni', 5, 15, .75], ['fucile', 1, 1, .12], ['machete', 1, 1, .15], ['pistola', 1, 1, .2], ['giubbotto', 1, 1, .2], ['elmetto', 1, 1, .25], ['medkit', 1, 2, .35], ['zainog', 1, 1, .08]] },
   bunker: { n: 'Scorte del bunker', empty: .05, t: [['cibo', 2, 5, .8], ['acqua', 2, 5, .8], ['medkit', 1, 2, .4], ['munizioni', 4, 10, .5], ['zainog', 1, 1, .15], ['fucile', 1, 1, .06]] },
@@ -81,9 +83,10 @@ const LOOT = {
 /* ================= STATO ================= */
 let G = null;
 const S = { sneak: false, search: null, build: null, hold: false, cd: 0, sw: 0, hurt: 0, walk: 0, noiseT: 0, paused: true, dead: false, joy: { x: 0, y: 0 }, keys: {}, uiT: 0, mapT: 0, saveT: 0, ctx: null, yaw: .75, inside: null, spawnT: 0 };
-function newG() {
-  const g = { v: 2, seed: (Math.random() * 1e9) | 0, t: 20, bid: 1, p: { x: 6, z: 6, rot: PI, hp: 100, hun: 85, thi: 80 }, inv: [], eq: { testa: null, corpo: null, gambe: null, piedi: null, mano: null, zaino: null }, cont: {}, taken: {}, builds: [], kills: 0, loots: 0, npcGone: {}, followers: [], xp: 0, lvl: 0, sk: {} };
+function newG(mode) {
+  const g = { mode: mode || 'normale', marks: [], v: 2, seed: (Math.random() * 1e9) | 0, t: 20, bid: 1, p: { x: 6, z: 6, rot: PI, hp: 100, hun: 85, thi: 80 }, inv: [], eq: { testa: null, corpo: null, gambe: null, piedi: null, mano: null, zaino: null }, cont: {}, taken: {}, builds: [], kills: 0, loots: 0, npcGone: {}, followers: [], xp: 0, lvl: 0, sk: {} };
   g.inv = Array(4).fill(null); g.inv[0] = { id: 'bacche', n: 3 }; g.inv[1] = { id: 'acqua', n: 1 };
+  if (g.mode === 'normale') { g.ev = [{ id: 'start', kind: 'start', x: 8.4, z: 4.2, t0: 0, reward: 1 }]; g.cont.start = [{ id: 'smartwatch', n: 1, b: 100 }, { id: 'pile', n: 2 }, { id: 'cibo', n: 2 }, { id: 'acqua', n: 1 }, { id: 'bende', n: 1 }, { id: 'stoffa', n: 2 }]; }
   return g;
 }
 
@@ -547,7 +550,7 @@ function loadExtraProps(GL) {
     sc.userData = { sx: sz.x || 1, sz: sz.z || 1, cx: (b.min.x + b.max.x) / 2, cz: (b.min.z + b.max.z) / 2, my: b.min.y, ry: PROP_RY[n] || 0 };
     PROPS[n] = sc; done();
   }, undefined, done);
-  function done() { if (--left > 0) return; ASSETS.extra = true; if (G && hero) { refreshHero(); for (const n of npcs) if (n.weapon) attachWeapon(n.c, n.weapon); } if (G && chunks.size) { for (const [k, ch] of [...chunks]) dropChunk(k, ch); S.inside = null; updateChunks(); } }
+  function done() { if (--left > 0) return; ASSETS.extra = true; for (const k in evObjs) { scene.remove(evObjs[k].g); delete evObjs[k]; } if (G && hero) { refreshHero(); for (const n of npcs) if (n.weapon) attachWeapon(n.c, n.weapon); } if (G && chunks.size) { for (const [k, ch] of [...chunks]) dropChunk(k, ch); S.inside = null; updateChunks(); } }
 }
 function makeMx(kind, into) {
   const src = ASSETS.chars[kind], m = T.SkeletonUtils.clone(src), g = new T.Group();
@@ -983,7 +986,7 @@ const ZT = {
   crawler: { k: 'q_Zombie_Basic', hp: .7, sp: .55, dmg: 1, bd: .5, crawl: 1, sight: .45, xp: 10, n: 'Strisciante' },
   boss: { k: 'q_Zombie_Chubby', hp: 14, sp: .85, dmg: 3, bd: 12, sc: 1.9, boss: 1, xp: 120, n: 'Colosso' }
 };
-function pickZType() { const day = Math.floor(G.t / CYC), r = RND(); if (day >= 1 && r < .14) return 'runner'; if (day >= 2 && r < .22) return 'brute'; if (r < .32) return 'screamer'; if (r < .44) return 'crawler'; return 'normal'; }
+function pickZType() { const day = Math.floor(G.t / CYC), r = RND() * (nightW > .5 ? .7 : 1); if (day >= 1 && r < .14) return 'runner'; if (day >= 2 && r < .22) return 'brute'; if (r < .32) return 'screamer'; if (r < .44) return 'crawler'; return 'normal'; }
 function spawnZombie(x, z, state, type) {
   const c = ZC[(RND() * ZC.length) | 0], day = Math.floor(G.t / CYC);
   type = type || (TOON ? pickZType() : 'normal'); const TT = ZT[type];
@@ -1023,33 +1026,55 @@ function hordeTick(dt, night) {
 /* ===== EVENTI NEL MONDO: lanci aerei ed elicotteri caduti ===== */
 const evObjs = {};
 function spawnEvent(kind) {
-  const p = G.p, a = RND() * 6.28, r = kind === 'reward' ? 4 : 70 + RND() * 50, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
+  const p = G.p, a = RND() * 6.28, r = kind === 'reward' ? 4 : kind === 'survivor' || kind === 'pack' ? 30 + RND() * 15 : 70 + RND() * 50, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
+  const dir = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest'][Math.round(((Math.atan2(x - p.x, -(z - p.z)) + 6.283) % 6.283) / .785) % 8], w = watchOn();
+  if (kind === 'survivor') { if (blockedAt(x, z, .6)) return null; const n = spawnNpc({ type: 'civ', x, z, name: NAMES[(RND() * NAMES.length) | 0], id: 'res' + G.t.toFixed(0), rescued: 1, chunk: 'ev' }); if (n) n.free = 1; for (let i = 0; i < 4; i++) { const zo = spawnZombie(x + (RND() - .5) * 6, z + (RND() - .5) * 6, 'wander'); zo.guard = 1; } if (w) { navigator.vibrate && navigator.vibrate(200); toast('⌚ Qualcuno grida aiuto a ' + dir + '!', '#6ad0ff'); } else toast('Senti qualcuno gridare aiuto in lontananza…', '#ffd36a'); return null; }
+  if (kind === 'pack') { const n = 4 + Math.min(4, dayN()); for (let i = 0; i < n; i++) { const zo = spawnZombie(x + (RND() - .5) * 4, z + (RND() - .5) * 4, 'inv'); zo.tx = p.x * 2 - x; zo.tz = p.z * 2 - z; zo.guard = 1; } if (w) { navigator.vibrate && navigator.vibrate([100, 60, 100]); toast('⌚ Branco di zombie in movimento a ' + dir, '#ff6a5a'); } return null; }
   const ev = { id: 'ev' + (G.evn = (G.evn || 0) + 1), kind: kind === 'reward' ? 'drop' : kind || (RND() < .6 ? 'drop' : 'crash'), x, z, t0: G.t, reward: kind === 'reward' };
   (G.ev = G.ev || []).push(ev); buildEvent(ev);
-  if (!ev.reward) { const dir = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest'][Math.round(((Math.atan2(x - p.x, -(z - p.z)) + 6.283) % 6.283) / .785) % 8]; toast((ev.kind === 'drop' ? 'Lancio di rifornimenti' : 'Elicottero precipitato') + ' a ' + dir + '! Segui il fumo', '#ffd36a'); SFX.alarm(); }
+  if (!ev.reward) { if (w) { navigator.vibrate && navigator.vibrate(200); toast('⌚ ' + (ev.kind === 'drop' ? 'Lancio di rifornimenti' : 'Elicottero precipitato') + ' a ' + dir + '!', '#6ad0ff'); } else if (ev.kind === 'crash') toast('Un boato lontano… cerca il fumo all\'orizzonte', '#ffd36a'); SFX.alarm(); }
   return ev;
 }
 function buildEvent(ev) {
   const g = new T.Group(); g.position.set(ev.x, 0, ev.z);
-  const box = propInst(ev.kind === 'drop' ? 'q_Chest_Special' : 'q_Vehicle_Truck_Armored', ev.kind === 'drop' ? 1.4 : 2.4, ev.kind === 'drop' ? 0 : 5.5);
+  const box = propInst(ev.kind === 'drop' || ev.kind === 'start' ? 'q_Chest_Special' : 'q_Vehicle_Truck_Armored', ev.kind === 'drop' ? 1.4 : 2.4, ev.kind === 'drop' ? 0 : 5.5);
   if (box) { if (ev.kind === 'crash') { box.rotation.z = .35; box.position.y = .4; } box.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.add(box); }
+  if (ev.kind === 'start') { for (let i = 0; i < 14; i++); }
   if (ev.kind === 'drop') { const ch2 = new T.Mesh(new T.SphereGeometry(1.6, 12, 6, 0, 6.28, 0, 1.3), new T.MeshToonMaterial({ color: L('#e8e0cc'), gradientMap: GRAD, side: T.DoubleSide })); ch2.position.set(1.8, .35, .6); ch2.rotation.set(1.4, 0, .3); ch2.scale.y = .35; g.add(ch2); }
-  const smoke = []; for (let i = 0; i < 14; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: SMOKE_TEX, color: ev.kind === 'drop' ? '#ff5a4a' : '#3a3a3a', transparent: true, depthWrite: false, fog: false, opacity: 0 })); sp.userData.ph = i / 14; g.add(sp); smoke.push(sp); }
-  scene.add(g); evObjs[ev.id] = { g, smoke, cont: { id: ev.id, k: 'airdrop', x: ev.x, z: ev.z, ix: ev.x + 1.1, iz: ev.z + 1.1 } };
+  const smoke = []; for (let i = 0; i < (ev.kind === 'start' ? 0 : 14); i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: SMOKE_TEX, color: ev.kind === 'drop' ? '#ff5a4a' : '#3a3a3a', transparent: true, depthWrite: false, fog: false, opacity: 0 })); sp.userData.ph = i / 14; g.add(sp); smoke.push(sp); }
+  scene.add(g); evObjs[ev.id] = { g, smoke, cont: { id: ev.id, k: ev.kind === 'start' ? 'crate' : 'airdrop', x: ev.x, z: ev.z, ix: ev.x + 1.1, iz: ev.z + 1.1 } };
 }
 function removeEvent(ev) { const o = evObjs[ev.id]; if (o) { scene.remove(o.g); delete evObjs[ev.id]; } G.ev.splice(G.ev.indexOf(ev), 1); }
 function eventTick(dt) {
   const p = G.p, d = dayN(), ph = (G.t % CYC) / CYC; G.ev = G.ev || [];
-  if (d >= 1 && ph > .22 && ph < .3 && G.evd !== d) { G.evd = d; spawnEvent(); }
+  if (G.evT == null) G.evT = 120 + RND() * 200;
+  G.evT -= dt; if (G.evT <= 0) { G.evT = 150 + RND() * 260; if (G.t > CYC * .4 && RND() < .55) spawnEvent(['drop', 'crash', 'survivor', 'pack', 'drop'][(RND() * 5) | 0]); }
   const tt = performance.now() / 1000;
   for (const ev of G.ev.slice()) {
     const o = evObjs[ev.id]; if (!o) { buildEvent(ev); continue; }
-    if (G.t - ev.t0 > CYC * 1.5 && Math.hypot(ev.x - p.x, ev.z - p.z) > 30) { removeEvent(ev); continue; }
+    if (ev.kind !== 'start' && G.t - ev.t0 > CYC * 1.5 && Math.hypot(ev.x - p.x, ev.z - p.z) > 30) { removeEvent(ev); continue; }
     const looted = G.cont[ev.id] && !G.cont[ev.id].some(x => x);
     o.smoke.forEach(sp => { const l = ((tt * .18 + sp.userData.ph) % 1); sp.position.set(Math.sin(tt + l * 5) * .6 * l, 1 + l * 16, Math.cos(tt * .7) * .4 * l); sp.scale.setScalar(1.5 + l * 6); sp.material.opacity = looted ? 0 : (1 - l) * .6; });
     const dist = Math.hypot(ev.x - p.x, ev.z - p.z);
     if (!ev.guard && !ev.reward && dist < 40) { ev.guard = 1; const n = 4 + Math.min(6, d); for (let i = 0; i < n; i++) { const a = RND() * 6.28, r = 3 + RND() * 5; const zo = spawnZombie(ev.x + Math.sin(a) * r, ev.z + Math.cos(a) * r, 'idle', i === 0 && ev.kind === 'crash' && d >= 3 ? 'boss' : i < 2 ? 'brute' : undefined); zo.guard = 1; } }
   }
+}
+/* ===== SMARTWATCH, BUSSOLA E PUNTI SEGNATI ===== */
+function watch() { if (!G) return null; for (const s2 of G.inv) if (s2 && s2.id === 'smartwatch') return s2; return null; }
+const watchOn = () => { const w = watch(); return !!(w && (w.b == null || w.b > 0)); };
+function watchTick(dt) {
+  const w = watch(); if (w) { if (w.b == null) w.b = 100; if (w.b > 0) { w.b = Math.max(0, w.b - dt * 100 / (CYC * 2.5)); if (w.b <= 0) toast('⌚ Smartwatch scarico: servono pile', '#ff6a5a'); else if (w.b < 15 && !S.lowBat) { S.lowBat = 1; toast('⌚ Batteria bassa', '#ffd36a'); } } if (w.b > 20) S.lowBat = 0; }
+  const on = watchOn(); if (on !== S.wOn) { S.wOn = on; $('map').hidden = !on; $('mapw').hidden = !on; $('compass').hidden = on; }
+  if (!on) $('compass').firstChild.style.transform = `rotate(${(-camYaw + PI) * 180 / PI}deg)`;
+}
+function markMenu() {
+  if (!watchOn()) return; G.marks = G.marks || [];
+  const opts = [];
+  if (G.marks.length < 3) opts.push(['📍 Segna questo punto (' + (G.marks.length + 1) + '/3)', () => { G.marks.push({ x: G.p.x, z: G.p.z, n: G.marks.length + 1 }); renum(); dlgClose(); toast('📍 Punto ' + G.marks.length + ' segnato', '#6ad0ff'); save(); }]);
+  G.marks.forEach((m, i) => opts.push(['🗑️ Cancella punto ' + (i + 1) + ' (' + Math.round(Math.hypot(m.x - G.p.x, m.z - G.p.z)) + ' m)', () => { G.marks.splice(i, 1); renum(); dlgClose(); save(); }, 'red']));
+  opts.push(['Chiudi', dlgClose]);
+  sysDlg('Smartwatch', 'Batteria ' + Math.round(watch().b) + '%', 'Puoi segnare fino a 3 punti: li vedi sulla minimappa con la distanza.', opts);
+  function renum() { G.marks.forEach((m, i) => m.n = i + 1); }
 }
 function killZombie(z, drop, byNpc) {
   z.icon.remove(); zs.splice(zs.indexOf(z), 1);
@@ -1092,7 +1117,8 @@ const ico = id => (window.ICON && ICON[id]) || '';
 function cellHtml(s, attrs, extra) {
   if (!s) return `<button class="cell ${extra || ''}" ${attrs}></button>`;
   const it = IT[s.id], dur = it.dur ? `<i><b style="width:${Math.max(4, s.d / it.dur * 100)}%"></b></i>` : '';
-  return `<button class="cell ${extra || ''}" ${attrs} aria-label="${it.n}">${ico(s.id)}${s.n > 1 ? `<em>${s.n}</em>` : ''}${dur}</button>`;
+  const bat = s.id === 'smartwatch' ? `<i><b style="width:${Math.max(3, s.b == null ? 100 : s.b)}%;background:#6ad0ff"></b></i>` : '';
+  return `<button class="cell ${extra || ''}${it.leg ? ' leg' : ''}" ${attrs} aria-label="${it.n}">${ico(s.id)}${s.n > 1 ? `<em>${s.n}</em>` : ''}${dur}${bat}</button>`;
 }
 const needHtml = c => `<div class="need">${Object.entries(c).map(([k, v]) => `<span class="${count(k) < v ? 'no' : ''}">${ico(k)}${count(k)}/${v}</span>`).join('')}</div>`;
 const FIG = `<svg viewBox="0 0 100 200"><g fill="#3a4230" stroke="#5a6448" stroke-width="2"><circle cx="50" cy="26" r="17"/><path d="M28 50 h44 l8 60 h-10 l-4 -40 v52 h-32 v-52 l-4 40 h-10 z"/><path d="M34 124 h14 l-2 66 h-12 z M52 124 h14 l0 66 h-12 z"/></g></svg>`;
@@ -1152,6 +1178,7 @@ function renderDetail() {
   d.hidden = false;
 }
 function useItem(s, i) {
+  if (s.id === 'pile') { const w = watch(); if (!w) { toast('Non hai uno smartwatch da ricaricare'); return; } if ((w.b || 0) >= 99) { toast('Lo smartwatch è già carico'); return; } w.b = Math.min(100, (w.b || 0) + 50); s.n--; if (!s.n) { G.inv[i] = null; sel = null; } toast('⌚ Smartwatch al ' + Math.round(w.b) + '%', '#6ad0ff'); SFX.pickup(); return; }
   const u = IT[s.id].use, p = G.p;
   p.hp = Math.min(100, p.hp + (u.hp || 0)); p.hun = Math.min(100, p.hun + (u.hun || 0)); p.thi = Math.min(100, p.thi + (u.thi || 0));
   (s.id === 'acqua' ? SFX.drink : SFX.eat)(); s.n--; if (!s.n) { G.inv[i] = null; sel = null; } toast(s.id === 'acqua' ? 'Bevi' : u.hp ? 'Ti curi le ferite' : 'Mangi'); bars();
@@ -1578,6 +1605,7 @@ function dlgShow(n, text, opts) {
   $('dlg').hidden = false; S.paused = true;
   if (n.c.acts.talk && !n.hostile) playA(n.c, 'talk', .2);
 }
+function sysDlg(title, tag, text, opts) { DLG = { opts: opts.map(([t, f2, cls]) => ({ t, f: f2, cls })) }; $('dName').textContent = title; $('dTag').textContent = tag; $('dText').textContent = text; $('dOpts').innerHTML = DLG.opts.map((o, i) => `<button class="dob ${o.cls || ''}" data-i="${i}">${o.t}</button>`).join(''); $('dlg').hidden = false; S.paused = true; }
 function dlgClose() { $('dlg').hidden = true; S.paused = false; DLG = null; hotSig = ''; save(); }
 $('dOpts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !DLG) return; DLG.opts[+b.dataset.i].f(); });
 const pickLine = a => a[(RND() * a.length) | 0];
@@ -1624,6 +1652,7 @@ function tradeMenu(n) {
   dlgShow(n, n.inv.length ? 'Ecco cosa posso darti.' : 'Non mi è rimasto niente.', opts);
 }
 function recruitMenu(n) {
+  if (n.free && followers().length < 3) { n.follow = true; n.mode = 'follow'; n.sit = false; n.roam = 0; n.free = 0; saveFollowers(); gainXP(15, n.x, n.z); dlgShow(n, 'Mi hai salvato la vita. Vengo con te.', [{ t: 'Andiamo', f: dlgClose }]); return; }
   if (followers().length >= 3) return talkMenu(n, 'Siete già in tanti. Troppe bocche da sfamare.');
   if (n.type === 'trait') return dlgShow(n, 'Certo, volentieri! Non serve niente. Allora… dove tieni le tue scorte?', [
     { t: 'Andiamo', f: () => { n.follow = true; n.mode = 'follow'; n.sit = false; n.roam = 0; n.betrayT = 60 + RND() * 120; saveFollowers(); gainXP(10, n.x, n.z); dlgClose(); toast(n.name + ' si unisce a te'); } },
@@ -1712,7 +1741,7 @@ function step(dt) {
   let hidden = false;
   if (S.sneak) for (const c2 of chunks.values()) { if (Math.abs(c2.ox - p.x) > CS || Math.abs(c2.oz - p.z) > CS) continue; for (const R of c2.res) if (R.k === 'bush' && Math.abs(R.x - p.x) < 1.3 && Math.abs(R.z - p.z) < 1.3 && Math.hypot(R.x - p.x, R.z - p.z) < 1.2) { hidden = true; break; } if (hidden) break; }
   const ch = chunkAt(p.x, p.z), night = nightW > .5, want = Math.min(16, (night ? 10 : 4) + (ch && ch.biome === 'town' ? 3 : 0) + Math.floor(G.t / CYC));
-  hordeTick(dt, night); eventTick(dt);
+  eventTick(dt); watchTick(dt);
   S.spawnT -= dt;
   if (zs.length < want && S.spawnT <= 0) {
     S.spawnT = night ? 1.5 : 4;
@@ -1775,7 +1804,11 @@ function step(dt) {
 }
 function die() {
   S.dead = true; S.paused = true; cancelSearch(); stopBuild();
-  try { localStorage.removeItem(SAVE); } catch (_) {}
+  if (G.mode !== 'estrema') {
+    const items = [...G.inv, ...Object.values(G.eq)].filter(x => x); const id = 'zaino' + (G.cid = (G.cid || 0) + 1); G.cont[id] = items; G.inv = Array(4).fill(null); for (const k in G.eq) G.eq[k] = null;
+    (G.ev = G.ev || []).push({ id, kind: 'start', x: G.p.x, z: G.p.z, t0: G.t, reward: 1, bag: 1 }); G.p.dead = 1; save();
+    $('dsum').textContent = `Il tuo zaino è rimasto dove sei caduto, segnato sulla mappa. Rinasci ${builds.some(b => b.k === 'letto') ? 'nel tuo letto' : 'al punto di partenza'}.`; $('bAgain').textContent = 'Rinasci';
+  } else { try { localStorage.removeItem(SAVE); } catch (_) {} $('bAgain').textContent = 'Nuovo mondo'; }
   $('dsum').textContent = `Sei sopravvissuto fino al giorno ${Math.floor(G.t / CYC) + 1}, hai frugato ${G.loots} posti e abbattuto ${G.kills} zombie.`;
   if (hero.kind === 'mx') { playA(hero, 'die', .2, true); setTimeout(() => { if (S.dead) $('dead').hidden = false; }, 2600); } else $('dead').hidden = false;
 }
@@ -1866,7 +1899,8 @@ function drawMap() {
     const dx = h.x - p.x, dz = h.z - p.z; let mx = (dx * cy - dz * sy) * sc, my = (dx * sy + dz * cy) * sc; const m = Math.hypot(mx, my), lim = W / 2 - 12; if (m > lim) { mx *= lim / m; my *= lim / m; }
     const sp = SPEC[h.spec]; c.fillStyle = 'rgba(0,0,0,.7)'; c.beginPath(); c.arc(W / 2 + mx, W / 2 + my, 9, 0, 7); c.fill(); c.strokeStyle = sp.col; c.lineWidth = 2; c.stroke(); c.fillStyle = sp.col; c.fillText(sp.ic, W / 2 + mx, W / 2 + my + 1);
   }
-  for (const ev of G.ev || []) { if (G.cont[ev.id] && !G.cont[ev.id].some(x => x)) continue; const dx = ev.x - p.x, dz = ev.z - p.z; let mx = (dx * cy - dz * sy) * sc, my = (dx * sy + dz * cy) * sc; const m = Math.hypot(mx, my), lim = W / 2 - 12; if (m > lim) { mx *= lim / m; my *= lim / m; } const pulse = 9 + Math.sin(performance.now() / 200) * 2; c.fillStyle = 'rgba(0,0,0,.7)'; c.beginPath(); c.arc(W / 2 + mx, W / 2 + my, pulse, 0, 7); c.fill(); c.strokeStyle = '#ff5a4a'; c.lineWidth = 2.5; c.stroke(); c.fillStyle = '#ffd36a'; c.fillText(ev.kind === 'drop' ? '▼' : '✈', W / 2 + mx, W / 2 + my + 1); }
+  for (const mk of G.marks || []) { const dx = mk.x - p.x, dz = mk.z - p.z; let mx = (dx * cy - dz * sy) * sc, my = (dx * sy + dz * cy) * sc; const m = Math.hypot(mx, my), lim = W / 2 - 12, out = m > lim; if (out) { mx *= lim / m; my *= lim / m; } c.fillStyle = '#6ad0ff'; c.beginPath(); c.arc(W / 2 + mx, W / 2 + my, 9, 0, 7); c.fill(); c.fillStyle = '#05202c'; c.fillText(mk.n, W / 2 + mx, W / 2 + my + 1); if (out) { c.fillStyle = '#fff'; c.font = '700 10px system-ui'; c.fillText(Math.round(Math.hypot(dx, dz)) + 'm', W / 2 + mx * .78, W / 2 + my * .78); c.font = '800 13px system-ui,sans-serif'; } }
+  for (const ev of G.ev || []) { if (ev.kind === 'start' || (G.cont[ev.id] && !G.cont[ev.id].some(x => x))) continue; const dx = ev.x - p.x, dz = ev.z - p.z; let mx = (dx * cy - dz * sy) * sc, my = (dx * sy + dz * cy) * sc; const m = Math.hypot(mx, my), lim = W / 2 - 12; if (m > lim) { mx *= lim / m; my *= lim / m; } const pulse = 9 + Math.sin(performance.now() / 200) * 2; c.fillStyle = 'rgba(0,0,0,.7)'; c.beginPath(); c.arc(W / 2 + mx, W / 2 + my, pulse, 0, 7); c.fill(); c.strokeStyle = '#ff5a4a'; c.lineWidth = 2.5; c.stroke(); c.fillStyle = '#ffd36a'; c.fillText(ev.kind === 'drop' ? '▼' : '✈', W / 2 + mx, W / 2 + my + 1); }
   c.save(); c.translate(W / 2, W / 2); c.rotate(PI - p.rot + camYaw); c.fillStyle = '#efe6d2'; c.beginPath(); c.moveTo(0, -9); c.lineTo(6, 6); c.lineTo(0, 3); c.lineTo(-6, 6); c.closePath(); c.fill(); c.restore();
 }
 const resize = () => { ren.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = innerWidth < innerHeight ? 50 : 38; cam.updateProjectionMatrix(); };
@@ -1900,16 +1934,22 @@ function begin(g) {
   for (const f of G.followers) spawnNpc(Object.assign({}, f, { x: G.p.x - 1.5 - RND(), z: G.p.z - 1.5 - RND(), follow: true, chunk: 'follow' }));
   updateChunks(); bars(); xpBar(); hotSig = ''; hotbar(); drawMap(); applySettings();
   $('start').hidden = true; $('dead').hidden = true; S.paused = false;
-  toast('Giorno ' + (Math.floor(G.t / CYC) + 1) + '. Trova cibo, acqua e uno zaino.');
+  S.wOn = null; G.marks = G.marks || []; G.mode = G.mode || 'normale';
+  toast(G.t < 40 ? (G.mode === 'estrema' ? 'Modalità estrema: niente aiuti, se muori perdi il mondo.' : 'C\'è una cassa qui vicino. Aprila.') : 'Giorno ' + (Math.floor(G.t / CYC) + 1) + '.');
   save();
 }
-$('bNew').onclick = () => begin(newG());
+$('bNew').onclick = () => begin(newG('normale'));
+$('bExt').onclick = () => begin(newG('estrema'));
+$('mapw').onclick = () => markMenu();
 $('bCont').onclick = () => { const s = loadSave(); begin(s || newG()); };
-$('bAgain').onclick = () => begin(newG());
+$('bAgain').onclick = () => {
+  if (G && G.mode !== 'estrema' && G.p.dead) { const bed = builds.find(b => b.k === 'letto'); G.p.dead = 0; G.p.x = bed ? bed.x + 1 : 6; G.p.z = bed ? bed.z + 1 : 6; G.p.hp = 70; G.p.hun = Math.max(G.p.hun, 50); G.p.thi = Math.max(G.p.thi, 50); while (zs.length) killZombie(zs[0], false); begin(G); return; }
+  begin(newG(G ? G.mode : 'normale'));
+};
 const sv = loadSave();
 if (sv) { $('bCont').hidden = false; $('bNew').classList.add('alt'); $('startNote').textContent = `Partita salvata: giorno ${Math.floor(sv.t / CYC) + 1}`; }
-$('bNew').disabled = $('bCont').disabled = true;
-loadAssets(f => { $('loadMsg').textContent = 'Carico i modelli… ' + Math.round(f * 100) + '%'; }).then(() => { $('load').remove(); $('bNew').disabled = $('bCont').disabled = false; });
-window.ZM = { spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+$('bNew').disabled = $('bCont').disabled = $('bExt').disabled = true;
+loadAssets(f => { $('loadMsg').textContent = 'Carico i modelli… ' + Math.round(f * 100) + '%'; }).then(() => { $('load').remove(); $('bNew').disabled = $('bCont').disabled = $('bExt').disabled = false; });
+window.ZM = { watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }

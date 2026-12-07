@@ -35,9 +35,14 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
 .clock{text-align:right;text-shadow:0 2px 6px #000}
 .clock b{display:block;font:19px "Black Ops One",sans-serif}
 .clock small{font-size:14px;color:#d6ccb5}
-#map{width:112px;height:112px;border-radius:50%;border:2px solid var(--line);background:#1d2316}
+#map{width:112px;height:112px;border-radius:50%;border:2px solid #6ad0ff;background:#1d2316;box-shadow:0 0 0 3px rgba(20,22,16,.8)}#map[hidden],.mapw[hidden],.compass[hidden]{display:none}
+.mapw{pointer-events:auto;width:38px;height:38px;border-radius:50%;background:var(--panel);border:2px solid #6ad0ff;font-size:18px;margin-top:-30px;margin-right:-6px}
+.compass{width:54px;height:54px;border-radius:50%;background:var(--panel);border:2px solid var(--line);position:relative}
+.compass i{position:absolute;inset:0;font-style:normal;font-weight:800;color:#ff6a5a;text-align:center;line-height:20px;font-size:14px;transform-origin:50% 50%}
+.compass i::after{content:"";position:absolute;left:50%;top:20px;width:2px;height:14px;margin-left:-1px;background:#efe6d2}
+.cell.leg{border-color:#ffc94a;box-shadow:inset 0 0 12px rgba(255,201,74,.35)}
 .chip{display:inline-block;margin-top:7px;padding:3px 10px;border-radius:12px;background:var(--panel);font-weight:700;font-size:14px;border:1px solid var(--line)}
-.chip.ok{color:#9fd67a}.chip.warn{color:#f0c14a}.chip.bad{color:#ff6a5a;border-color:#ff6a5a}
+.chip[hidden]{display:none}.chip.ok{color:#9fd67a}.chip.warn{color:#f0c14a}.chip.bad{color:#ff6a5a;border-color:#ff6a5a}
 .joy{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:calc(env(safe-area-inset-bottom) + 84px);width:116px;height:116px;border-radius:50%;border:2px solid rgba(239,230,210,.3);background:rgba(0,0,0,.2)}
 .joy i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:rgba(239,230,210,.6);box-shadow:0 2px 8px rgba(0,0,0,.5)}
 #toast{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);font:21px "Black Ops One",sans-serif;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .35s;pointer-events:none;text-align:center;max-width:90vw}
@@ -58,7 +63,9 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
     <div class="right">
       <div class="clock"><b id="day">Giorno 1</b><small id="hour">07:00</small></div>
       <span class="chip bad" id="horde" hidden></span>
-      <canvas id="map" width="224" height="224" aria-label="Mappa"></canvas>
+      <canvas id="map" width="224" height="224" aria-label="Mappa" hidden></canvas>
+      <button class="mapw" id="mapw" hidden aria-label="Segna un punto">📍</button>
+      <div class="compass" id="compass"><i>N</i></div>
     </div>
   </div>
   <div class="joy" id="joy"><i></i></div>
@@ -230,6 +237,7 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
   </ul>
   <button class="go2" id="bCont" hidden>Continua</button>
   <button class="go2" id="bNew">Nuova partita</button>
+  <button class="go2 alt" id="bExt">Modalità estrema</button>
   <div class="note" id="startNote"></div>
 </div></div>
 <div class="ov" id="bag" hidden><div class="panel">
@@ -243,8 +251,8 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/SkeletonUtils.js"></script>
-<script src="icons.js?v=967b596h"></script>
-<script src="audio.js?v=967b596h"></script>
-<script src="game.js?v=967b596h"></script>
+<script src="icons.js?v=131ec93w"></script>
+<script src="audio.js?v=131ec93w"></script>
+<script src="game.js?v=131ec93w"></script>
 </body>
 </html>
