@@ -113,7 +113,7 @@ const addItem = (id, n) => { const left = addTo(G.inv, id, n, capacity()); if (l
 function recipeKnown(c) { G.seen = G.seen || {}; return Object.keys(c).every(k => G.seen[k]); }
 function discover(id) {
   if (!G) return; G.seen = G.seen || {}; if (G.seen[id]) return; G.seen[id] = 1;
-  const news = []; for (const r of RECIPES) if (Object.keys(r.c).includes(id) && recipeKnown(r.c)) news.push(IT[r.id].n); for (const k in PIECES) if (Object.keys(PIECES[k].c).includes(id) && recipeKnown(PIECES[k].c)) news.push(PIECES[k].n);
+  const news = []; G.newIds = G.newIds || {}; for (const r of RECIPES) if (Object.keys(r.c).includes(id) && recipeKnown(r.c)) { news.push(IT[r.id].n); G.newIds[r.id] = 1; } for (const k in PIECES) if (Object.keys(PIECES[k].c).includes(id) && recipeKnown(PIECES[k].c)) { news.push(PIECES[k].n); G.newIds[k] = 1; }
   if (news.length) { G.newR = (G.newR || 0) + news.length; setTimeout(() => { toast('Nuova ricetta: ' + news.slice(0, 2).join(', ') + (news.length > 2 ? ' e altre ' + (news.length - 2) : ''), '#9fe36a'); SFX.pickup(); }, 400); }
 }
 const count = id => G.inv.reduce((a, s) => a + (s && s.id === id ? s.n : 0), 0);
@@ -1133,12 +1133,21 @@ function spawnEvent(kind) {
 }
 function buildEvent(ev) {
   const g = new T.Group(); g.position.set(ev.x, 0, ev.z);
-  const box = propInst(ev.kind === 'drop' || ev.kind === 'start' ? 'q_Chest_Special' : 'q_Vehicle_Truck_Armored', ev.kind === 'drop' ? 1.3 : ev.kind === 'start' ? .95 : 2.4, ev.kind === 'crash' ? 5.5 : 0);
+  const box = propInst(ev.kind === 'drop' || ev.kind === 'start' ? 'q_Chest_Special' : 'q_Vehicle_Truck_Armored', ev.kind === 'drop' ? 1.3 : ev.kind === 'start' ? 1.55 : 2.4, ev.kind === 'crash' ? 5.5 : 0);
   if (box) { if (ev.kind === 'crash') { box.rotation.z = .35; box.position.y = .4; } box.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.add(box); }
-  if (ev.kind === 'start') { for (let i = 0; i < 14; i++); }
+  let arrow = null;
+  if (ev.kind === 'start') {
+    const am = new T.MeshBasicMaterial({ color: '#ffc400', toneMapped: false }), ag = new T.Group();
+    const tip = new T.Mesh(new T.ConeGeometry(.55, .9, 4), am); tip.rotation.x = PI; tip.position.y = .45; ag.add(tip);
+    const sh = new T.Mesh(new T.BoxGeometry(.32, .9, .32), am); sh.position.y = 1.3; ag.add(sh);
+    const ol = new T.Mesh(new T.ConeGeometry(.68, 1.05, 4), new T.MeshBasicMaterial({ color: '#3a2a00', side: T.BackSide })); ol.rotation.x = PI; ol.position.y = .45; ag.add(ol);
+    ag.position.y = 2.6; g.add(ag);
+    const ring = new T.Mesh(new T.RingGeometry(1.25, 1.55, 32), new T.MeshBasicMaterial({ color: '#ffc400', transparent: true, opacity: .7, depthWrite: false, toneMapped: false })); ring.rotation.x = -PI / 2; ring.position.y = .05; g.add(ring);
+    arrow = { ag, ring };
+  }
   if (ev.kind === 'drop') { const ch2 = new T.Mesh(new T.SphereGeometry(1.6, 12, 6, 0, 6.28, 0, 1.3), new T.MeshToonMaterial({ color: L('#e8e0cc'), gradientMap: GRAD, side: T.DoubleSide })); ch2.position.set(1.8, .35, .6); ch2.rotation.set(1.4, 0, .3); ch2.scale.y = .35; g.add(ch2); }
   const smoke = []; for (let i = 0; i < (ev.kind === 'start' ? 0 : 14); i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: SMOKE_TEX, color: ev.kind === 'drop' ? '#ff5a4a' : '#3a3a3a', transparent: true, depthWrite: false, fog: false, opacity: 0 })); sp.userData.ph = i / 14; g.add(sp); smoke.push(sp); }
-  scene.add(g); evObjs[ev.id] = { g, smoke, cont: { id: ev.id, k: ev.kind === 'start' ? 'crate' : 'airdrop', x: ev.x, z: ev.z, ix: ev.x + 1.1, iz: ev.z + 1.1 } };
+  scene.add(g); evObjs[ev.id] = { g, smoke, arrow, ev, cont: { id: ev.id, k: ev.kind === 'start' ? 'crate' : 'airdrop', x: ev.x, z: ev.z, ix: ev.x + 1.4, iz: ev.z + 1.4 } };
 }
 function removeEvent(ev) { const o = evObjs[ev.id]; if (o) { scene.remove(o.g); delete evObjs[ev.id]; } G.ev.splice(G.ev.indexOf(ev), 1); }
 function eventTick(dt) {
@@ -1218,6 +1227,8 @@ function cellHtml(s, attrs, extra) {
   const bat = s.id === 'smartwatch' ? `<i><b style="width:${Math.max(3, s.b == null ? 100 : s.b)}%;background:#6ad0ff"></b></i>` : '';
   return `<button class="cell ${extra || ''}${it.leg ? ' leg' : ''}" ${attrs} aria-label="${it.n}">${ico(s.id)}${s.n > 1 ? `<em>${s.n}</em>` : ''}${dur}${bat}</button>`;
 }
+const CRAFT_CATS = [['armi', '⚔️ Armi'], ['attrezzi', '🪓 Attrezzi'], ['zaini', '🎒 Zaini'], ['cure', '🩹 Cure'], ['materiali', '🔩 Materiali']];
+const craftCat = r => { const it = IT[r.id]; return it.slot === 'mano' ? (it.tool ? 'attrezzi' : 'armi') : it.slot === 'zaino' ? 'zaini' : it.use && it.use.hp ? 'cure' : 'materiali'; };
 const needHtml = c => `<div class="need">${Object.entries(c).map(([k, v]) => `<span class="${count(k) < v ? 'no' : ''}">${ico(k)}${count(k)}/${v}</span>`).join('')}</div>`;
 const FIG = `<svg viewBox="0 0 100 200"><g fill="#3a4230" stroke="#5a6448" stroke-width="2"><circle cx="50" cy="26" r="17"/><path d="M28 50 h44 l8 60 h-10 l-4 -40 v52 h-32 v-52 l-4 40 h-10 z"/><path d="M34 124 h14 l-2 66 h-12 z M52 124 h14 l0 66 h-12 z"/></g></svg>`;
 let tab = 'inv', sel = null, panelMode = 'bag', openCont = null;
@@ -1248,22 +1259,23 @@ function renderPanel() {
     h += `<div class="sec"><span>Tasche${G.eq.zaino ? ' e zaino' : ''}</span><span>${G.eq.zaino ? '' : 'Trova o crea uno zaino'}</span></div>` + invGrid();
   } else if (tab === 'craft') {
     const nb = nearBench();
-    G.newR = 0; const kn = RECIPES.filter(r => recipeKnown(r.c)), unk = RECIPES.length - kn.length;
-    h += '<div class="sec"><span>A mano</span></div><div class="cards">' + kn.filter(r => !r.bench).map(cardR).join('') + '</div>';
-    h += `<div class="sec"><span>Banco da lavoro</span><span>${nb ? '' : 'Avvicinati a un banco'}</span></div><div class="cards">` + kn.filter(r => r.bench).map(cardR).join('') + '</div>';
-    if (unk) h += `<div class="empty">🔒 Altre ${unk} ricette da scoprire: trova materiali nuovi frugando ed esplorando.</div>`;
+    G.newR = 0; void nb;
+    // tutte le ricette, divise per tipo: prima quelle che puoi fare subito
+    const ready = r => hasAll(r.c) && (!r.bench || nearBench());
+    for (const [cat, lab] of CRAFT_CATS) { const L2 = RECIPES.filter(r => craftCat(r) === cat).sort((a, b) => ready(b) - ready(a)); if (!L2.length) continue; h += `<div class="sec"><span>${lab}</span><span>${L2.filter(ready).length ? L2.filter(ready).length + ' pronte' : ''}</span></div><div class="cards">` + L2.map(cardR).join('') + '</div>'; }
+    G.newIds = {};
   } else {
     const nb = nearBench();
-    const pk = Object.keys(PIECES).filter(k => recipeKnown(PIECES[k].c)), pu = Object.keys(PIECES).length - pk.length;
+    const pk = Object.keys(PIECES);
     h += '<div class="sec"><span>Ovunque</span></div><div class="cards">' + pk.filter(k => !PIECES[k].bench).map(cardP).join('') + '</div>';
     h += `<div class="sec"><span>Vicino al banco</span><span>${nb ? '' : 'Serve un banco entro 12 m'}</span></div><div class="cards">` + pk.filter(k => PIECES[k].bench).map(cardP).join('') + '</div>';
-    if (pu) h += `<div class="empty">🔒 Altre ${pu} costruzioni da scoprire.</div>`;
+    G.newIds = {};
   }
   $('pbody').innerHTML = h;
   const fig = $('pbody').querySelector('.fig'); if (fig && makePreview()) { fig.innerHTML = ''; fig.appendChild(PREV.canvas); }
   renderDetail();
-  function cardR(r) { const it = IT[r.id], lock = r.bench && !nearBench(); return `<button class="card2" data-craft="${r.id}" ${lock || !hasAll(r.c) ? 'disabled' : ''}><div class="ic">${ico(r.id)}</div><b>${it.n}${r.n ? ' ×' + r.n : ''}</b>${needHtml(r.c)}${lock ? '<div class="lockb">Serve il banco</div>' : ''}</button>`; }
-  function cardP(k) { const p = PIECES[k], lock = p.bench && !nearBench(); return `<button class="card2" data-build="${k}" ${lock || !hasAll(p.c) ? 'disabled' : ''}><div class="ic">${ico(k)}</div><b>${p.n}</b>${needHtml(p.c)}${lock ? '<div class="lockb">Serve il banco</div>' : ''}</button>`; }
+  function cardR(r) { const it = IT[r.id], lock = r.bench && !nearBench(), ok = hasAll(r.c) && !lock, nw = G.newIds && G.newIds[r.id]; return `<button class="card2${ok ? ' ready' : ''}" data-craft="${r.id}" ${ok ? '' : 'disabled'}>${nw ? '<i class="newb">Nuovo!</i>' : ''}<div class="ic">${ico(r.id)}</div><b>${it.n}${r.n ? ' ×' + r.n : ''}</b>${needHtml(r.c)}${r.bench ? `<div class="lockb${lock ? '' : ' okb'}">🔨 ${lock ? 'Serve il banco' : 'Banco'}</div>` : ''}</button>`; }
+  function cardP(k) { const p = PIECES[k], lock = p.bench && !nearBench(), ok = hasAll(p.c) && !lock; return `<button class="card2${ok ? ' ready' : ''}" data-build="${k}" ${ok ? '' : 'disabled'}>${G.newIds && G.newIds[k] ? '<i class="newb">Nuovo!</i>' : ''}<div class="ic">${ico(k)}</div><b>${p.n}</b>${needHtml(p.c)}${lock ? '<div class="lockb">Serve il banco</div>' : ''}</button>`; }
 }
 function selItem() { if (!sel) return null; return sel.src === 'inv' ? G.inv[sel.i] : sel.src === 'eq' ? G.eq[sel.i] : null; }
 function renderDetail() {
@@ -2405,6 +2417,8 @@ function worldTick(dt) {
     for (const s2 of ch.smokes || []) for (const m of s2.sp) { const u = m.userData, l = ((t * .07 + u.ph) % 1 + 1) % 1; m.position.set(s2.x + u.ox + Math.sin(t * .4 + u.ph * 9) * 1.2 * l, .7 + l * 9 * s2.big, s2.z + Math.cos(t * .3 + u.ph * 7) * .8 * l); m.scale.setScalar((1.2 + l * 4) * s2.big); m.material.opacity = (1 - l) * .8 * Math.min(1, l * 6); }
     for (const b of ch.blink || []) b.visible = nightW > .3 && Math.sin(t * 3) > 0;
   }
+  // freccia gialla sulla cassa iniziale (e sullo zaino lasciato quando muori), finché c'è qualcosa da prendere
+  for (const k in evObjs) { const o = evObjs[k]; if (!o.arrow) continue; const c = G.cont[o.cont.id] || [], show = o.ev && o.ev.bag ? c.some(x => x) : c.some(x => x && x.id === 'smartwatch'); o.arrow.ag.visible = o.arrow.ring.visible = show; if (show) { o.arrow.ag.position.y = 2.1 + Math.abs(Math.sin(t * 3)) * .6; o.arrow.ag.rotation.y = t * 1.5; o.arrow.ring.material.opacity = .35 + Math.sin(t * 4) * .2; } }
   S.wT = (S.wT || 0) - dt; if (S.wT > 0) return; S.wT = 1;
   // ingresso in un paese
   const pcx = Math.round(p.x / CS), pcz = Math.round(p.z / CS), st = settlementAt(pcx, pcz), tk = st ? Math.round(pcx / SG) + ',' + Math.round(pcz / SG) : null;

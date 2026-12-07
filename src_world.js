@@ -362,6 +362,8 @@ function worldTick(dt) {
     for (const s2 of ch.smokes || []) for (const m of s2.sp) { const u = m.userData, l = ((t * .07 + u.ph) % 1 + 1) % 1; m.position.set(s2.x + u.ox + Math.sin(t * .4 + u.ph * 9) * 1.2 * l, .7 + l * 9 * s2.big, s2.z + Math.cos(t * .3 + u.ph * 7) * .8 * l); m.scale.setScalar((1.2 + l * 4) * s2.big); m.material.opacity = (1 - l) * .8 * Math.min(1, l * 6); }
     for (const b of ch.blink || []) b.visible = nightW > .3 && Math.sin(t * 3) > 0;
   }
+  // freccia gialla sulla cassa iniziale (e sullo zaino lasciato quando muori), finché c'è qualcosa da prendere
+  for (const k in evObjs) { const o = evObjs[k]; if (!o.arrow) continue; const c = G.cont[o.cont.id] || [], show = o.ev && o.ev.bag ? c.some(x => x) : c.some(x => x && x.id === 'smartwatch'); o.arrow.ag.visible = o.arrow.ring.visible = show; if (show) { o.arrow.ag.position.y = 2.1 + Math.abs(Math.sin(t * 3)) * .6; o.arrow.ag.rotation.y = t * 1.5; o.arrow.ring.material.opacity = .35 + Math.sin(t * 4) * .2; } }
   S.wT = (S.wT || 0) - dt; if (S.wT > 0) return; S.wT = 1;
   // ingresso in un paese
   const pcx = Math.round(p.x / CS), pcz = Math.round(p.z / CS), st = settlementAt(pcx, pcz), tk = st ? Math.round(pcx / SG) + ',' + Math.round(pcz / SG) : null;
