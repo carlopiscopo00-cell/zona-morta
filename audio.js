@@ -100,6 +100,16 @@ window.SFX = (() => {
     build() { if (!ready) return; if (has('build')) { play('build', .8); play('build', .7, 0, 1, .1, .22); return; } const o = out(.55); for (let i = 0; i < 2; i++) setTimeout(() => { tone('sine', 180, 80, .7, .12, o); burst('lowpass', 900, 1, .5, .08, o); }, i * 180); },
     fire(near) { if (LOOP.fire) { LOOP.fire.gain.setTargetAtTime(near < 10 ? .55 * (1 - near / 10) : 0, ctx.currentTime, .3); return; } if (!ready || near > 9 || Math.random() > .35) return; burst('highpass', 2500 + Math.random() * 2500, .8, .25 * (1 - near / 9), .02, out(.5)); },
     _st() { return { packOK, n: Object.keys(BUF).length, loops: Object.keys(LOOP) }; },
+    // pioggia sintetica (rumore filtrato), tuono, corvi e cani
+    weather(rain, storm) {
+      if (!ready) return; const t = ctx.currentTime;
+      if (!api._rain) { const src = noiseSrc(true), hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); hp.type = 'highpass'; hp.frequency.value = 500; lp.type = 'lowpass'; lp.frequency.value = 5200; g.gain.value = 0; src.connect(hp).connect(lp).connect(g).connect(amb); src.start(); api._rain = g; }
+      api._rain.gain.setTargetAtTime(Math.min(.55, rain * .32), t, 1.2);
+    },
+    thunder(delay) { if (!ready) return; const v = Math.max(.35, 1 - delay * .25); if (has('thunder')) return void play('thunder', v, (Math.random() - .5) * .8, .9 + Math.random() * .25, .05); burst('lowpass', 180, .7, v, 2.2, out(.9)); },
+    caw(dist, pan) { if (!ready || dist > 40) return; const o = out(Math.min(.5, 6 / (dist + 4)), pan); for (let i = 0; i < 3; i++) setTimeout(() => { tone('sawtooth', 820 + Math.random() * 120, 560, .32, .16, o, .01); burst('bandpass', 1400, 3, .25, .12, o); }, i * 230 + Math.random() * 80); },
+    growl(dist, pan) { if (!ready || dist > 45) return; const o = out(Math.min(.7, 8 / (dist + 4)), pan); tone('sawtooth', 92, 70, .55, .9, o, .08); burst('lowpass', 420, 1.2, .35, .8, o); },
+    distantGun(rifle, pan) { if (!ready) return; const g = rifle ? 'rifle' : 'pistol'; if (!has(g)) return; const L = GRP[g].filter(n => BUF[n]), src = ctx.createBufferSource(), f = ctx.createBiquadFilter(); src.buffer = BUF[L[(Math.random() * L.length) | 0]]; src.playbackRate.value = .8 + Math.random() * .15; f.type = 'lowpass'; f.frequency.value = 900; src.connect(f).connect(out(.22 + Math.random() * .12, pan)); src.start(); },
     fell() { if (ready && has('fell')) play('fell', .8, 0, 1, .05); },
     zdie(dist, pan) { if (ready && has('zdie') && dist < 25) play('zdie', Math.min(.8, 5 / (dist + 2)), pan, .75, .1); },
     reload() { if (ready && has('reload')) play('reload', .6); },

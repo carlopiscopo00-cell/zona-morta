@@ -21,6 +21,7 @@ const IT = {
   smartwatch: { n: 'Smartwatch', slot: 'polso', leg: 1, d: 'LEGGENDARIO. Indossalo al polso: minimappa, avvisi sugli eventi e 3 punti da segnare. Funziona a pile' },
   pile: { n: 'Pile', st: 10, use: {}, d: 'Ricaricano lo smartwatch: usale per caricarlo' },
   bacche: { n: 'Bacche', st: 10, use: { hun: 8, thi: 3 }, d: '+8 fame, +3 sete' }, cibo: { n: 'Scatoletta', st: 5, use: { hun: 35 }, d: '+35 fame' },
+  carne: { n: 'Carne cruda', st: 10, use: { hun: 10, hp: -6 }, d: 'Cuocila al fuoco: cruda fa male (-6 vita)' }, carnecotta: { n: 'Carne cotta', st: 10, use: { hun: 38 }, d: '+38 fame' },
   acqua: { n: 'Bottiglia d\'acqua', st: 5, use: { thi: 40 }, d: '+40 sete' }, bende: { n: 'Bende', st: 5, use: { hp: 30 }, d: '+30 vita' }, medkit: { n: 'Kit medico', st: 3, use: { hp: 75 }, d: '+75 vita' },
   ascia: { n: 'Ascia di pietra', slot: 'mano', tool: 'axe', dmg: 14, rng: 1.9, dur: 60, d: 'Taglia alberi più in fretta' },
   piccone: { n: 'Piccone di pietra', slot: 'mano', tool: 'pick', dmg: 10, rng: 1.8, dur: 60, d: 'Scava pietra più in fretta' },
@@ -66,6 +67,11 @@ const LOOT = {
   comodino: { n: 'Comodino', empty: .45, t: [['bende', 1, 1, .35], ['chiodi', 1, 4, .3], ['acqua', 1, 1, .25], ['medkit', 1, 1, .04], ['munizioni', 2, 4, .06], ['pistola', 1, 1, .015]] },
   libreria: { n: 'Libreria', empty: .5, t: [['stoffa', 1, 1, .4], ['chiodi', 2, 4, .3], ['metallo', 1, 1, .25], ['legno', 1, 2, .3]] },
   lavabo: { n: 'Mobiletto del bagno', empty: .35, t: [['bende', 1, 2, .55], ['medkit', 1, 1, .1], ['acqua', 1, 1, .2]] },
+  campeggio: { n: 'Cassa del campeggio', empty: .1, t: [['cibo', 1, 3, .7], ['acqua', 1, 2, .6], ['stoffa', 1, 3, .5], ['bende', 1, 2, .35], ['pile', 1, 2, .25], ['zaino', 1, 1, .06], ['ascia', 1, 1, .08]] },
+  chiesa: { n: 'Dietro l\'altare', empty: .1, t: [['bende', 1, 3, .6], ['acqua', 1, 2, .5], ['cibo', 1, 2, .5], ['medkit', 1, 1, .2], ['stoffa', 1, 2, .4], ['munizioni', 2, 6, .15]] },
+  antenna: { n: 'Quadro elettrico', empty: .1, t: [['pile', 1, 3, .7], ['metallo', 2, 4, .6], ['chiodi', 2, 6, .4], ['spranga', 1, 1, .12], ['munizioni', 2, 5, .1]] },
+  barca: { n: 'Barca', empty: .1, t: [['cibo', 1, 3, .6], ['acqua', 1, 3, .6], ['stoffa', 1, 2, .4], ['chiodi', 2, 5, .3], ['pistola', 1, 1, .05], ['munizioni', 2, 5, .15]] },
+  frutteto: { n: 'Cassetta di frutta', empty: .05, t: [['bacche', 3, 7, .9], ['cibo', 1, 2, .35], ['acqua', 1, 1, .25]] },
   bandit: { n: 'Bandito', empty: 0, t: [['cibo', 1, 3, .7], ['acqua', 1, 2, .6], ['bende', 1, 2, .45], ['chiodi', 3, 8, .4], ['metallo', 1, 3, .4], ['medkit', 1, 1, .15], ['giacca', 1, 1, .12], ['elmetto', 1, 1, .06], ['munizioni', 3, 8, .3], ['pistola', 1, 1, .07]] },
   npc: { n: 'Sopravvissuto', empty: .2, t: [['cibo', 1, 1, .4], ['acqua', 1, 1, .4], ['stoffa', 1, 2, .4]] },
   airdrop: { n: 'Rifornimenti', empty: 0, t: [['pile', 2, 4, .6], ['munizioni', 6, 16, .8], ['pistola', 1, 1, .25], ['fucile', 1, 1, .15], ['medkit', 1, 2, .6], ['cibo', 2, 4, .7], ['acqua', 2, 4, .7], ['giubbotto', 1, 1, .2], ['elmetto', 1, 1, .25], ['zainog', 1, 1, .12], ['machete', 1, 1, .15], ['metallo', 3, 6, .4]] },
@@ -129,7 +135,7 @@ const SKMAX = 5;
 const sk = k => (G && G.sk && G.sk[k]) || 0;
 const xpNeed = L => 14 + L * 7;
 function gainXP(n, x, z) {
-  if (!G || S.dead) return; G.xp = (G.xp || 0) + n;
+  if (!G || S.dead) return; if (partyHas('insegnante')) n = Math.round(n * 1.15 + .3); G.xp = (G.xp || 0) + n;
   if (n >= 3 && x !== undefined) floater(x, 2.9, z, '+' + n + ' XP', '#9fe36a');
   let up = false; while (G.xp >= xpNeed(G.lvl || 0)) { G.xp -= xpNeed(G.lvl || 0); G.lvl = (G.lvl || 0) + 1; up = true; }
   if (up) { SFX.levelup(); toast('Livello ' + G.lvl + '! Spendilo al Tavolo del sopravvissuto', '#9fe36a'); }
@@ -137,7 +143,7 @@ function gainXP(n, x, z) {
 }
 function xpBar() { if (!G) return; const e = $('xp'); e.firstChild.style.width = Math.min(100, (G.xp || 0) / xpNeed(G.lvl || 0) * 100) + '%'; e.lastChild.textContent = G.lvl || 0; e.lastChild.hidden = !G.lvl; }
 const takenMul = () => (1 - Math.min(.6, armor() / 100)) * (1 - .07 * sk('robustezza'));
-function wear() { const w = G.eq.mano; if (!w) return; if (RND() < .15 * sk('artigiano')) return; w.d--; if (w.d <= 0) { toast(IT[w.id].n + ' si è rotta!', '#ff6a5a'); G.eq.mano = null; refreshHero(); } }
+function wear() { const w = G.eq.mano; if (!w) return; if (partyHas('meccanico') && RND() < .5) return; if (RND() < .15 * sk('artigiano')) return; w.d--; if (w.d <= 0) { toast(IT[w.id].n + ' si è rotta!', '#ff6a5a'); G.eq.mano = null; refreshHero(); } }
 
 /* ================= RENDERER ================= */
 const cv = $('c'), ren = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
@@ -579,6 +585,8 @@ async function buildIcons() {
     stoffa: () => grp(ms(Box(.8, .14, .55), '#d8c8a0', 0, .07, 0), ms(Box(.75, .14, .5), '#6a8ab0', .03, .21, 0, 0, .15, 0), ms(Box(.7, .12, .48), '#b05a4a', -.02, .34, .02, 0, -.1, 0)),
     chiodi: () => { const g = new T.Group(); for (let i = 0; i < 6; i++) { const a = i * 1.1; g.add(grp(ms(Cyl(.025, .025, .55, 6), '#a8a8a0', 0, 0, 0), ms(Cyl(.07, .07, .03, 10), '#8a8a84', 0, .28, 0))); g.children[i].position.set(Math.cos(a) * .2, .05, Math.sin(a) * .2); g.children[i].rotation.set(PI / 2, a, .3); } return g; },
     bacche: () => { const g = new T.Group(); [[0, .15, 0], [.18, .12, .1], [-.16, .12, .1], [.05, .12, -.18], [-.1, .3, -.02], [.12, .3, .02]].forEach(([x, y, z]) => g.add(ms(Sph(.13), '#d23a3a', x, y, z))); g.add(ms(Sph(.25, 8, 4), '#4f9a3e', -.15, .35, -.15, 0, 0, .8)); g.children[g.children.length - 1].scale.set(1, .25, .6); return g; },
+    carne: () => grp(ms(new T.SphereGeometry(.42, 14, 8), '#c8404a', 0, .14, 0, 0, 0, 0), ms(new T.SphereGeometry(.3, 12, 8), '#f0d8c8', .18, .2, .1), ms(Cyl(.06, .06, .6, 8), '#f2ece0', -.35, .16, 0, 0, 0, PI / 2), ms(new T.SphereGeometry(.09, 8, 6), '#f2ece0', -.66, .16, 0)),
+    carnecotta: () => grp(ms(new T.SphereGeometry(.42, 14, 8), '#8a4a22', 0, .14, 0), ms(Box(.5, .03, .06), '#4a2410', 0, .4, .1, 0, .5, 0), ms(Box(.5, .03, .06), '#4a2410', 0, .4, -.1, 0, .5, 0), ms(Cyl(.06, .06, .6, 8), '#f2ece0', -.35, .16, 0, 0, 0, PI / 2), ms(new T.SphereGeometry(.09, 8, 6), '#f2ece0', -.66, .16, 0)),
     cibo: () => grp(ms(Cyl(.3, .3, .5, 16), '#c8c8c0', 0, .25, 0), ms(Cyl(.305, .305, .28, 16), '#d84a2a', 0, .25, 0), ms(Cyl(.26, .26, .02, 16), '#e8e8e0', 0, .51, 0)),
     acqua: () => grp(ms(Cyl(.2, .2, .6, 14), '#7ac8f0', 0, .3, 0), ms(Cyl(.08, .2, .2, 14), '#7ac8f0', 0, .7, 0), ms(Cyl(.085, .085, .14, 12), '#2a5ab0', 0, .86, 0), ms(Cyl(.205, .205, .2, 14), '#f0f0f0', 0, .32, 0)),
     bende: () => grp(ms(Cyl(.28, .28, .34, 18), '#f2efe6', 0, .28, 0, PI / 2, 0, 0), ms(Cyl(.08, .08, .35, 10), '#d8d4c8', 0, .28, 0, PI / 2, 0, 0), ms(Box(.34, .02, .5), '#f2efe6', .1, .02, .35, 0, .3, 0)),
@@ -692,9 +700,9 @@ function refreshHero() {
 
 /* ================= MONDO ================= */
 const chunks = new Map();
-/* paesi e città: uno ogni 6 chunk (circa 190 m), agli incroci delle strade principali */
-const SG = 6;
-function settle(ix, iz) { if (ix === 0 && iz === 0) return 'town'; const h = h01(ix, iz, G.seed + 21); return h < .24 ? 'city' : h < .8 ? 'town' : null; }
+/* paesi e città: agli incroci delle strade principali, uno ogni 9 chunk (circa 290 m); in un terzo degli incroci non c'è niente */
+const SG = 9;
+function settle(ix, iz) { if (ix === 0 && iz === 0) return 'town'; const h = h01(ix, iz, G.seed + 21); return h < .15 ? 'city' : h < .66 ? 'town' : null; }
 function settlementAt(cx, cz) {
   const ix = Math.round(cx / SG), iz = Math.round(cz / SG), dx = Math.abs(cx - ix * SG), dz = Math.abs(cz - iz * SG), t = settle(ix, iz); if (!t) return null;
   if (t === 'city') return (dx <= 1 && dz <= 1) || (dx === 2 && dz === 0) || (dz === 2 && dx === 0) ? 'city' : null;
@@ -861,6 +869,10 @@ function genChunk(cx, cz) {
     const sg = merge([part(new T.CircleGeometry(wr + 1.2, 28), '#8a7c52', wx, .04, wz, -PI / 2)]); ch.group.add(new T.Mesh(sg, VM)); ch.disp.push(sg);
     ch.col.push({ t: 'c', x: wx, z: wz, r: wr - .4, water: 1 });
   }
+  // luoghi tra un paese e l'altro, cartelli e cartelloni
+  ch.ints = []; ch.hide = []; ch.smokes = []; ch.flames = []; ch.blink = []; ch.walk = [];
+  ch.poi = poiAt(cx, cz); if (ch.poi) buildPOI(ch, ch.poi, ok, occ);
+  roadFeat(ch, cx, cz, ok, occ, rX, rZ, rng(hi(cx, cz, G.seed + 77)));
   // case
   const hid = () => cx + ',' + cz + ',h' + ch.houses.length;
   const sr = rng(hi(cx, cz, G.seed + 911)), far = Math.hypot(cx, cz) > 2.5;
@@ -976,6 +988,7 @@ function genChunk(cx, cz) {
   for (let i = 0; i < N[0]; i++) { const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS, s = .8 + r() * .6; if (!ok(x, z, 1.2 * s)) continue; occ.push({ x, z, hx: 1.1 * s }); const pine = biome === 'forest' ? r() < .65 : r() < .45; addRes('tree', (pine ? 'pine' : 'oak') + ((r() * 2) | 0), x, z, s); }
   for (let i = 0; i < N[1]; i++) { const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS, s = .45 + r() * .7; if (!ok(x, z, s)) continue; occ.push({ x, z, hx: s }); addRes('rock', 'rock' + ((r() * 3) | 0), x, z, s); }
   for (let i = 0; i < N[2]; i++) { const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS, s = .9 + r() * .4; if (!ok(x, z, .8)) continue; occ.push({ x, z, hx: .8 }); const R = addRes('bush', 'bush', x, z, s); R.berries = R.alive; R.alive = true; if (R.berries) (inst.berry = inst.berry || []).push(R); }
+  for (const [x, z, t] of ch.orchard || []) { if (t === 'tree') addRes('tree', 'oak' + ((r() * 2) | 0), x, z, .8); else { const R = addRes('bush', 'bush', x, z, 1); R.berries = R.alive; R.alive = true; if (R.berries) (inst.berry = inst.berry || []).push(R); } }
   const dm = new T.Object3D();
   for (const key in inst) {
     const list = inst[key], geo = key === 'berry' ? GEO.berry : key === 'bush' ? GEO.bush : GEO[key.slice(0, -1)][+key.slice(-1)];
@@ -991,7 +1004,7 @@ function genChunk(cx, cz) {
   return ch;
 }
 function setInst(R, show, berry) { const im = berry ? R.bim : R.im, ii = berry ? R.bii : R.ii; if (!im) return; const d = new T.Object3D(); d.position.set(R.x, 0, R.z); d.rotation.set(0, R.rot, 0); d.scale.setScalar(show ? R.s : 0); d.updateMatrix(); im.setMatrixAt(ii, d.matrix); im.instanceMatrix.needsUpdate = true; }
-function dropChunk(k, ch) { for (const n of npcs.slice()) if (n.chunk === k && !n.follow) removeNpc(n); scene.remove(ch.group); ch.group.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); for (const g of ch.disp) g.dispose(); chunks.delete(k); }
+function dropChunk(k, ch) { for (const n of npcs.slice()) if (n.chunk === k && !n.follow) removeNpc(n); for (const f of ch.flames || []) { const i = flames.indexOf(f); if (i >= 0) flames.splice(i, 1); } scene.remove(ch.group); ch.group.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); for (const g of ch.disp) g.dispose(); chunks.delete(k); }
 function updateChunks() {
   const pcx = Math.round(G.p.x / CS), pcz = Math.round(G.p.z / CS);
   for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) if (!chunks.has((pcx + dx) + ',' + (pcz + dz))) {
@@ -1020,7 +1033,8 @@ function collide(e, rad, zomb) {
   let hitB = null;
   for (const ch of chunks.values()) {
     if (Math.abs(ch.ox - e.x) > CS || Math.abs(ch.oz - e.z) > CS) continue;
-    for (const c of ch.col) { if (c.res && !c.res.alive) continue; const ext = c.t === 'c' ? c.r : Math.max(c.hw, c.hd); if (Math.abs(c.x - e.x) > ext + 1 || Math.abs(c.z - e.z) > ext + 1) continue; pushOut(e, rad, c); }
+    const onPier = ch.walk && ch.walk.length && ch.walk.some(w => e.x > w.x0 && e.x < w.x1 && e.z > w.z0 && e.z < w.z1);
+    for (const c of ch.col) { if (c.res && !c.res.alive) continue; if (onPier && c.water) continue; const ext = c.t === 'c' ? c.r : Math.max(c.hw, c.hd); if (Math.abs(c.x - e.x) > ext + 1 || Math.abs(c.z - e.z) > ext + 1) continue; pushOut(e, rad, c); }
   }
   for (const b of builds) { if (!b.col || (b.k === 'porta' && !zomb)) continue; if (Math.abs(b.x - e.x) > 3 || Math.abs(b.z - e.z) > 3) continue; if (pushOut(e, rad, b.col)) hitB = b; }
   return hitB;
@@ -1147,7 +1161,7 @@ const watchOn = () => { const w = watch(); return !!(w && (w.b == null || w.b > 
 function watchTick(dt) {
   const w = watch(); if (w) { if (w.b == null) w.b = 100; if (w.b > 0) { w.b = Math.max(0, w.b - dt * 100 / (CYC * 2.5)); if (w.b <= 0) toast('⌚ Smartwatch scarico: servono pile', '#ff6a5a'); else if (w.b < 15 && !S.lowBat) { S.lowBat = 1; toast('⌚ Batteria bassa', '#ffd36a'); } } if (w.b > 20) S.lowBat = 0; }
   const on = watchOn(); if (on !== S.wOn) { S.wOn = on; $('map').hidden = !on; $('mapw').hidden = !on; $('compass').hidden = on; }
-  if (!on) $('compass').firstChild.style.transform = `rotate(${(-camYaw + PI) * 180 / PI}deg)`;
+  if (!on) { $('compass').firstChild.style.transform = `rotate(${camYaw * 180 / PI}deg)`; compassMarks(); }
 }
 function markMenu() {
   if (!watchOn()) return; G.marks = G.marks || [];
@@ -1171,6 +1185,7 @@ function killZombie(z, drop, byNpc) {
 }
 const rings = [];
 function noise(x, z, r, show) {
+  r *= wxNoise();
   for (const zb of zs) if (zb.state !== 'chase' && Math.hypot(zb.x - x, zb.z - z) < r) { zb.state = 'inv'; zb.tx = x + (RND() - .5) * 2; zb.tz = z + (RND() - .5) * 2; zb.look = 0; }
   if (show) { const m = new T.Mesh(new T.RingGeometry(.9, 1, 40), new T.MeshBasicMaterial({ color: '#ffe7a8', transparent: true, opacity: .6, depthWrite: false })); m.rotation.x = -PI / 2; m.position.set(x, .1, z); scene.add(m); rings.push({ m, r, t: 0 }); }
 }
@@ -1218,7 +1233,7 @@ function renderPanel() {
     h += '<div class="skl">' + SKILLS.map(([k, n, d, e]) => { const L = sk(k), cost = L + 1, max = L >= SKMAX; return `<div class="skr"><div class="skt"><b>${n}</b><small>${d} · ${e} per livello</small><div class="pips">${Array.from({ length: SKMAX }, (_, i) => `<span class="${i < L ? 'on' : ''}"></span>`).join('')}</div></div><button class="mini" data-sk="${k}" ${max || G.lvl < cost ? 'disabled' : ''}>${max ? 'Max' : 'Costa ' + cost}</button></div>`; }).join('') + '</div>';
     h += '<div class="empty" style="padding:8px 0">Guadagni XP uccidendo, frugando, costruendo, reclutando e sopravvivendo alle notti.</div>';
   } else if (panelMode === 'cont') {
-    $('ptitle').textContent = LOOT[openCont.k] ? LOOT[openCont.k].n : 'Cassa';
+    $('ptitle').textContent = openCont.title || (LOOT[openCont.k] ? LOOT[openCont.k].n : 'Cassa');
     const arr = G.cont[openCont.id], cap = openCont.cap || 6;
     h += `<div class="sec"><span>Contenuto</span>${arr.some(x => x) ? '<button class="mini" data-all="1">Prendi tutto</button>' : ''}</div><div class="grid">`;
     for (let i = 0; i < cap; i++) h += cellHtml(arr[i], `data-cont="${i}"`);
@@ -1264,7 +1279,7 @@ function useItem(s, i) {
   if (s.id === 'pile') { const w = watch() || G.inv.find(x => x && x.id === 'smartwatch'); if (!w) { toast('Non hai uno smartwatch da ricaricare'); return; } if ((w.b || 0) >= 99) { toast('Lo smartwatch è già carico'); return; } w.b = Math.min(100, (w.b || 0) + 50); s.n--; if (!s.n) { G.inv[i] = null; sel = null; } toast('⌚ Smartwatch al ' + Math.round(w.b) + '%', '#6ad0ff'); SFX.pickup(); return; }
   const u = IT[s.id].use, p = G.p;
   p.hp = Math.min(100, p.hp + (u.hp || 0)); p.hun = Math.min(100, p.hun + (u.hun || 0)); p.thi = Math.min(100, p.thi + (u.thi || 0));
-  (s.id === 'acqua' ? SFX.drink : SFX.eat)(); s.n--; if (!s.n) { G.inv[i] = null; sel = null; } toast(s.id === 'acqua' ? 'Bevi' : u.hp ? 'Ti curi le ferite' : 'Mangi'); bars();
+  (s.id === 'acqua' ? SFX.drink : SFX.eat)(); s.n--; if (!s.n) { G.inv[i] = null; sel = null; } toast(s.id === 'acqua' ? 'Bevi' : u.hp > 0 ? 'Ti curi le ferite' : 'Mangi'); bars();
 }
 function equip(i) {
   const s = G.inv[i], it = IT[s.id], old = G.eq[it.slot];
@@ -1386,17 +1401,18 @@ $('bPlace').onclick = () => {
 };
 
 /* ================= AZIONI ================= */
-const LABEL = { talk: 'Parla', grab: 'Raccogli', chop: 'Taglia', mine: 'Scava', pick: 'Raccogli', search: 'Fruga', open: 'Apri', drink: 'Bevi', sleep: 'Dormi', bench: 'Banco', table: 'Abilità', none: '' };
-const CTXI = { talk: '💬', grab: '✋', chop: '🪓', mine: '⛏️', pick: '🫐', search: '🔍', open: '📦', drink: '💧', sleep: '🛏️', bench: '🔨', table: '📖', none: '✋' };
+const LABEL = { revive: 'Rialza', cook: 'Cuoci', climb: 'Sali', read: 'Leggi', talk: 'Parla', grab: 'Raccogli', chop: 'Taglia', mine: 'Scava', pick: 'Raccogli', search: 'Fruga', open: 'Apri', drink: 'Bevi', sleep: 'Dormi', bench: 'Banco', table: 'Abilità', none: '' };
+const CTXI = { revive: '🩹', cook: '🍖', climb: '🪜', read: '📜', talk: '💬', grab: '✋', chop: '🪓', mine: '⛏️', pick: '🫐', search: '🔍', open: '📦', drink: '💧', sleep: '🛏️', bench: '🔨', table: '📖', none: '✋' };
 function context() {
   const p = G.p, w = weapon(), wr = w ? (w.gun && !count('munizioni') ? 1.6 : w.rng) : 1.6;
   let best = null, bd = 1e9;
-  for (const n of npcs) { if (n.hostile || n.stealing || (n.type === 'bandit' && !n.paid)) continue; const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 2.2 && d < bd) { bd = d; best = { k: 'talk', tg: n }; } }
+  for (const n of npcs) if (n.down != null && Math.hypot(n.x - p.x, n.z - p.z) < 2.2) return { k: 'revive', tg: n };
+  for (const n of npcs) { if (n.down != null || n.hostile || n.stealing || (n.type === 'bandit' && !n.paid)) continue; const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 2.2 && d < bd) { bd = d; best = { k: 'talk', tg: n }; } }
   if (best) return best;
   bd = 2.4;
   for (const ch of chunks.values()) {
     if (Math.abs(ch.ox - p.x) > CS || Math.abs(ch.oz - p.z) > CS) continue;
-    for (const c of ch.conts) { const d = Math.hypot(c.ix - p.x, c.iz - p.z) - (c.car ? .4 : 0); if (d < 1.25 && d < bd) { bd = d; best = { k: G.cont[c.id] ? 'open' : 'search', tg: c }; } }
+    for (const c of ch.conts) { const d = Math.hypot(c.ix - p.x, c.iz - p.z) - (c.car ? .4 : 0); if (d < 1.25 && G.cont[c.id] && G.contT && G.contT[c.id] != null && G.t - G.contT[c.id] > 3 * CYC && !G.cont[c.id].some(x => x)) { delete G.cont[c.id]; delete G.contT[c.id]; } if (d < 1.25 && d < bd) { bd = d; best = { k: G.cont[c.id] ? 'open' : 'search', tg: c }; } }
     if (best) continue;
     for (const R of ch.res) {
       if (Math.abs(R.x - p.x) > 4 || Math.abs(R.z - p.z) > 4) continue;
@@ -1404,9 +1420,12 @@ function context() {
       if ((R.k === 'bush' ? R.berries : R.alive) && d < bd) { bd = d; best = { k: R.k === 'tree' ? 'chop' : R.k === 'rock' ? 'mine' : 'pick', tg: R }; }
     }
     if (ch.water) { const d = Math.hypot(ch.water.x - p.x, ch.water.z - p.z) - ch.water.r; if (d < 1.8 && d < bd) { bd = d; best = { k: 'drink', tg: ch.water }; } }
+    for (const it of ch.ints || []) { if (it.k === 'read' && G.poi && G.poi['d' + it.P.id]) continue; const d = Math.hypot(it.x - p.x, it.z - p.z) - (it.r || 0); if (d < 1.6 && d < bd + .4) { bd = d; best = { k: it.k, tg: it }; } }
     for (const pk of ch.picks || []) { if (pk.done) continue; const d = Math.hypot(pk.x - p.x, pk.z - p.z); if (d < 1.4 && d < bd + .3) { bd = d; best = { k: 'grab', tg: pk }; } }
   }
+  if (count('carne') && nearFlame(2.6) && bd > .8) { bd = .8; best = { k: 'cook', tg: G.p }; }
   for (const k in evObjs) { const c = evObjs[k].cont, d = Math.hypot(c.ix - p.x, c.iz - p.z); if (d < 2 && d < bd + .5) { bd = d; best = { k: G.cont[c.id] ? 'open' : 'search', tg: c }; } }
+  for (const f of feasts) { const c = f.c, d = Math.hypot(c.x - p.x, c.z - p.z); if (d < 1.8 && d < bd + .5) { bd = d; best = { k: G.cont[c.id] ? 'open' : 'search', tg: c }; } }
   for (const cp of corpses) { const d = Math.hypot(cp.c.x - p.x, cp.c.z - p.z); if (d < 1.8 && d < bd + .5 && G.cont[cp.c.id]) { bd = d; best = { k: 'open', tg: cp.c }; } }
   for (const b of builds) {
     const d = Math.hypot(b.x - p.x, b.z - p.z);
@@ -1429,6 +1448,7 @@ function pickTarget(range) {
   const test = (o) => { const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz); if (d > range + .5) return; let sc = d; if (mv) sc -= ((dx * mv.x + dz * mv.z) / (d || 1)) * Math.min(3, range * .4); if (S.tgt === o) sc -= .6; if (sc < bs) { bs = sc; best = o; } };
   for (const z of zs) if (z.hp > 0) test(z);
   for (const n of npcs) if (isFoe(n)) test(n);
+  for (const a of ans) if (a.hp > 0 && a.k !== 'corvo' && (a.k === 'cane' || a.d < range)) test(a);
   return best;
 }
 function moveDir() {
@@ -1440,6 +1460,7 @@ function hitFoe(z, dmg, sneaky, push) {
   const p = G.p; dmg = Math.round(dmg);
   floater(z.x, 2.3, z.z, String(dmg), sneaky ? '#9fd67a' : '#ffd36a'); blood(z.x, z.z);
   if (z.isNpc) { npcHit(z, dmg, true); return; }
+  if (z.isAn) { animalHit(z, dmg); return; }
   z.hp -= dmg; z.hit = .18;
   if (push) { const d = Math.hypot(z.x - p.x, z.z - p.z) || 1; z.x += (z.x - p.x) / d * push; z.z += (z.z - p.z) / d * push; z.stun = .35; }
   if (z.hp <= 0) killZombie(z, true); else { z.state = 'chase'; z.last = G.t; z.tx = p.x; z.tz = p.z; }
@@ -1500,6 +1521,10 @@ function act() {
   if (c.k === 'table') { S.hold = false; openSkills(); return; }
   if (c.k === 'sleep') { S.hold = false; sleep(); return; }
   if (c.k === 'talk') { S.hold = false; openDialog(c.tg); return; }
+  if (c.k === 'revive') { S.hold = false; S.cd = .6; reviveNpc(c.tg); return; }
+  if (c.k === 'cook') { S.hold = false; S.cd = .6; cookMeat(); return; }
+  if (c.k === 'climb') { S.hold = false; S.cd = 1; towerView(c.tg.P); return; }
+  if (c.k === 'read') { S.hold = false; readDiary(c.tg); return; }
   if (c.k === 'none') return;
   if (c.k === 'grab') { const pk = c.tg; if (gain(pk.item, 1, pk.x, pk.z, 1)) { SFX.pickup(); pk.done = true; G.taken[pk.id] = G.t; pk.mesh.visible = false; S.swing = (S.swing || 0); S.cd = .3; } return; }
   S.sw = .3; S.swing = (S.swing || 0) + 1;
@@ -1532,7 +1557,7 @@ function roll(k) {
 }
 function finishSearch(c) {
   S.search = null; bA.style.setProperty('--p', 0); S.hold = false;
-  G.cont[c.id] = c.looted && RND() < .75 ? [] : roll(c.k); G.loots++; gainXP(3, c.x, c.z); if (c.looted && !G.cont[c.id].length && !S.tipLoot) { S.tipLoot = 1; toast('Qualcuno è passato prima di te…', '#c9c0aa'); }
+  G.cont[c.id] = c.looted && RND() < .75 ? [] : roll(c.k); G.contT = G.contT || {}; G.contT[c.id] = G.t; G.loots++; gainXP(3, c.x, c.z); if (c.looted && !G.cont[c.id].length && !S.tipLoot) { S.tipLoot = 1; toast('Qualcuno è passato prima di te…', '#c9c0aa'); }
   if (c.mesh) c.mesh.geometry = GEO.crate[1];
   if (!G.cont[c.id].length) { toast('Vuoto. Niente di utile.'); floater(c.x, 2, c.z, 'vuoto', '#a89f8a'); save(); return; }
   openContainer(c, 6); save();
@@ -1610,6 +1635,8 @@ function npcHit(n, dmg, byPlayer) {
   n.hp -= dmg; n.hit = .2; floater(n.x, 2.3, n.z, '-' + Math.round(dmg), '#ffb48a');
   if (byPlayer && n.type === 'bandit') npcs.forEach(q => { if (q.type === 'bandit' && Math.hypot(q.x - n.x, q.z - n.z) < 14) { q.hostile = true; q.sit = false; } });
   if (byPlayer && !n.hostile && !n.stealing) { n.hostile = true; n.follow = false; if (n.type !== 'bandit') toast(n.name + ' ora è ostile!', '#ff6a5a'); }
+  if (n.down != null) { n.down -= 5; return; }
+  if (n.hp <= 0 && n.follow && !byPlayer) { downNpc(n); return; }
   if (n.hp <= 0) { if (byPlayer) gainXP(n.type === 'bandit' ? 15 : 6, n.x, n.z); npcDie(n); }
 }
 function npcDie(n) {
@@ -1630,11 +1657,12 @@ function betray(n) {
   floater(n.x, 2.4, n.z, 'Grazie per le provviste!', '#ff6a5a'); hotSig = ''; saveFollowers(); save();
 }
 const followers = () => npcs.filter(n => n.follow);
-function saveFollowers() { if (G) G.followers = followers().map(n => ({ id: n.id, type: n.type, name: n.name, kind: n.kind, hp: n.hp, weapon: n.weapon, mode: n.mode, betrayT: n.betrayT, inv: n.inv })); }
+function saveFollowers() { if (G) G.followers = followers().map(n => ({ id: n.id, type: n.type, name: n.name, kind: n.kind, hp: Math.max(1, n.hp), max: n.max, weapon: n.weapon, mode: n.mode, betrayT: n.betrayT, inv: n.inv, mor: n.mor, miss: n.miss, lastMeal: n.lastMeal })); }
 function updateNpcs(dt, night, hidden) {
   const p = G.p, bench = builds.find(b => b.k === 'banco');
   for (let i = npcs.length - 1; i >= 0; i--) {
     const n = npcs[i], dx = p.x - n.x, dz = p.z - n.z, d = Math.hypot(dx, dz); n.d = d; n.cd -= dt; n.hit = (n.hit || 0) - dt;
+    if (n.down != null) { n.down -= dt; if (n.down <= 0) { n.down = null; npcDie(n); } continue; }
     if (d > 60 && !n.follow) { if (n.stealing) G.npcGone[n.id] = 1; removeNpc(n); continue; }
     let tx = null, tz = null, sp = 0, st = n.sit ? 'sit' : 'idle';
     let zt = null, zd = n.follow ? 9 : 6; for (const z of zs) { const q = Math.hypot(z.x - n.x, z.z - n.z); if (q < zd) { zd = q; zt = z; } }
@@ -1645,10 +1673,11 @@ function updateNpcs(dt, night, hidden) {
     } else if (n.type === 'bandit' && !n.paid) {
       if (!n.alert && npcSees(n, d, night, hidden)) { n.alert = true; n.sit = false; floater(n.x, 2.5, n.z, '!', '#ff6a5a'); }
       if (n.alert) { if (d > 3.2) { tx = p.x; tz = p.z; sp = 3.2; st = 'walk'; } else if (!n.demanded) { n.demanded = true; S.hold = false; openDialog(n, 'demand'); } }
+      else if (n.travel) { tx = n.x + n.travel.dx * 3; tz = n.z + n.travel.dz * 3; sp = 1.6; st = 'walk'; }
     } else if (n.paid) { tx = n.hx + 30; tz = n.hz + 30; sp = 2; st = 'walk'; }
     else if (zt && (n.follow || zd < 4)) {
       n.sit = false; tx = zt.x; tz = zt.z; sp = zd > 1.4 ? 3.8 : 0; st = sp ? 'run' : 'idle';
-      if (zd < 1.6 && n.cd <= 0) { n.cd = .9; n.atkT = .5; playA(n.c, 'attack', .08, true, true); n.c.acts.attack && (n.c.acts.attack.timeScale = 2.4); n.rot = Math.atan2(zt.x - n.x, zt.z - n.z); zt.hp -= n.weapon ? 20 : 11; zt.hit = .18; if (zt.state !== 'chase') { zt.state = 'inv'; zt.tx = n.x; zt.tz = n.z; } noise(n.x, n.z, 5, false); if (zt.hp <= 0) killZombie(zt, false, true); }
+      if (zd < 1.6 && n.cd <= 0) { n.cd = .9; n.atkT = .5; playA(n.c, 'attack', .08, true, true); n.c.acts.attack && (n.c.acts.attack.timeScale = 2.4); n.rot = Math.atan2(zt.x - n.x, zt.z - n.z); zt.hp -= (n.weapon ? 20 : 11) * (n.follow ? ({ cacciatore: 1.5, poliziotto: 1.25 }[bio(n).job.k] || 1) : 1); zt.hit = .18; if (zt.state !== 'chase') { zt.state = 'inv'; zt.tx = n.x; zt.tz = n.z; } noise(n.x, n.z, 5, false); if (zt.hp <= 0) killZombie(zt, false, true); }
     } else if (n.follow) {
       n.sit = false;
       const goal = n.mode === 'base' && bench ? { x: bench.x + 1.5, z: bench.z + 1.5 } : n.mode === 'wait' ? { x: n.wx, z: n.wz } : null;
@@ -1657,6 +1686,7 @@ function updateNpcs(dt, night, hidden) {
       if (n.betrayT != null) { n.betrayT -= dt; if (n.betrayT <= 0 || (p.hp < 40 && zs.some(z => z.state === 'chase'))) betray(n); }
     } else {
       if (d < 7) { n.rot += angDiff(Math.atan2(dx, dz), n.rot) * Math.min(1, dt * 3); if (n.sit && d < 4) n.sit = false; }
+      else if (n.travel) { tx = n.x + n.travel.dx * 3; tz = n.z + n.travel.dz * 3; sp = 1.5; st = 'walk'; }
       else if (n.roam) { n.wa = n.wa ?? RND() * 6.28; if (RND() < dt * .3) n.wa += (RND() - .5) * 2; tx = n.x + Math.sin(n.wa); tz = n.z + Math.cos(n.wa); if (Math.hypot(n.x - n.hx, n.z - n.hz) > 12) { tx = n.hx; tz = n.hz; } sp = 1.2; st = 'walk'; }
     }
     if (tx != null && sp > 0) { const vx = tx - n.x, vz = tz - n.z, vd = Math.hypot(vx, vz); if (vd > .2) { n.x += vx / vd * sp * dt; n.z += vz / vd * sp * dt; n.rot += angDiff(Math.atan2(vx, vz), n.rot) * Math.min(1, dt * 8); } }
@@ -1700,27 +1730,8 @@ function openDialog(n, mode) {
       { t: 'Rifiuta e combatti', cls: 'red', f: () => { npcs.filter(q => q.type === 'bandit' && Math.hypot(q.x - n.x, q.z - n.z) < 12).forEach(q => { q.hostile = true; q.sit = false; }); dlgClose(); toast('Preparati a combattere!', '#ff6a5a'); } }
     ]);
   }
-  if (n.follow) {
-    const hasBench = builds.some(b => b.k === 'banco');
-    return dlgShow(n, n.mode === 'wait' ? 'Resto qui finché non mi chiami.' : n.mode === 'base' ? 'Tengo d\'occhio la base.' : 'Sono con te. Cosa facciamo?', [
-      { t: 'Seguimi', f: () => { n.mode = 'follow'; saveFollowers(); dlgClose(); } },
-      { t: 'Aspetta qui', f: () => { n.mode = 'wait'; n.wx = n.x; n.wz = n.z; saveFollowers(); dlgClose(); } },
-      { t: 'Difendi la base', dis: !hasBench, f: () => { n.mode = 'base'; saveFollowers(); dlgClose(); } },
-      { t: 'Lascia il gruppo', cls: 'red', f: () => { n.follow = false; n.betrayT = null; n.hx = n.x; n.hz = n.z; n.roam = 1; saveFollowers(); dlgClose(); } },
-      { t: 'Chiudi', f: dlgClose }
-    ]);
-  }
-  talkMenu(n, pickLine(LINES.hello));
-}
-function talkMenu(n, text) {
-  const opts = [
-    { t: 'Chi sei?', f: () => talkMenu(n, pickLine(n.type === 'trait' ? LINES.who_trait : LINES.who_civ)) },
-    { t: 'Osserva bene', dis: n.observed, f: () => { n.observed = true; const r = RND(); const line = n.type === 'trait' ? (r < .75 ? pickLine(LINES.clue_trait) : pickLine(LINES.clue_vague)) : (r < .85 ? pickLine(LINES.clue_civ) : pickLine(LINES.clue_vague)); talkMenu(n, '(' + line + ')'); } },
-    { t: 'Scambiamo?', dis: !n.inv.length, f: () => tradeMenu(n) },
-    { t: 'Unisciti a me', f: () => recruitMenu(n) },
-    { t: 'Ciao', f: dlgClose }
-  ];
-  dlgShow(n, text, opts);
+  if (n.follow) return followerMenu(n);
+  greet(n);
 }
 function tradeMenu(n) {
   const mats = ['legno', 'pietra', 'metallo', 'stoffa', 'chiodi', 'cibo', 'acqua', 'bacche'].filter(k => count(k) > 0).sort((a, b) => count(b) * VAL[b] - count(a) * VAL[a]);
@@ -1733,17 +1744,6 @@ function tradeMenu(n) {
   });
   opts.push({ t: 'Basta così', f: () => talkMenu(n, 'Torna quando vuoi.') });
   dlgShow(n, n.inv.length ? 'Ecco cosa posso darti.' : 'Non mi è rimasto niente.', opts);
-}
-function recruitMenu(n) {
-  if (n.free && followers().length < 3) { n.follow = true; n.mode = 'follow'; n.sit = false; n.roam = 0; n.free = 0; saveFollowers(); gainXP(15, n.x, n.z); dlgShow(n, 'Mi hai salvato la vita. Vengo con te.', [{ t: 'Andiamo', f: dlgClose }]); return; }
-  if (followers().length >= 3) return talkMenu(n, 'Siete già in tanti. Troppe bocche da sfamare.');
-  if (n.type === 'trait') return dlgShow(n, 'Certo, volentieri! Non serve niente. Allora… dove tieni le tue scorte?', [
-    { t: 'Andiamo', f: () => { n.follow = true; n.mode = 'follow'; n.sit = false; n.roam = 0; n.betrayT = 60 + RND() * 120; saveFollowers(); gainXP(10, n.x, n.z); dlgClose(); toast(n.name + ' si unisce a te'); } },
-    { t: 'Ci ho ripensato', f: () => talkMenu(n, 'Peccato. Sarà per un\'altra volta.') }]);
-  const can = count('cibo') >= 2 && count('acqua') >= 1;
-  dlgShow(n, 'Mi unisco, ma ho bisogno di mangiare. Due scatolette e una bottiglia d\'acqua, e sono con te.', [
-    { t: 'Dai 2 scatolette e 1 acqua', dis: !can, f: () => { take('cibo', 2); take('acqua', 1); n.follow = true; n.mode = 'follow'; n.sit = false; n.roam = 0; saveFollowers(); gainXP(10, n.x, n.z); dlgClose(); toast(n.name + ' si unisce a te'); } },
-    { t: can ? 'Non ora' : 'Non le ho', f: () => talkMenu(n, 'Torna quando le avrai. Io resto qui.') }]);
 }
 
 /* ================= INPUT ================= */
@@ -1822,9 +1822,10 @@ function step(dt) {
   const inH = houseAt(p.x, p.z);
   if (inH !== S.inside) { if (S.inside) { S.inside.roof.visible = true; S.inside.full.visible = true; S.inside.cut.visible = false; } if (inH) { inH.roof.visible = false; inH.full.visible = false; inH.cut.visible = true; } S.inside = inH; }
   let hidden = false;
+  if (S.sneak) for (const c2 of chunks.values()) for (const h of c2.hide || []) if (p.x > h.x0 && p.x < h.x1 && p.z > h.z0 && p.z < h.z1) hidden = true;
   if (S.sneak) for (const c2 of chunks.values()) { if (Math.abs(c2.ox - p.x) > CS || Math.abs(c2.oz - p.z) > CS) continue; for (const R of c2.res) if (R.k === 'bush' && Math.abs(R.x - p.x) < 1.3 && Math.abs(R.z - p.z) < 1.3 && Math.hypot(R.x - p.x, R.z - p.z) < 1.2) { hidden = true; break; } if (hidden) break; }
   const ch = chunkAt(p.x, p.z), night = nightW > .5, want = Math.min(16, (night ? 10 : 4) + (ch && ch.biome === 'town' ? 3 : 0) + Math.floor(G.t / CYC));
-  eventTick(dt); watchTick(dt);
+  eventTick(dt); watchTick(dt); worldTick(dt); lifeTick(dt); folkTick(dt); partyTick(dt);
   S.spawnT -= dt;
   if (zs.length < want && S.spawnT <= 0) {
     S.spawnT = night ? 1.5 : 4;
@@ -1835,7 +1836,7 @@ function step(dt) {
   S.plT = (S.plT || 0) - dt;
   if (S.plT <= 0) { S.plT = 1; G.found = G.found || {}; G.guard = G.guard || {};
     for (const c2 of chunks.values()) for (const h of c2.houses) { if (!h.spec) continue; const d = Math.hypot(h.x - p.x, h.z - p.z);
-      if (d < 34 && !G.guard[h.id]) { G.guard[h.id] = 1; const [a, b] = SPEC[h.spec].z, n = pick(a, b) + (nightW > .5 ? 2 : 0); for (let i = 0; i < n; i++) { const dd = h.doors[i % h.doors.length], ang = RND() * 6.28, rr = 1 + RND() * 3; const x = (i % 2 && h.rooms[i % h.rooms.length]) ? h.rooms[i % h.rooms.length].x : dd.ox + Math.sin(ang) * rr, z = (i % 2 && h.rooms[i % h.rooms.length]) ? h.rooms[i % h.rooms.length].z : dd.oz + Math.cos(ang) * rr; if (!blockedAt(x, z, .4)) spawnZombie(x, z, 'idle'); } }
+      if (d < 34 && !G.guard[h.id]) { G.guard[h.id] = G.t + .01; const [a, b] = SPEC[h.spec].z, n = pick(a, b) + (nightW > .5 ? 2 : 0); for (let i = 0; i < n; i++) { const dd = h.doors[i % h.doors.length], ang = RND() * 6.28, rr = 1 + RND() * 3; const x = (i % 2 && h.rooms[i % h.rooms.length]) ? h.rooms[i % h.rooms.length].x : dd.ox + Math.sin(ang) * rr, z = (i % 2 && h.rooms[i % h.rooms.length]) ? h.rooms[i % h.rooms.length].z : dd.oz + Math.cos(ang) * rr; if (!blockedAt(x, z, .4)) spawnZombie(x, z, 'idle'); } }
       if (d < 13 && !G.found[h.id]) { G.found[h.id] = 1; gainXP(15, h.x, h.z); toast('Hai scoperto: ' + SPEC[h.spec].n, SPEC[h.spec].col); SFX.levelup(); } } }
   let chasing = 0, sus = 0;
   const litNear = nearFire && night;
@@ -1843,6 +1844,7 @@ function step(dt) {
     const z = zs[i], dx = p.x - z.x, dz = p.z - z.z, d = Math.hypot(dx, dz);
     if (d > 55 && !z.horde && !z.guard) { killZombie(z, false); continue; }
     let range = (night ? 7.5 : 12.5) * (S.sneak ? .55 : 1) * (z.state === 'chase' ? 1.6 : 1) * (litNear ? 1.6 : 1) * (z.T && z.state !== 'chase' ? z.T.sight || 1 : 1);
+    range *= wxSight(); if (z.state === 'feed') range *= .35; if (z.state === 'trap') range = 0;
     if (hidden && !(z.state === 'chase' && d < 2.5)) range = 0;
     const zh = houseAt(z.x, z.z); if (zh !== inH && d > 2.5 && z.state !== 'chase') range = 0;
     const seen = d < range && (Math.abs(angDiff(Math.atan2(dx, dz), z.rot)) < 1.05 || d < 2 || z.state === 'chase');
@@ -1855,18 +1857,18 @@ function step(dt) {
       const [tx, tz] = navPoint(z, z.tx, z.tz), vx = tx - z.x, vz = tz - z.z, td = Math.hypot(vx, vz), real = Math.hypot(z.tx - z.x, z.tz - z.z);
       if (z.state === 'inv' && real < 1.2) { z.state = 'look'; z.look = 3; }
       else if (td > .05) { ax = vx / td; az = vz / td; sp = z.state === 'chase' ? (night ? 4.3 : 3.6) : 2.5; }
-    } else if (z.state === 'look' || z.state === 'idle') { z.look -= dt; z.rot += Math.sin(G.t * 1.3 + i) * dt * .8; if (z.state === 'look' && z.look <= 0) z.state = 'wander'; }
+    } else if (z.state === 'feed' || z.state === 'trap') { sp = 0; } else if (z.state === 'migr') { ax = z.mx; az = z.mz; sp = 1.25; } else if (z.state === 'look' || z.state === 'idle') { z.look -= dt; z.rot += Math.sin(G.t * 1.3 + i) * dt * .8; if (z.state === 'look' && z.look <= 0) z.state = 'wander'; }
     else { if (RND() < dt * .4) z.wa += (RND() - .5) * 2; ax = Math.sin(z.wa); az = Math.cos(z.wa); sp = 1.1; }
     for (const f of flames) { const fx = z.x - f.x, fz = z.z - f.z, fd = Math.hypot(fx, fz); if (fd < 7.5 && fd > .01) { ax += fx / fd * 2.5; az += fz / fd * 2.5; sp = Math.max(sp, 2.5); } }
     for (const o of zs) if (o !== z) { const ox = z.x - o.x, oz2 = z.z - o.z, od = Math.hypot(ox, oz2); if (od < .9 && od > .01) { z.x += ox / od * (.9 - od) * .5; z.z += oz2 / od * (.9 - od) * .5; } }
-    if (z.state !== 'chase' && npcs.length) { let tn = null, td = 7; for (const q of npcs) { const qd = Math.hypot(q.x - z.x, q.z - z.z); if (qd < td) { td = qd; tn = q; } } if (tn) { ax = (tn.x - z.x) / (td || 1); az = (tn.z - z.z) / (td || 1); sp = 3; if (td < 1.4) { z.atkN = (z.atkN || 0) + dt; if (z.atkN > .8) { z.atkN = 0; npcHit(tn, 8, false); } } } }
+    if (z.state !== 'chase' && z.state !== 'trap' && npcs.length) { let tn = null, td = 7; for (const q of npcs) { const qd = Math.hypot(q.x - z.x, q.z - z.z); if (qd < td) { td = qd; tn = q; } } if (tn) { ax = (tn.x - z.x) / (td || 1); az = (tn.z - z.z) / (td || 1); sp = 3; if (td < 1.4) { z.atkN = (z.atkN || 0) + dt; if (z.atkN > .8) { z.atkN = 0; npcHit(tn, 8, false); } } } }
     const am = Math.hypot(ax, az);
     if (z.scream > 0) { sp = 0; z.rot += angDiff(Math.atan2(dx, dz), z.rot) * Math.min(1, dt * 6); }
     if (z.state === 'chase' && d < 1.05) { sp = 0; z.rot += angDiff(Math.atan2(dx, dz), z.rot) * Math.min(1, dt * 10); }
     if (am > .01 && sp > 0) { ax /= am; az /= am; z.x += ax * sp * z.sp * dt; z.z += az * sp * z.sp * dt; z.rot += angDiff(Math.atan2(ax, az), z.rot) * Math.min(1, dt * 8); z.ph += dt * sp * 2.4; }
     { const px = z.x - p.x, pz = z.z - p.z, pd = Math.hypot(px, pz); if (pd < .9 && pd > .001) { z.x = p.x + px / pd * .9; z.z = p.z + pz / pd * .9; } }
     for (const q of npcs) { const qx = z.x - q.x, qz = z.z - q.z, qd = Math.hypot(qx, qz); if (qd < .85 && qd > .001) { z.x = q.x + qx / qd * .85; z.z = q.z + qz / qd * .85; } }
-    const hb = collide(z, .38, true);
+    const hb = z.state === 'trap' ? null : collide(z, .38, true);
     if (hb && z.state === 'chase' && hb.hp < 900) { hb.hp -= dt * 15 * (z.T ? z.T.bd : 1); if (hb.hp <= 0) { removeBuild(hb); toast(PIECES[hb.k].n + ' distrutto!', '#ff6a5a'); } }
     if (z.state === 'chase' && d < 1.35) { z.atk += dt; if (z.atk > .75) { z.atk = 0; if (Math.hypot(p.x - z.x, p.z - z.z) < 1.7) { const dmg = Math.round((night ? 12 : 9) * takenMul() * (z.T ? z.T.dmg : 1)); p.hp -= dmg; S.hurt = .3; SFX.hurt(); floater(p.x, 2.2, p.z, '-' + dmg, '#ff6a5a'); cancelSearch(); } } } else z.atk = 0;
     if (z.state === 'chase') chasing++; else if (z.state === 'inv' || z.state === 'look') sus++;
@@ -1874,6 +1876,7 @@ function step(dt) {
   }
   updateNpcs(dt, night, hidden);
   if (npcs.some(n => n.hostile && n.d < 20)) chasing++;
+  if (ans.some(a => a.state === 'chase')) chasing++;
   S.grT = (S.grT || 0) - dt; if (S.grT <= 0) { S.grT = 2 + RND() * 3; let nz = null, nd = 99; for (const z of zs) { const d = Math.hypot(z.x - p.x, z.z - p.z); if (d < nd) { nd = d; nz = z; } } if (nz) SFX.groan(nd, panOf(nz)); }
   let fd = 99; for (const f of flames) fd = Math.min(fd, Math.hypot(f.x - p.x, f.z - p.z)); SFX.fire(fd);
   SFX.update(dt, nightW, chasing > 0, p.hp);
@@ -1913,6 +1916,7 @@ function light(t) {
   for (const f of flames) f.fl.forEach(m => { const u = m.userData, sp = u.smoke ? .35 : 1.4, l = ((t * sp + u.ph) % 1 + 1) % 1;
     if (u.smoke) { m.position.set(f.x + u.ox + Math.sin(t + u.ph * 9) * .3 * l, 1.2 + l * 2.6, f.z + u.oz); m.scale.setScalar(.5 + l * 1.4); m.material.opacity = (1 - l) * .35 * Math.min(1, l * 4); }
     else { m.position.set(f.x + u.ox * (1 - l), .35 + l * 1.25, f.z + u.oz * (1 - l)); m.scale.setScalar((1 - l * .75) * .75); m.material.opacity = Math.min(1, (1 - l) * 1.6); m.material.color.setRGB(1, 1 - l * .45, 1 - l * .9); } });
+  wxLight();
 }
 let camYaw = .75;
 function animate(dt, t) {
@@ -1936,8 +1940,8 @@ function animate(dt, t) {
   for (let i = corpses.length - 1; i >= 0; i--) { const c = corpses[i]; c.t -= dt; if (c.z.m.mixer) c.z.m.mixer.update(dt); if (c.t <= 0 || (c.t < 110 && G.cont[c.c.id] && !G.cont[c.c.id].some(x => x) && Math.hypot(c.z.x - G.p.x, c.z.z - G.p.z) > 3)) { delete G.cont[c.c.id]; c.t = Math.min(c.t, .6); } if (c.t < .6) c.z.m.g.position.y = -(.6 - c.t) * 1.5; if (c.t <= 0) { scene.remove(c.z.m.g); corpses.splice(i, 1); } }
   for (const z of zs) {
     if (z.m.kind === 'mx') {
-      z.m.g.position.set(z.x, 0, z.z); z.m.g.rotation.y = z.rot;
-      const st = z.scream > 0 ? 'scream' : z.state === 'chase' ? (z.d < 1.6 ? 'attack' : 'run') : (z.state === 'inv' || z.state === 'wander') ? 'walk' : 'idle';
+      z.m.g.position.set(z.x, z.state === 'feed' ? -.3 : 0, z.z); z.m.g.rotation.set(z.state === 'feed' ? .6 : 0, z.rot, 0);
+      const st = z.scream > 0 ? 'scream' : z.state === 'chase' ? (z.d < 1.6 ? 'attack' : 'run') : (z.state === 'feed' || z.state === 'trap') ? 'attack' : (z.state === 'inv' || z.state === 'wander' || z.state === 'migr') ? 'walk' : 'idle';
       playA(z.m, st, .25);
       if ((z.d || 0) < 40) z.m.mixer.update(dt * (z.sp || 1));
       const ic = z.state === 'chase' ? '!' : (z.state === 'inv' || z.state === 'look') ? '?' : '';
@@ -1982,6 +1986,9 @@ function drawMap() {
     const dx = h.x - p.x, dz = h.z - p.z; let mx = (dx * cy - dz * sy) * sc, my = (dx * sy + dz * cy) * sc; const m = Math.hypot(mx, my), lim = W / 2 - 12; if (m > lim) { mx *= lim / m; my *= lim / m; }
     const sp = SPEC[h.spec]; c.fillStyle = 'rgba(0,0,0,.7)'; c.beginPath(); c.arc(W / 2 + mx, W / 2 + my, 9, 0, 7); c.fill(); c.strokeStyle = sp.col; c.lineWidth = 2; c.stroke(); c.fillStyle = sp.col; c.fillText(sp.ic, W / 2 + mx, W / 2 + my + 1);
   }
+  { const edge = (x, z) => { const dx = x - p.x, dz = z - p.z; let mx = (dx * cy - dz * sy) * sc, my = (dx * sy + dz * cy) * sc; const m = Math.hypot(mx, my), lim = W / 2 - 12; if (m > lim) { mx *= lim / m; my *= lim / m; } return [W / 2 + mx, W / 2 + my]; };
+    for (const ch of chunks.values()) { const P = ch.poi; if (!P || !G.poi || G.poi[P.id] !== 'f') continue; const [x, y] = edge(P.x, P.z); c.fillStyle = 'rgba(0,0,0,.6)'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.fillStyle = '#e8dcc0'; c.font = '700 11px system-ui,sans-serif'; c.fillText(POI_IC[P.k], x, y + 1); }
+    for (const sg of S.sig || []) { const [x, y] = edge(sg.x, sg.z); c.fillStyle = 'rgba(0,0,0,.7)'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.fillStyle = sg.known ? '#ffd36a' : sg.s === 'smoke' ? '#c9c0aa' : '#ff6a5a'; c.font = '800 13px system-ui,sans-serif'; c.fillText(sg.known ? '?' : sg.s === 'smoke' ? '≋' : '✦', x, y + 1); } }
   for (const mk of G.marks || []) { const dx = mk.x - p.x, dz = mk.z - p.z; let mx = (dx * cy - dz * sy) * sc, my = (dx * sy + dz * cy) * sc; const m = Math.hypot(mx, my), lim = W / 2 - 12, out = m > lim; if (out) { mx *= lim / m; my *= lim / m; } c.fillStyle = '#6ad0ff'; c.beginPath(); c.arc(W / 2 + mx, W / 2 + my, 9, 0, 7); c.fill(); c.fillStyle = '#05202c'; c.fillText(mk.n, W / 2 + mx, W / 2 + my + 1); if (out) { c.fillStyle = '#fff'; c.font = '700 10px system-ui'; c.fillText(Math.round(Math.hypot(dx, dz)) + 'm', W / 2 + mx * .78, W / 2 + my * .78); c.font = '800 13px system-ui,sans-serif'; } }
   for (const ev of G.ev || []) { if (ev.kind === 'start' || (G.cont[ev.id] && !G.cont[ev.id].some(x => x))) continue; const dx = ev.x - p.x, dz = ev.z - p.z; let mx = (dx * cy - dz * sy) * sc, my = (dx * sy + dz * cy) * sc; const m = Math.hypot(mx, my), lim = W / 2 - 12; if (m > lim) { mx *= lim / m; my *= lim / m; } const pulse = 9 + Math.sin(performance.now() / 200) * 2; c.fillStyle = 'rgba(0,0,0,.7)'; c.beginPath(); c.arc(W / 2 + mx, W / 2 + my, pulse, 0, 7); c.fill(); c.strokeStyle = '#ff5a4a'; c.lineWidth = 2.5; c.stroke(); c.fillStyle = '#ffd36a'; c.fillText(ev.kind === 'drop' ? '▼' : '✈', W / 2 + mx, W / 2 + my + 1); }
   c.save(); c.translate(W / 2, W / 2); c.rotate(PI - p.rot + camYaw); c.fillStyle = '#efe6d2'; c.beginPath(); c.moveTo(0, -9); c.lineTo(6, 6); c.lineTo(0, 3); c.lineTo(-6, 6); c.closePath(); c.fill(); c.restore();
@@ -2008,7 +2015,7 @@ function clearWorld() {
   while (zs.length) killZombie(zs[0], false); while (builds.length) removeBuild(builds[0]);
   fls.forEach(f => f.e.remove()); fls.length = 0; S.inside = null; for (const k in evObjs) { scene.remove(evObjs[k].g); delete evObjs[k]; } S.horde = null; const he = $('horde'); if (he) he.hidden = true;
   while (corpses.length) scene.remove(corpses.pop().z.m.g);
-  while (npcs.length) removeNpc(npcs[0]);
+  while (npcs.length) removeNpc(npcs[0]); clearAnimals(); clearFolk();
 }
 function begin(g) {
   clearWorld(); G = g; fitInv(); S.dead = false; S.search = null; S.sneak = false; $('bSneak').setAttribute('aria-pressed', 'false');
@@ -2033,6 +2040,807 @@ const sv = loadSave();
 if (sv) { $('bCont').hidden = false; $('bNew').classList.add('alt'); $('startNote').textContent = `Partita salvata: giorno ${Math.floor(sv.t / CYC) + 1}`; }
 $('bNew').disabled = $('bCont').disabled = $('bExt').disabled = true;
 loadAssets(f => { $('loadMsg').textContent = 'Carico i modelli… ' + Math.round(f * 100) + '%'; }).then(() => { $('load').remove(); $('bNew').disabled = $('bCont').disabled = $('bExt').disabled = false; });
-window.ZM = { watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+/*<world>*/
+/* ================= MONDO VIVO: nomi, cartelli, cartelloni, luoghi tra un paese e l'altro ================= */
+const TOWNS = ['Valbruna', 'Montefosco', 'Borgorotto', 'Castelvecchio', 'Pianosecco', 'Roccasalda', 'San Ferdinando', 'Villanera', 'Pontelungo', 'Fontechiara', 'Collealto', 'Poggioverde', 'Torremara', 'Pratobello', 'Acquaviva', 'Serralunga', 'Casalfreddo', 'Campodoro', 'Rivalta', 'Sassonero', 'Montecupo', 'Lagoscuro', 'Vallerana', 'Borgofranco', 'Castelnuovo', 'Pietralba', 'Malvento', 'Santa Brigida', 'San Rocco', 'Ripalta', 'Cerreto', 'Fossombra', 'Monteferro', 'Valdicorte', 'Boscorotto', 'Ventoso', 'Terranera', 'Cardeto', 'Selvapiana', 'Morrovalle'];
+function townName(ix, iz) { return TOWNS[(hi(ix, iz, G.seed + 5) >>> 0) % TOWNS.length]; }
+const fmtDist = d => d >= 950 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.max(50, Math.round(d / 50) * 50) + ' m';
+// il prossimo paese lungo una strada principale, nella direzione (dx,dz)
+function nextTown(cx, cz, dx, dz) {
+  for (let k = 1; k <= 5; k++) {
+    const ix = dx ? (dx > 0 ? Math.floor(cx / SG) + k : Math.ceil(cx / SG) - k) : Math.round(cx / SG), iz = dz ? (dz > 0 ? Math.floor(cz / SG) + k : Math.ceil(cz / SG) - k) : Math.round(cz / SG);
+    const t = settle(ix, iz); if (t) return { n: townName(ix, iz), d: Math.abs(dx ? ix * SG - cx : iz * SG - cz) * CS, t };
+  }
+  return null;
+}
+const TXM = new Map(), SIGNBACK = SM({ color: L('#8a9096') });
+function textMat(key, w, h, draw) { if (TXM.has(key)) return TXM.get(key); const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; const m = SM({ map: t, roughness: .85 }); TXM.set(key, m); return m; }
+// trasforma coordinate locali (ruotate di ry) in coordinate del mondo
+const kit = (x, z, ry) => { const c = Math.cos(ry), s = Math.sin(ry); return (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c]; };
+function plane(ch, mat, w, h, x, y, z, ry) { const g = new T.PlaneGeometry(w, h), m = new T.Mesh(g, mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = true; ch.group.add(m); ch.disp.push(g); return m; }
+function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+// cartello stradale blu, come quelli veri fuori città
+function roadSignMat(txt, arrow) {
+  return textMat('rs|' + txt + arrow, 512, 128, (g, w, h) => {
+    g.fillStyle = '#1d4e9a'; roundRect(g, 4, 4, w - 8, h - 8, 16); g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 7; roundRect(g, 14, 14, w - 28, h - 28, 10); g.stroke();
+    g.fillStyle = '#fff'; g.font = '800 46px system-ui,sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(arrow, 30, h / 2 + 2); g.fillText(txt, 92, h / 2 + 2, w - 120);
+    g.fillStyle = 'rgba(120,90,60,.25)'; for (let i = 0; i < 40; i++) g.fillRect(Math.random() * w, Math.random() * h, 3 + Math.random() * 10, 2 + Math.random() * 5);
+  });
+}
+function townSignMat(name) {
+  return textMat('ts|' + name, 512, 160, (g, w, h) => {
+    g.fillStyle = '#f4f0e4'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1a1a1a'; g.lineWidth = 12; g.strokeRect(14, 14, w - 28, h - 28);
+    g.fillStyle = '#1a1a1a'; g.font = '800 64px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name.toUpperCase(), w / 2, h / 2 + 3, w - 70);
+    g.strokeStyle = 'rgba(190,30,20,.85)'; g.lineWidth = 9; g.beginPath(); g.moveTo(40, h - 30); g.lineTo(w - 50, 34); g.stroke();
+  });
+}
+function woodSignMat(txt, left) {
+  return textMat('ws|' + txt + (left ? '<' : '>'), 512, 128, (g, w, h) => {
+    if (left) { g.translate(w, 0); g.scale(-1, 1); }
+    g.fillStyle = '#9a6a3a'; g.beginPath(); g.moveTo(0, 10); g.lineTo(w - 60, 6); g.lineTo(w - 4, h / 2); g.lineTo(w - 60, h - 6); g.lineTo(0, h - 10); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(60,35,15,.5)'; g.lineWidth = 3; for (let y = 30; y < h; y += 30) { g.beginPath(); g.moveTo(6, y); g.lineTo(w - 70, y + 3); g.stroke(); }
+    if (left) { g.setTransform(1, 0, 0, 1, 0, 0); }
+    g.fillStyle = '#2a170a'; g.font = '800 50px system-ui,sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(txt, left ? 84 : 26, h / 2 + 3, w - 110);
+  });
+}
+const ADS = [['PIZZERIA DA GINO', '#c83a2a', '#fff2d8', 'forno a legna'], ['GELATI FRIZZ', '#3aa0d8', '#fff', 'il fresco che ti salva'], ['MOTEL STELLA', '#8a3a9a', '#ffe8a0', 'camere con TV'], ['AUTO BARONI', '#e8b030', '#1a1a1a', 'usato garantito'], ['LATTE MUCCA FELICE', '#58a848', '#fff', 'dalla nostra fattoria'], ['VOTA ROSSI', '#2a4a8a', '#fff', 'per un paese sicuro'], ['CINEMA ESTIVO', '#1a1a2a', '#f0d050', 'ogni sabato sera'], ['SUPER CONVENIENZA', '#d83a5a', '#fff', 'prezzi bassi tutti i giorni']];
+const GRAF = ['LORO SENTONO TUTTO', 'NON FIDARTI DI NESSUNO', 'GIULIA TI CERCO - MARCO', 'DI NOTTE CORRI', 'SIAMO ANDATI VIA', 'NON ENTRATE IN CITTÀ', 'CHI LEGGE È ANCORA VIVO', 'MIRATE ALLA TESTA', 'NESSUNO VERRÀ'];
+function billboardMat(seed, msg, arrow) {
+  return textMat('bb|' + seed + '|' + msg + arrow, 512, 256, (g, w, h) => {
+    const R2 = rng(seed), ad = ADS[(R2() * ADS.length) | 0];
+    g.fillStyle = ad[1]; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.arc(w * .82, h * .3, 120, 0, 7); g.fill();
+    g.fillStyle = ad[2]; g.font = '900 54px system-ui,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(ad[0], 26, 84, w - 50);
+    g.font = 'italic 600 30px system-ui,sans-serif'; g.fillText(ad[3], 30, 126, w - 60);
+    // il manifesto è vecchio: strappi e sbiaditure
+    g.fillStyle = 'rgba(240,235,220,.55)'; for (let i = 0; i < 7; i++) { const x = R2() * w, y = R2() * h; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) g.lineTo(x + (R2() - .3) * 90, y + (R2() - .3) * 70); g.fill(); }
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, 0, w, h);
+    if (msg) { // scritta a spray dei sopravvissuti
+      g.save(); g.translate(w / 2, h * .66); g.rotate((R2() - .5) * .12); g.font = '900 ' + (msg.length > 18 ? 38 : 48) + 'px Impact,system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 10; g.strokeStyle = 'rgba(0,0,0,.35)'; g.strokeText(msg, 0, 0, w - 40); g.fillStyle = R2() < .6 ? '#d81e1e' : '#111'; g.fillText(msg, 0, 0, w - 40);
+      if (arrow) { g.font = '900 64px system-ui,sans-serif'; g.fillText(arrow, 0, 62); }
+      for (let i = 0; i < 30; i++) { g.globalAlpha = .5; g.fillRect((R2() - .5) * w * .8, (R2() - .5) * 60, 2, 4 + R2() * 14); } g.restore();
+    }
+  });
+}
+
+/* --- luoghi tra un paese e l'altro --- */
+const POI_N = { incidente: 'Incidente stradale', campeggio: 'Campeggio abbandonato', pozzo: 'Pozzo', frutteto: 'Frutteto', campi: 'Campi coltivati', torre: 'Torre di avvistamento', elicottero: 'Elicottero militare caduto', chiesa: 'Chiesetta in rovina', cadavere: 'Viaggiatore morto', antenna: 'Antenna radio', autofumo: 'Auto incidentata', pontile: 'Pontile sul lago' };
+const POI_IC = { incidente: '!', campeggio: '⛺', pozzo: '💧', frutteto: '🍎', campi: '🌾', torre: 'T', elicottero: '✈', chiesa: '✝', cadavere: '☠', antenna: 'A', autofumo: '!', pontile: '⚓' };
+const POI_SMOKE = { elicottero: 1, incidente: 1, autofumo: 1 };
+const POI_GRAF = { pozzo: 'ACQUA PULITA', campeggio: 'CAMPO - SCORTE', frutteto: 'FRUTTA', elicottero: 'ELICOTTERO! ARMI', torre: 'TORRE: SI VEDE TUTTO', chiesa: 'RIFUGIO IN CHIESA', antenna: 'ANTENNA', campi: 'CAMPI: NASCONDETEVI NEL MAIS', pontile: 'BARCA AL LAGO' };
+function poiAt(cx, cz) {
+  if (Math.abs(cx) + Math.abs(cz) <= 2) return null;
+  const b = biomeOf(cx, cz); if (b === 'town') return null;
+  const rX = roadX(cx, cz), rZ = roadZ(cx, cz); if (rX && rZ) return null;
+  const r = rng(hi(cx, cz, G.seed + 333)), v = r(); let k = null;
+  if (b === 'lake') k = v < .5 ? 'pontile' : null;
+  else if (rX || rZ) k = v < .06 ? 'incidente' : v < .1 ? 'autofumo' : v < .13 ? 'cadavere' : null;
+  else if (b === 'field') k = v < .05 ? 'campeggio' : v < .09 ? 'pozzo' : v < .13 ? 'frutteto' : v < .2 ? 'campi' : v < .225 ? 'torre' : v < .245 ? 'elicottero' : v < .27 ? 'chiesa' : v < .3 ? 'cadavere' : v < .315 ? 'antenna' : v < .335 ? 'autofumo' : null;
+  else k = v < .06 ? 'campeggio' : v < .09 ? 'torre' : v < .105 ? 'elicottero' : v < .14 ? 'cadavere' : v < .16 ? 'pozzo' : v < .18 ? 'autofumo' : null;
+  if (!k) return null;
+  const ox = cx * CS, oz = cz * CS; let x = ox + (r() - .5) * 10, z = oz + (r() - .5) * 10;
+  if (rX) z = k === 'incidente' ? oz : oz + (r() < .5 ? -1 : 1) * 9; if (rZ) x = k === 'incidente' ? ox : ox + (r() < .5 ? -1 : 1) * 9;
+  if (k === 'incidente') { if (rX) x = ox + (r() - .5) * 10; else z = oz + (r() - .5) * 10; }
+  return { k, x, z, id: 'poi' + cx + ',' + cz, cx, cz, ry: ((r() * 4) | 0) * PI / 2, lit: r() < .55, rs: hi(cx, cz, G.seed + 334) };
+}
+const poiSig = P => POI_SMOKE[P.k] || (P.k === 'campeggio' && P.lit) ? 'smoke' : P.k === 'antenna' ? 'light' : null;
+function addSmoke(ch, x, z, col, big) {
+  const S2 = { x, z, sp: [], big: big || 1 };
+  for (let i = 0; i < 12; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: SMOKE_TEX, color: col || '#3a3632', transparent: true, depthWrite: false, opacity: 0, fog: false })); sp.userData.ph = i / 12 + Math.random() * .08; sp.userData.ox = (Math.random() - .5) * .8; ch.group.add(sp); S2.sp.push(sp); }
+  ch.smokes.push(S2);
+}
+function addFire(ch, x, z) {
+  const o = { x, z, fl: [], poi: 1 };
+  for (let i = 0; i < 14; i++) { const smoke = i >= 10, sp = new T.Sprite(new T.SpriteMaterial({ map: smoke ? SMOKE_TEX : FIRE_TEX, color: smoke ? '#6a645c' : '#ffffff', transparent: true, depthWrite: false, blending: smoke ? T.NormalBlending : T.AdditiveBlending, opacity: 0 })); sp.userData = { ph: i / 10 + Math.random() * .3, smoke, ox: (Math.random() - .5) * .35, oz: (Math.random() - .5) * .35 }; sp.position.set(x, .4, z); ch.group.add(sp); o.fl.push(sp); }
+  flames.push(o); ch.flames.push(o);
+}
+function poiCar(ch, x, z, rot, id, tilt) {
+  const VQ = ['q_Vehicle_Pickup', 'q_Vehicle_Sports', 'q_Vehicle_Truck', 'ar_car', 'q_Vehicle_Sports'], vq = VQ[(hi(x * 10 | 0, z * 10 | 0, 3) >>> 0) % VQ.length];
+  const wr = PROPS[vq] && propInst(vq, 2, vq.includes('Truck') ? 5.2 : 4.5);
+  const w2 = new T.Group();
+  if (wr) { wr.rotation.y = PI / 2; w2.add(wr); } else { const m = new T.Mesh(GEO.car[(hi(x | 0, z | 0, 4) >>> 0) % 5], CARM); w2.add(m); }
+  w2.position.set(x, 0, z); w2.rotation.set(tilt ? tilt[0] : 0, rot, tilt ? tilt[1] : 0); w2.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); ch.group.add(w2);
+  const fx = Math.cos(rot), fz = -Math.sin(rot);
+  ch.col.push({ t: 'c', x: x + fx * 1.05, z: z + fz * 1.05, r: 1.05 }, { t: 'c', x: x - fx * 1.05, z: z - fz * 1.05, r: 1.05 });
+  ch.conts.push({ id, k: 'auto', x, z, ix: x - fx * 2.6, iz: z - fz * 2.6, car: 1 });
+  return w2;
+}
+const DIARY = {
+  pozzo: 'C\'è un pozzo con acqua pulita poco lontano da qui. Ci siamo riempiti le borracce e per un giorno ci siamo sentiti umani.',
+  campeggio: 'Abbiamo lasciato le tende al campeggio. Le scorte sono ancora lì, nella cassa. Io non ce la faccio a tornare.',
+  elicottero: 'Ho visto cadere un elicottero dell\'esercito, fumo nero. Se c\'erano armi a bordo, sono ancora lì. E anche i soldati… o quello che ne resta.',
+  torre: 'Dalla torre di avvistamento si vede tutta la valle. Saliteci, ne vale la pena.',
+  chiesa: 'La chiesetta in rovina sembrava sicura. Non lo era. Se ci andate, guardate dietro l\'altare.',
+  frutteto: 'C\'è un frutteto qui vicino, gli alberi danno ancora qualcosa. Mangiate finché potete.',
+  campi: 'Nei campi di mais nessuno ti vede, se stai basso. Mi ha salvato la vita due volte.',
+  antenna: 'Di notte si vede la luce rossa dell\'antenna. Nel quadro elettrico c\'erano pile e attrezzi.',
+  pontile: 'Al lago c\'è una barca legata al pontile. Qualcuno ci ha nascosto delle cose.',
+  incidente: 'Sulla strada c\'è un incidente, macchine dappertutto. Nei bagagliai c\'è ancora roba, ma attenti: non tutti sono morti davvero.',
+  autofumo: 'Una macchina è finita fuori strada e brucia ancora. Il guidatore non ce l\'ha fatta. Il bagagliaio era pieno.'
+};
+const DIARY_SAD = ['Giorno 23. Ho finito l\'acqua. Se trovate questo diario, non fate il mio errore: non restate mai fermi.', 'Ho perso tutti. Mia moglie, mio figlio. Scrivo per non dimenticare i loro nomi.', 'Mi hanno morso alla gamba. So come finisce. Spero solo che qualcuno trovi il mio zaino e ne faccia buon uso.'];
+
+function buildPOI(ch, P, ok, occ) {
+  const pb = buckets(), loc = kit(P.x, P.z, P.ry), R = rng(P.rs), id = P.id;
+  const add = (geo, col, lx, y, lz, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => pb.add('vm', part(geo, col, lx, y, lz, rx, ry, rz, sx, sy, sz));
+  const wood = (geo, lx, y, lz, rx = 0, ry = 0, rz = 0) => pb.add('planks', tpart(1.2, geo, '#ffffff', lx, y, lz, rx, ry, rz));
+  const col = (lx, lz, r) => { const [x, z] = loc(lx, lz); ch.col.push({ t: 'c', x, z, r }); };
+  const cont = (lx, lz, k, extra) => { const [x, z] = loc(lx, lz); const c = Object.assign({ id: id + '/' + ch.conts.length, k, x, z, ix: x, iz: z }, extra || {}); ch.conts.push(c); return c; };
+  const prop = (n, w, lx, lz, ry, d) => { const pm = propInst(n, w, d); if (!pm) return null; const [x, z] = loc(lx, lz); pm.position.set(x, 0, z); pm.rotation.y = P.ry + ry; pm.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); ch.group.add(pm); return pm; };
+  const tent = (lx, lz, ry, c) => { add(Cy(1.15, 1.15, 2.4, 3), c, lx, .58, lz, 0, ry, PI / 2, 1, 1, .9); add(Bx(.05, .06, 2.6), '#5a4a3a', lx, 1.16, lz, 0, ry); col(lx, lz, 1.1); };
+  const reserve = rad => occ.push({ x: P.x, z: P.z, hx: rad, hz: rad });
+  const dl = [];
+  if (P.k === 'campeggio') {
+    reserve(6.5);
+    const TC = ['#3a7a9a', '#c84a3a', '#d8a838', '#4a8a4a'];
+    tent(-2.8, -1.6, .3, TC[(R() * 4) | 0]); tent(2.7, -1.9, -.4, TC[(R() * 4) | 0]); if (R() < .7) tent(.2, 3.1, 1.5, TC[(R() * 4) | 0]);
+    for (let i = 0; i < 9; i++) add(new T.DodecahedronGeometry(.2, 0), '#6a6a62', Math.cos(i / 9 * 6.28) * .7, .1, Math.sin(i / 9 * 6.28) * .7);
+    for (let i = 0; i < 4; i++) add(Cy(.08, .09, 1, 6), '#4a3220', Math.cos(i * 1.6) * .15, .2, Math.sin(i * 1.6) * .15, PI / 2.6, i * 1.6, 0);
+    add(Cy(.05, .05, 1.7), '#5a4a3a', -4.6, .85, 1.2); add(Cy(.05, .05, 1.7), '#5a4a3a', -1.8, .85, 2.6); add(Bx(.03, .03, 3.15), '#d8d0c0', -3.2, 1.62, 1.9, 0, -.46);
+    for (let i = 0; i < 3; i++) add(Bx(.04, .5, .45), ['#c84a3a', '#e8e0c8', '#3a5a8a'][i], -4.1 + i * .8, 1.35, 1.45 + i * .4, 0, -.46);
+    prop('ar_sleeping_bag', 1, 1.2, .9, .8); prop('q_Chest', .9, -1.4, 1.3, 2.4);
+    cont(-1.4, 1.3, 'campeggio');
+    const [fx, fz] = loc(0, 0); if (P.lit) addFire(ch, fx, fz);
+    dl.push(['dirt', fx, fz, 6, R() * 6]);
+  } else if (P.k === 'pozzo') {
+    reserve(2.5);
+    add(Cy(1, 1.08, .85, 14), '#9a948a', 0, .42, 0); add(Cy(.82, .82, .05, 14), '#2c5a6a', 0, .78, 0);
+    for (let i = 0; i < 14; i++) add(Bx(.32, .12, .24), i % 2 ? '#8a8478' : '#a8a296', Math.cos(i / 14 * 6.28) * .95, .9, Math.sin(i / 14 * 6.28) * .95, 0, -i / 14 * 6.28);
+    for (const sx of [-1, 1]) wood(Bx(.16, 2.2, .16), sx * .95, 1.1, 0);
+    add(Cy(.95, .95, 2.5, 3), '#7a4a2a', 0, 2.45, 0, 0, 0, PI / 2, 1, .55, 1);
+    add(Cy(.05, .05, 2.1, 6), '#4a4a46', 0, 1.6, 0, 0, 0, PI / 2); add(Cy(.2, .16, .3, 8), '#6a6a66', .35, 1.15, 0);
+    col(0, 0, 1.1); const [x, z] = loc(0, 0); ch.ints.push({ k: 'drink', x, z, r: 1 });
+    dl.push(['water', x + 1.3, z, 1.6, 0]);
+  } else if (P.k === 'frutteto') {
+    reserve(8);
+    for (const [a, b, w2, d2] of [[0, -6, 14, .1], [0, 6, 14, .1], [-7, 0, .1, 12], [7, 1.5, .1, 9]]) { for (const y of [.45, .85]) wood(Bx(w2 || .1, .1, d2 || .1), a, y, b); }
+    for (let i = -7; i <= 7; i += 2) for (const b of [-6, 6]) wood(Bx(.12, 1.1, .12), i, .55, b);
+    ch.orchard = [];
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const [x, z] = loc(i * 4.2, j * 3.6); ch.orchard.push([x, z, 'tree']); }
+    for (let i = 0; i < 4; i++) { const [x, z] = loc(-2.1 + (i % 2) * 4.2, -1.8 + (i >> 1) * 3.6); ch.orchard.push([x, z, 'bush']); }
+    prop('q_Pallet', 1.1, 5.6, -4.8, .3); add(Bx(.7, .45, .5), '#9a6a3a', 5.6, .5, -4.8); add(Bx(.6, .12, .4), '#c83a2a', 5.6, .78, -4.8);
+    cont(5.6, -4.8, 'frutteto'); col(5.6, -4.8, .5);
+    // scala appoggiata a un albero
+    for (const sx of [-.25, .25]) wood(Bx(.07, 2.6, .07), -4.2 + .6, 1.2, -3.6 + sx, 0, 0, -.35);
+  } else if (P.k === 'campi') {
+    reserve(9.5);
+    const corn = R() < .55, W2 = 16, D2 = 12, hgt = corn ? 1.9 : .85;
+    for (let i = 0; i < 17; i++) for (let j = 0; j < 22; j++) {
+      const lx = -W2 / 2 + j * .74 + (R() - .5) * .2, lz = -D2 / 2 + i * .72 + (R() - .5) * .15; if (Math.abs(lx) < 1.1 && Math.abs(lz) < 1.1) continue; const h = hgt * (.8 + R() * .35);
+      add(Co(corn ? .22 : .16, h, 5), corn ? (R() < .3 ? '#8aa848' : '#6a9a3a') : (R() < .5 ? '#d8b84a' : '#c8a83a'), lx, h / 2, lz, 0, R() * 3);
+      if (corn && R() < .35) add(Cy(.05, .07, .3, 5), '#e8c850', lx + .1, h * .6, lz, 0, 0, .5);
+    }
+    // spaventapasseri al centro
+    wood(Bx(.12, 2.4, .12), 0, 1.2, 0); wood(Bx(1.6, .1, .1), 0, 1.75, 0); add(Bx(.6, .7, .3), '#a83a2a', 0, 1.6, 0); add(new T.IcosahedronGeometry(.24, 1), '#d8c8a0', 0, 2.3, 0); add(Cy(.38, .38, .04, 10), '#6a4a2a', 0, 2.48, 0); add(Co(.2, .35, 8), '#6a4a2a', 0, 2.66, 0);
+    for (const sx of [-1, 1]) add(Bx(.15, .25, .15), '#d8c070', sx * .85, 1.65, 0);
+    for (let i = 0; i < 3; i++) { const lx = W2 / 2 + 1.4, lz = -3 + i * 2.6; add(Cy(.7, .7, 1.1, 12), '#d8c070', lx, .7, lz, PI / 2); add(Cy(.71, .71, .04, 12), '#b89850', lx, .7, lz + .56, PI / 2); col(lx, lz, .75); }
+    if (corn) { const [a, b] = loc(-W2 / 2, -D2 / 2), [c2, d2] = loc(W2 / 2, D2 / 2); ch.hide.push({ x0: Math.min(a, c2), x1: Math.max(a, c2), z0: Math.min(b, d2), z1: Math.max(b, d2) }); }
+    col(0, 0, .2);
+  } else if (P.k === 'torre') {
+    reserve(3);
+    const H = 6.2;
+    for (const [a, b] of [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3]]) { wood(Bx(.24, H + 1, .24), a, (H + 1) / 2, b); col(a, b, .25); }
+    for (const y of [1.6, 3.6]) for (const [a, b, ry] of [[0, -1.3, 0], [0, 1.3, 0], [-1.3, 0, PI / 2], [1.3, 0, PI / 2]]) { wood(Bx(3.4, .1, .1), a, y + .9, b, 0, ry, .52); wood(Bx(3.4, .1, .1), a, y + .9, b, 0, ry, -.52); }
+    wood(Bx(3.4, .16, 3.4), 0, H, 0);
+    for (const [a, b, ry] of [[0, -1.65, 0], [0, 1.65, 0], [-1.65, 0, PI / 2], [1.65, 0, PI / 2]]) { wood(Bx(3.4, .08, .08), a, H + .9, b, 0, ry); wood(Bx(3.4, .06, .06), a, H + .5, b, 0, ry); }
+    add(Co(2.7, 1.4, 4), '#6a4a2e', 0, H + 2.15, 0, 0, PI / 4); for (const [a, b] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) wood(Bx(.1, 1.5, .1), a, H + .8, b);
+    for (const sz of [-.3, .3]) wood(Bx(.08, H + .4, .08), 1.75, (H + .4) / 2, sz); for (let y = .4; y < H; y += .42) wood(Bx(.06, .06, .66), 1.75, y, 0);
+    const [x, z] = loc(2.35, 0); ch.ints.push({ k: 'climb', x, z, r: .2, P });
+  } else if (P.k === 'elicottero') {
+    reserve(7);
+    const g = '#4f5e3c', d = '#3a4630';
+    add(Bx(4.2, 1.7, 2), g, 0, 1.05, 0, 0, 0, .14); add(Bx(1.5, 1.2, 1.8), '#2a3a44', 2.5, 1.25, 0, 0, 0, .14); add(new T.IcosahedronGeometry(.95, 1), g, 3.1, .95, 0, 0, 0, 0, 1, .8, 1);
+    add(Cy(.38, .2, 4.6, 8), g, -4.2, 1.45, 0, 0, 0, PI / 2 + .06); add(Bx(1, 1.5, .14), d, -6.4, 2.05, 0, 0, 0, -.3); add(Bx(.9, .1, 1.4), d, -6.2, 1.5, 0);
+    add(Cy(.16, .16, .6, 8), d, 0, 2.1, 0); add(Bx(5.6, .08, .38), '#2a2a26', 0, 2.38, 0, 0, .7, .05); add(Bx(3.4, .08, .38), '#2a2a26', 2.4, .08, 3.2, 0, -.5, 0); add(Bx(2.2, .08, .38), '#2a2a26', -1.6, .08, -3.4, .1, 1.1, 0);
+    add(Bx(4, .1, .12), '#2a2a26', .2, .12, .95); add(Bx(3.2, .1, .12), '#2a2a26', .9, .12, -1.3, 0, .3, 0);
+    add(Bx(.9, .9, .02), '#e8e0c0', -.4, 1.2, 1.01, 0, 0, .14); add(Bx(.6, .6, .03), g, -.4, 1.2, 1.02, 0, 0, .14 + PI / 4);
+    for (const [a, r2] of [[1.6, 1.1], [0, 1.15], [-1.8, .8], [-3.8, .55], [-5.6, .45]]) col(a, 0, r2);
+    const c0 = cont(.4, 2, 'militare'); prop('q_Chest_Special', 1, .4, 2.2, .4);
+    const [x, z] = loc(-.5, 0); addSmoke(ch, x, z, '#2a2826', 1.4); dl.push(['oil', x, z, 6, 0], ['oil', x - 2, z + 1, 4, 1]);
+    P.guard = [3, 5]; void c0;
+  } else if (P.k === 'chiesa') {
+    reserve(8);
+    const st = '#b8ae9a', st2 = '#a89e8a', W2 = 6, D2 = 10, wall = (lx, lz, w2, d2, h) => { add(Bx(w2, h, d2), R() < .5 ? st : st2, lx, h / 2, lz); const [x, z] = loc(lx, lz), rot = Math.abs(Math.sin(P.ry)) > .5; ch.col.push({ t: 'b', x, z, hw: (rot ? d2 : w2) / 2, hd: (rot ? w2 : d2) / 2 }); };
+    for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) { const h = R() < .25 ? .6 + R() * .6 : 1.6 + R() * 1.8; wall(sx * W2 / 2, -D2 / 2 + 1.25 + i * 2.5, .45, 2.5, h); if (h > 2.4 && R() < .6) add(Bx(.5, 1, .8), '#2a2a2a', sx * W2 / 2, 1.9, -D2 / 2 + 1.25 + i * 2.5); }
+    wall(0, -D2 / 2, W2 + .45, .45, 3.6); add(Co(3.3, 1.6, 3), st, 0, 4.4, -D2 / 2, 0, 0, 0, 1, 1, .16);
+    for (const sx of [-1, 1]) wall(sx * 1.9, D2 / 2, 2.2, .45, 3.4); add(Co(3.4, 1.8, 3), st, 0, 4.3, D2 / 2, 0, 0, 0, 1, 1, .16); add(Bx(1.6, .8, .45), st, 0, 3.1, D2 / 2);
+    add(Bx(.14, 1, .14), '#4a3a2a', 0, 5.6, D2 / 2); add(Bx(.6, .14, .14), '#4a3a2a', 0, 5.75, D2 / 2);
+    wall(-W2 / 2 - .9, -D2 / 2 + .9, 1.9, 1.9, 5.6); add(Bx(.9, 1.2, 1.95), '#2a2622', -W2 / 2 - .9, 4.5, -D2 / 2 + .9); add(Co(1.5, 1.3, 4), '#7a4a32', -W2 / 2 - .9, 6.25, -D2 / 2 + .9, 0, PI / 4);
+    for (let i = 0; i < 3; i++) wood(Bx(.22, .22, W2 + .6), (R() - .5) * 2, R() < .5 ? .12 : 3.4, -2 + i * 2.6, 0, PI / 2 + (R() - .5) * .5, 0);
+    for (let i = 0; i < 6; i++) { const tip = R() < .3; wood(Bx(2, .1, .45), (i % 2 ? 1.4 : -1.4), tip ? .25 : .45, -1 + (i >> 1) * 1.8, tip ? 1.2 : 0, 0, 0); }
+    add(Bx(2, 1, 1), '#d8d0c0', 0, .5, -D2 / 2 + 1.3); add(Bx(2.2, .1, 1.1), '#c8382a', 0, 1.02, -D2 / 2 + 1.3);
+    for (let i = 0; i < 10; i++) add(new T.DodecahedronGeometry(.18 + R() * .25, 0), st2, (R() - .5) * W2, .12, (R() - .5) * D2);
+    cont(0, -D2 / 2 + 2.2, 'chiesa'); col(0, -D2 / 2 + 1.3, .9);
+    P.guard = [1, 3];
+  } else if (P.k === 'cadavere') {
+    reserve(2);
+    const jk = ['#7a3a2a', '#3a5a4a', '#5a4a6a', '#8a6a3a'][(R() * 4) | 0];
+    add(Bx(.55, .24, .75), jk, 0, .14, 0); add(new T.IcosahedronGeometry(.17, 1), '#c8a888', 0, .16, -.55); for (const sx of [-1, 1]) { add(Bx(.2, .2, .9), '#3a4a6a', sx * .15, .1, .85); add(Bx(.15, .15, .6), jk, sx * .45, .12, -.05, 0, sx * .5, 0); }
+    add(Bx(.5, .32, .4), '#6a5a3a', .85, .16, .2, 0, .6, 0); add(Bx(.22, .02, .3), '#f0ead8', -.6, .03, .5, 0, .4, 0); add(Bx(.18, .02, .26), '#e8e0cc', -.8, .03, .2, 0, -.3, 0);
+    const [x, z] = loc(0, 0); dl.push(['blood', x, z, 1.6, R() * 6]);
+    const c = cont(.6, .5, 'npc', { diary: 1 }); ch.ints.push({ k: 'read', x, z, r: .3, c, P });
+  } else if (P.k === 'antenna') {
+    reserve(3.5);
+    const H = 14, mt = '#c8ccd0', w0 = 1.4, w1 = .25, al = Math.atan((w0 - w1) / H), Lg = Math.hypot(H, (w0 - w1) * 1.41);
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(Bx(.12, Lg, .12), mt, a * (w0 + w1) / 2, H / 2, b * (w0 + w1) / 2, -b * al, 0, a * al);
+    for (let y = 1.5, i = 0; y < H; y += 1.6, i++) { const w = w0 - (w0 - w1) * y / H; for (const [a, b, ry] of [[0, -1, 0], [0, 1, 0], [-1, 0, PI / 2], [1, 0, PI / 2]]) add(Bx(w * 2, .08, .08), i % 2 ? '#d84a3a' : '#f0f0ec', a * w, y, b * w, 0, ry); }
+    add(Cy(.05, .05, 2.2, 6), '#8a8e92', 0, H + 1, 0); add(Cy(.45, .1, .2, 10), '#e8e8e4', .3, H - 1, 0, 0, 0, PI / 2);
+    add(new T.IcosahedronGeometry(.12, 1), '#3a3a3a', 0, H + .1, 0); add(Bx(1.3, 1.6, .8), '#8a9094', 2.6, .8, 0); add(Bx(1.32, .06, .82), '#5a5e62', 2.6, 1.62, 0);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28; add(Cy(.04, .04, 1.6, 5), '#7a7a78', Math.cos(a) * 3.3, .8, Math.sin(a) * 3.3); add(Bx(1.75, .04, .04), '#7a7a78', Math.cos(a + .26) * 3.2, 1.4, Math.sin(a + .26) * 3.2, 0, -a - .26 + PI / 2); }
+    for (const [a, b] of [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3]]) col(a, b, .2);
+    cont(2.6, .7, 'antenna'); col(2.6, 0, .6);
+    const lm = new T.Mesh(new T.SphereGeometry(.22, 10, 8), new T.MeshBasicMaterial({ color: '#ff2a1a' })); const [x, z] = loc(0, 0); lm.position.set(x, H + .35, z); ch.group.add(lm); ch.disp.push(lm.geometry); ch.blink.push(lm);
+  } else if (P.k === 'autofumo') {
+    reserve(4);
+    const [x, z] = loc(0, 0), rot = P.ry + .4; poiCar(ch, x, z, rot, id + '/car', [.05, .12]);
+    const fx = Math.cos(rot), fz = -Math.sin(rot);
+    const tr = merge([part(Cy(.32, .4, 2.2, 7), '#5a3e28', x + fx * 2.9, 1.1, z + fz * 2.9, 0, 0, .2)]); const tm = new T.Mesh(tr, VM); tm.castShadow = true; ch.group.add(tm); ch.disp.push(tr); ch.col.push({ t: 'c', x: x + fx * 2.9, z: z + fz * 2.9, r: .4 });
+    addSmoke(ch, x + fx * 1.6, z + fz * 1.6, '#3a3632', 1); dl.push(['oil', x, z, 4, R() * 6]);
+  } else if (P.k === 'incidente') {
+    reserve(9);
+    const along = roadX(P.cx, P.cz), base = along ? 0 : PI / 2;
+    for (let i = 0; i < 4; i++) { const a = -6 + i * 4 + (R() - .5), b = (R() - .5) * 3.4; const x = along ? P.x + a : P.x + b, z = along ? P.z + b : P.z + a; const rot2 = base + (R() - .5) * 1.8 + (R() < .5 ? PI : 0), cg = poiCar(ch, x, z, rot2, id + '/car' + i, null); if (i !== 1) (ch.trapCars = ch.trapCars || []).push({ x, z, rot: rot2, g: cg }); if (i === 1) addSmoke(ch, x, z, '#2e2a28', 1.2); dl.push(['oil', x, z, 2 + R() * 2, R() * 6]); if (R() < .6) dl.push(['blood', x + (R() - .5) * 3, z + (R() - .5) * 3, 1.2, R() * 6]); }
+    for (let i = 0; i < 3; i++) { const a = -9 + R() * 18, b = (R() < .5 ? -1 : 1) * (2.4 + R()); const x = along ? P.x + a : P.x + b, z = along ? P.z + b : P.z + a; const pm = propInst(R() < .5 ? 'q_TrafficCone_1' : 'q_TrafficCone_2', .45); if (pm) { pm.position.set(x, 0, z); pm.rotation.set(R() < .4 ? PI / 2 : 0, R() * 6, 0); ch.group.add(pm); } }
+    P.guard = [1, 2]; P.trap = 1;
+  } else if (P.k === 'pontile' && ch.water) {
+    const W = ch.water, a = R() * 6.28, sx = W.x + Math.cos(a) * (W.r + .6), sz = W.z + Math.sin(a) * (W.r + .6), ry = Math.atan2(-(W.z - sz), W.x - sx);
+    const L2 = Math.min(5.5, W.r - .8), lc = kit(sx, sz, ry);
+    const pg = buckets();
+    for (let i = 0; i < Math.round(L2 / .5); i++) pg.add('planks', tpart(1.2, Bx(.42, .1, 1.7), '#ffffff', -.2 + i * .5 + .25, .42 + (i % 3 === 1 ? .02 : 0), 0));
+    for (let i = 0; i <= L2; i += 1.6) for (const s of [-.8, .8]) pg.add('planks', tpart(1.2, Cy(.1, .1, 1.1, 6), '#ffffff', i, .2, s));
+    pg.add('vm', part(Bx(2.8, .45, 1.1), '#8a5a3a', L2 + .6, .15, 1.6)); pg.add('vm', part(Cy(.56, .56, 1.1, 3), '#8a5a3a', L2 + 2.1, .15, 1.6, PI / 2, 0, 0, .7, 1, 1)); pg.add('vm', part(Bx(2.6, .06, .9), '#5a3a22', L2 + .6, .38, 1.6)); pg.add('vm', part(Bx(.2, .2, .9), '#6a4a2a', L2 + .4, .4, 1.6));
+    const gp = bucketGroup(pg, ch); gp.position.set(sx, 0, sz); gp.rotation.y = ry; ch.group.add(gp);
+    const [ex, ez] = lc(L2 - .2, 0), [bx, bz] = lc(L2 + .6, 1.6);
+    ch.conts.push({ id: id + '/barca', k: 'barca', x: bx, z: bz, ix: ex, iz: ez });
+    const [m0x, m0z] = lc(-1, 0), [m1x, m1z] = lc(L2 + .2, 0); ch.walk.push({ x0: Math.min(m0x, m1x) - .9, x1: Math.max(m0x, m1x) + .9, z0: Math.min(m0z, m1z) - .9, z1: Math.max(m0z, m1z) + .9, ax: Math.abs(Math.cos(ry)) > .7 });
+    P.x = sx; P.z = sz;
+  }
+  if (pb.vm || pb.planks) { const gp = bucketGroup(pb, ch); gp.position.set(P.x, 0, P.z); gp.rotation.y = P.ry; ch.group.add(gp); }
+  if (dl.length) decals(ch, dl);
+  // sentiero di terra battuta verso la strada più vicina, con cartello di legno
+  const rX = roadX(P.cx, P.cz), rZ = roadZ(P.cx, P.cz);
+  if (!rX && !rZ && P.k !== 'pontile') {
+    let tx = null, tz = null, ry2 = 0;
+    if (roadX(P.cx, P.cz + 1)) { tx = P.x; tz = P.cz * CS + CS - 3.4; ry2 = PI; } else if (roadX(P.cx, P.cz - 1)) { tx = P.x; tz = P.cz * CS - CS + 3.4; ry2 = 0; }
+    else if (roadZ(P.cx + 1, P.cz)) { tx = P.cx * CS + CS - 3.4; tz = P.z; ry2 = -PI / 2; } else if (roadZ(P.cx - 1, P.cz)) { tx = P.cx * CS - CS + 3.4; tz = P.z; ry2 = PI / 2; }
+    if (tx != null) {
+      const pd = [], n = Math.ceil(Math.hypot(tx - P.x, tz - P.z) / 1.5), Rr = rng(P.rs + 7);
+      for (let i = 2; i <= n; i++) { const t = i / n; pd.push(['dirt', P.x + (tx - P.x) * t + (Rr() - .5) * .8, P.z + (tz - P.z) * t + (Rr() - .5) * .8, 1.9 + Rr() * .7, Rr() * 6]); }
+      decals(ch, pd);
+      const sx2 = tx + (tz === P.z ? 0 : 1.8), sz2 = tz + (tz === P.z ? 1.8 : 0);
+      const post = merge([part(Bx(.12, 1.7, .12), '#6a4a2a', sx2, .85, sz2)]); const pm = new T.Mesh(post, VM); pm.castShadow = true; ch.group.add(pm); ch.disp.push(post);
+      const dirR = Math.atan2(P.x - tx, P.z - tz) - PI / 2, wn = POI_N[P.k].split(' ')[0], nx2 = Math.sin(dirR) * .07, nz2 = Math.cos(dirR) * .07;
+      plane(ch, woodSignMat(wn), 1.5, .38, sx2 + nx2, 1.45, sz2 + nz2, dirR); plane(ch, woodSignMat(wn, 1), 1.5, .38, sx2 - nx2, 1.45, sz2 - nz2, dirR + PI); void ry2;
+    }
+  }
+}
+
+// cartelli stradali, cartelli dei paesi, cartelloni e pali della luce fuori dai centri abitati
+function roadFeat(ch, cx, cz, ok, occ, rX, rZ, r) {
+  if (ch.biome === 'town' || (!rX && !rZ)) return;
+  const ox = ch.ox, oz = ch.oz;
+  const post = (x, z, h) => { const g = merge([part(Cy(.07, .07, h, 7), '#a0a4a8', x, h / 2, z)]); const m = new T.Mesh(g, VM); m.castShadow = true; ch.group.add(m); ch.disp.push(g); ch.col.push({ t: 'c', x, z, r: .15 }); };
+  const both = (mat, w, h, x, y, z, ry) => { plane(ch, mat, w, h, x + Math.sin(ry) * .03, y, z + Math.cos(ry) * .03, ry); plane(ch, SIGNBACK, w, h, x - Math.sin(ry) * .03, y, z - Math.cos(ry) * .03, ry + PI); };
+  // incrocio senza paese: cartelli a freccia in tutte le direzioni
+  if (rX && rZ) {
+    const x = ox + 4.6, z = oz + 4.6; post(x, z, 3.4);
+    const dirs = [[1, 0, 'E'], [-1, 0, 'O'], [0, 1, 'S'], [0, -1, 'N']]; let y = 3.05;
+    for (const [dx, dz] of dirs) { const T2 = nextTown(cx, cz, dx, dz); if (!T2) continue; const ry = Math.atan2(dx, dz) - PI / 2, tx2 = T2.n + '  ' + fmtDist(T2.d), nx = Math.sin(ry) * .03, nz = Math.cos(ry) * .03; plane(ch, roadSignMat(tx2, '➜'), 2, .5, x + dx + nx, y, z + dz + nz, ry); plane(ch, roadSignMat(tx2, '⬅'), 2, .5, x + dx - nx, y, z + dz - nz, ry + PI); y -= .55; }
+    return;
+  }
+  const along = rX, m2 = mod(along ? cx : cz, SG);
+  // cartello col nome del paese all'ingresso
+  for (const s of [-1, 1]) {
+    const nx = along ? cx + s : cx, nz = along ? cz : cz + s; if (!settlementAt(nx, nz) || settlementAt(cx, cz)) continue;
+    const ix = Math.round(nx / SG), iz = Math.round(nz / SG), x = along ? ox + s * 11 : ox - 4.2, z = along ? oz - 4.2 : oz + s * 11;
+    post(x - (along ? 0 : .7), z - (along ? .7 : 0), 2.2); post(x + (along ? 0 : .7), z + (along ? .7 : 0), 2.2);
+    const ry = along ? (s > 0 ? -PI / 2 : PI / 2) : (s > 0 ? PI : 0); both(townSignMat(townName(ix, iz)), 2, .62, x, 1.9, z, ry);
+  }
+  // cartelli con distanze appena fuori dagli incroci
+  if (m2 === 2 || m2 === SG - 2) {
+    const s = m2 === 2 ? 1 : -1, T2 = nextTown(cx, cz, along ? s : 0, along ? 0 : s), T3 = nextTown(cx, cz, along ? -s : 0, along ? 0 : -s);
+    const x = along ? ox : ox + 4.4 * s, z = along ? oz + 4.4 * s : oz;
+    post(x, z, 2.6);
+    if (T2) plane(ch, roadSignMat(T2.n + '  ' + fmtDist(T2.d), '↑'), 2.2, .55, x, 2.25, z, along ? (s > 0 ? -PI / 2 : PI / 2) : (s > 0 ? PI : 0));
+    if (T3) plane(ch, roadSignMat(T3.n + '  ' + fmtDist(T3.d), '↑'), 2.2, .55, x, 2.25, z, along ? (s > 0 ? PI / 2 : -PI / 2) : (s > 0 ? 0 : PI));
+  }
+  // pali della luce anche lungo le strade nord-sud
+  if (rZ) for (const dz of [-8, 8]) if (r() < .8) { const x = ox + (r() < .5 ? -3.9 : 3.9), z = oz + dz + (r() - .5) * 3; if (ok(x, z, .3, 1)) { occ.push({ x, z, hx: .4 }); const pm = propInst('ar_electric_pole_1', 1.6); if (pm) { pm.position.set(x, 0, z); pm.rotation.y = x > ox ? -PI / 2 : PI / 2; pm.traverse(o => { if (o.isMesh) o.castShadow = true; }); ch.group.add(pm); ch.col.push({ t: 'c', x, z, r: .2 }); } } }
+  // cartellone pubblicitario, spesso con una scritta dei sopravvissuti
+  const br = rng(hi(cx, cz, G.seed + 404));
+  if (br() < .13 && m2 !== 0) {
+    const side = br() < .5 ? -1 : 1, a = (br() - .5) * 14, x = along ? ox + a : ox + side * 7.2, z = along ? oz + side * 7.2 : oz + a;
+    if (!ok(x, z, 2.2, 1)) return; occ.push({ x, z, hx: 2.5 }); ch.bb = { x, z, tr: 0 };
+    const ry = along ? (side > 0 ? PI : 0) : (side > 0 ? -PI / 2 : PI / 2), fx = along ? 1 : 0, fz = along ? 0 : 1, nx = Math.sin(ry), nz = Math.cos(ry); // il cartellone guarda la strada
+    const tr = br() < .25, kind = br(); let msg = '', arrow = '', target = null;
+    if (tr) { msg = 'CIBO E ACQUA QUI SOTTO'; arrow = '↓'; }
+    else if (kind < .6) { // indica un luogo vero vicino
+      let best = null, bd = 1e9; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const Q2 = poiAt(cx + i, cz + j); if (!Q2 || !POI_GRAF[Q2.k]) continue; const d = Math.hypot(Q2.x - x, Q2.z - z); if (d < bd) { bd = d; best = Q2; } }
+      if (best) { target = best; const vx = -Math.sin(ry), vz = -Math.cos(ry), rxv = -vz, rzv = vx, dot = (best.x - x) * rxv + (best.z - z) * rzv; msg = POI_GRAF[best.k] + ' ' + fmtDist(bd); arrow = dot > 0 ? '→' : '←'; }
+    }
+    if (!msg && kind < .9) msg = GRAF[(br() * GRAF.length) | 0];
+    const R3 = rng(hi(cx, cz, 405));
+    const legs = merge([part(Bx(.2, 3.2, .2), '#6a6e72', x - fx * 1.9, 1.6, z - fz * 1.9), part(Bx(.2, 3.2, .2), '#6a6e72', x + fx * 1.9, 1.6, z + fz * 1.9), part(Bx(along ? 5.2 : .25, 2.7, along ? .25 : 5.2), '#4a4e52', x, 3.95, z), part(Bx(along ? 5.2 : .5, .08, along ? .5 : 5.2), '#5a5e62', x, 2.55, z)]);
+    const lm = new T.Mesh(legs, VM); lm.castShadow = true; ch.group.add(lm); ch.disp.push(legs); ch.col.push({ t: 'c', x: x - fx * 1.9, z: z - fz * 1.9, r: .2 }, { t: 'c', x: x + fx * 1.9, z: z + fz * 1.9, r: .2 });
+    const mat = billboardMat(hi(cx, cz, 406), msg, arrow);
+    plane(ch, mat, 5, 2.5, x + nx * .14, 3.95, z + nz * .14, ry); plane(ch, billboardMat(hi(cx, cz, 407), R3() < .5 ? GRAF[(R3() * GRAF.length) | 0] : '', ''), 5, 2.5, x - nx * .14, 3.95, z - nz * .14, ry + PI);
+    ch.bb.tr = tr;
+    if (tr) { // trappola: i banditi aspettano dietro il cartellone
+      for (let k = 0; k < 2; k++) { const id = cx + ',' + cz + ',bb' + k; if (G.npcGone[id] || npcs.some(q => q.id === id)) continue; const bx = x - nx * 2.2 + fx * (k ? 1.2 : -1.2), bz = z - nz * 2.2 + fz * (k ? 1.2 : -1.2); spawnNpc({ id, chunk: cx + ',' + cz, type: 'bandit', name: BANDIT_NAMES[(br() * BANDIT_NAMES.length) | 0], x: bx, z: bz, hx: bx, hz: bz, sit: true, weapon: br() < .5 ? 'chiodata' : 'mazza' }); }
+      const cxx = x - nx * 1.3, czz = z - nz * 1.3; ch.conts.push({ id: cx + ',' + cz + ',bbc', k: 'crate', x: cxx, z: czz, ix: cxx, iz: czz }); const pc = propInst('q_Chest', .9); if (pc) { pc.position.set(cxx, 0, czz); ch.group.add(pc); }
+    }
+    void target;
+  }
+}
+
+/* --- il mondo che respira: segnali da lontano, scoperte, torri, diari, paesi --- */
+function poiNear(rad) { const out = [], pcx = Math.round(G.p.x / CS), pcz = Math.round(G.p.z / CS); for (let i = -rad; i <= rad; i++) for (let j = -rad; j <= rad; j++) { const P = poiAt(pcx + i, pcz + j); if (P) out.push(P); } return out; }
+function towerView(P) {
+  G.poi = G.poi || {}; let n = 0; const names = [];
+  for (const Q of poiNear(8)) { if (Q.id === P.id || G.poi[Q.id] === 'f') continue; if (G.poi[Q.id] !== 'k') { G.poi[Q.id] = 'k'; n++; } }
+  const pcx = Math.round(G.p.x / CS), pcz = Math.round(G.p.z / CS); G.townsK = G.townsK || {};
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const ix = Math.round(pcx / SG) + i, iz = Math.round(pcz / SG) + j; if (settle(ix, iz) && Math.hypot(ix * SG - pcx, iz * SG - pcz) < 13) { const k = ix + ',' + iz; if (!G.townsK[k]) { G.townsK[k] = 1; names.push(townName(ix, iz)); } } }
+  S.tower = 6; SFX.levelup(); gainXP(10, G.p.x, G.p.z);
+  toast(n || names.length ? 'Dalla torre vedi ' + (n ? n + ' luoghi' : '') + (n && names.length ? ' e ' : '') + (names.length ? names.join(', ') : '') + '. Segui i ? sulla bussola' : 'Dalla torre non vedi niente di nuovo', '#ffd36a');
+  save();
+}
+function readDiary(it) {
+  G.poi = G.poi || {}; G.poi['d' + it.P.id] = 1;
+  let best = null, bd = 1e9; for (const Q of poiNear(6)) { if (Q.k === 'cadavere' || G.poi[Q.id] === 'f' || !DIARY[Q.k]) continue; const d = Math.hypot(Q.x - G.p.x, Q.z - G.p.z); if (d < bd) { bd = d; best = Q; } }
+  const R2 = rng(it.P.rs + 9), day = 5 + ((R2() * 40) | 0);
+  let txt = 'Giorno ' + day + '. ' + DIARY_SAD[(R2() * DIARY_SAD.length) | 0];
+  if (best) { txt = 'Giorno ' + day + '. ' + DIARY[best.k] + ' (' + fmtDist(bd) + ' da qui, più o meno.)'; G.poi[best.id] = G.poi[best.id] === 'f' ? 'f' : 'k'; }
+  gainXP(5, G.p.x, G.p.z); SFX.pickup();
+  sysDlg('Diario strappato', best ? 'Ti indica un luogo: segui il ? sulla bussola' : 'Le ultime parole di qualcuno', txt, [['Chiudi', dlgClose]]);
+}
+const CMP = []; // segnaposto "?" sulla bussola
+function worldTick(dt) {
+  const p = G.p; G.poi = G.poi || {};
+  S.tower = Math.max(0, (S.tower || 0) - dt); S.towerZ = lerp(S.towerZ || 0, S.tower > 0 ? 1 : 0, Math.min(1, dt * 2.5)); S.zoom = 1 + S.towerZ * 1.5;
+  // fumo che sale e luci che lampeggiano
+  const t = G.t;
+  for (const ch of chunks.values()) {
+    if (!ch.group.visible) continue;
+    for (const s2 of ch.smokes || []) for (const m of s2.sp) { const u = m.userData, l = ((t * .07 + u.ph) % 1 + 1) % 1; m.position.set(s2.x + u.ox + Math.sin(t * .4 + u.ph * 9) * 1.2 * l, .7 + l * 9 * s2.big, s2.z + Math.cos(t * .3 + u.ph * 7) * .8 * l); m.scale.setScalar((1.2 + l * 4) * s2.big); m.material.opacity = (1 - l) * .8 * Math.min(1, l * 6); }
+    for (const b of ch.blink || []) b.visible = nightW > .3 && Math.sin(t * 3) > 0;
+  }
+  S.wT = (S.wT || 0) - dt; if (S.wT > 0) return; S.wT = 1;
+  // ingresso in un paese
+  const pcx = Math.round(p.x / CS), pcz = Math.round(p.z / CS), st = settlementAt(pcx, pcz), tk = st ? Math.round(pcx / SG) + ',' + Math.round(pcz / SG) : null;
+  if (tk !== S.townK) { S.townK = tk; if (tk) { const [ix, iz] = tk.split(',').map(Number), nm = townName(ix, iz); G.townsV = G.townsV || {}; if (!G.townsV[tk]) { G.townsV[tk] = 1; toast((st === 'city' ? 'Città di ' : 'Paese di ') + nm + ' — prima volta qui', '#ffd36a'); gainXP(10, p.x, p.z); } else toast('Bentornato a ' + nm, '#c9c0aa'); } }
+  // luoghi vicini: scoperta e zombie di guardia
+  G.guard = G.guard || {};
+  for (const ch of chunks.values()) { const P = ch.poi; if (!P) continue; const d = Math.hypot(P.x - p.x, P.z - p.z);
+    if (P.guard && d < 34 && !G.guard[P.id]) { G.guard[P.id] = G.t + .01; if (P.trap) trapZombies(P); const n = pick(P.guard[0], P.guard[1]) + (nightW > .5 ? 1 : 0); for (let i = 0; i < n; i++) { const a = RND() * 6.28, rr = 2 + RND() * 4; const z2 = spawnZombie(P.x + Math.cos(a) * rr, P.z + Math.sin(a) * rr, 'wander'); if (z2) z2.guard = 1; } }
+    if (d < 11 && G.poi[P.id] !== 'f') { G.poi[P.id] = 'f'; gainXP(8, P.x, P.z); toast('Hai scoperto: ' + POI_N[P.k], '#9fd67a'); SFX.pickup(); } }
+  // segnali visibili da lontano: fumo di giorno, luci di notte, luoghi già noti
+  const sig = []; S.sigSeen = S.sigSeen || {};
+  for (const P of poiNear(6)) {
+    if (G.poi[P.id] === 'f') continue; const d = Math.hypot(P.x - p.x, P.z - p.z); if (d < 11) continue;
+    const s = poiSig(P), vis = (s === 'smoke' && d < 190 && nightW < .7) || (s === 'light' && d < 210 && nightW > .4);
+    if (G.poi[P.id] === 'k' || vis) { sig.push({ x: P.x, z: P.z, k: P.k, known: G.poi[P.id] === 'k', s }); if (vis && !S.sigSeen[P.id] && G.poi[P.id] !== 'k') { S.sigSeen[P.id] = 1; toast(s === 'smoke' ? 'Vedi una colonna di fumo in lontananza…' : 'Una luce rossa lampeggia nel buio, lontano…', '#c9c0aa'); } }
+  }
+  folkSignals(sig);
+  S.sig = sig;
+}
+function compassMarks() {
+  const box = $('compass'); if (!box || box.hidden) return; const sig = S.sig || [], p = G.p, cy = Math.cos(camYaw), sy = Math.sin(camYaw);
+  while (CMP.length < Math.min(6, sig.length)) { const e = document.createElement('b'); e.className = 'cmk'; box.appendChild(e); CMP.push(e); }
+  CMP.forEach((e, i) => { const s = sig[i]; if (!s) { e.style.display = 'none'; return; } const dx = s.x - p.x, dz = s.z - p.z, mx = dx * cy - dz * sy, my = dx * sy + dz * cy, a = Math.atan2(my, mx); e.style.display = ''; e.textContent = s.known ? '?' : s.s === 'smoke' ? '≋' : '✦'; e.style.left = (25 + Math.cos(a) * 24) + 'px'; e.style.top = (25 + Math.sin(a) * 24) + 'px'; e.style.color = s.known ? '#ffd36a' : s.s === 'smoke' ? '#c9c0aa' : '#ff6a5a'; });
+}
+/*</world>*/
+/*<life>*/
+/* ================= METEO ================= */
+const WX = { sereno: { n: 'Sereno' }, nuvoloso: { n: 'Nuvoloso', cl: 1 }, pioggia: { n: 'Pioggia', cl: 1, rain: 1 }, nebbia: { n: 'Nebbia', cl: .6, fog: 1 }, temporale: { n: 'Temporale', cl: 1.3, rain: 1.6, storm: 1 } };
+const WXMSG = { sereno: 'Il cielo si apre.', nuvoloso: 'Il cielo si copre di nuvole.', pioggia: 'Comincia a piovere. I passi si sentono meno.', nebbia: 'Sale la nebbia: non vedi lontano… e nemmeno loro.', temporale: 'Arriva un temporale!' };
+const RAIN_N = 900, rainGeo = new T.BufferGeometry(), rainPos = new Float32Array(RAIN_N * 6);
+rainGeo.setAttribute('position', new T.BufferAttribute(rainPos, 3));
+const rainM = new T.LineSegments(rainGeo, new T.LineBasicMaterial({ color: '#c8d8e8', transparent: true, opacity: 0, depthWrite: false })); rainM.frustumCulled = false; scene.add(rainM);
+for (let i = 0; i < RAIN_N; i++) { rainPos[i * 6 + 1] = Math.random() * 16; }
+const wxSight = () => 1 - .45 * (S.fogI || 0) - .12 * Math.min(1, S.rainI || 0);
+const wxNoise = () => 1 - .35 * Math.min(1, S.rainI || 0);
+function wxTick(dt) {
+  if (!G.wx) G.wx = { k: 'sereno', t: 150 + RND() * 150 };
+  G.wx.t -= dt;
+  if (G.wx.t <= 0) { const r = RND(), k = r < .4 ? 'sereno' : r < .6 ? 'nuvoloso' : r < .78 ? 'pioggia' : r < .91 ? 'nebbia' : 'temporale'; if (k !== G.wx.k) toast(WXMSG[k], '#a8c8e8'); G.wx = { k, t: (k === 'temporale' ? 70 : 120) + RND() * 180 }; }
+  const W = WX[G.wx.k], k = Math.min(1, dt * .25);
+  S.rainI = lerp(S.rainI || 0, W.rain || 0, k); S.fogI = lerp(S.fogI || 0, W.fog ? 1 : 0, Math.min(1, dt * .15)); S.cloudI = lerp(S.cloudI || 0, W.cl || 0, k);
+  // pioggia attorno al giocatore
+  const p = G.p, ri = S.inside ? 0 : Math.min(1, S.rainI), n = Math.floor(RAIN_N * Math.min(1, S.rainI / 1.6 + .2));
+  rainM.visible = ri > .03; rainM.material.opacity = .45 * ri;
+  if (rainM.visible) {
+    const wx2 = .25 + (W.storm ? .5 : 0);
+    for (let i = 0; i < RAIN_N; i++) {
+      const o = i * 6; if (i >= n) { rainPos[o + 1] = rainPos[o + 4] = -50; continue; }
+      let x = rainPos[o], y = rainPos[o + 1], z = rainPos[o + 2];
+      y -= dt * 24; x += dt * 24 * wx2 * .3;
+      if (y < 0 || Math.abs(x - p.x) > 16 || Math.abs(z - p.z) > 16) { x = p.x + (Math.random() - .5) * 32; z = p.z + (Math.random() - .5) * 32; y = 10 + Math.random() * 8; }
+      rainPos[o] = x; rainPos[o + 1] = y; rainPos[o + 2] = z; rainPos[o + 3] = x - wx2 * .3; rainPos[o + 4] = y + .7; rainPos[o + 5] = z;
+    }
+    rainGeo.attributes.position.needsUpdate = true;
+    if (!S.inside) p.thi = Math.min(100, p.thi + dt * .2 * ri); // con la pioggia bevi un po'
+  }
+  // fulmini e tuoni
+  S.flash = Math.max(0, (S.flash || 0) - dt * 3);
+  if (W.storm) { S.boltT = (S.boltT || 6) - dt; if (S.boltT <= 0) { S.boltT = 5 + RND() * 12; S.flash = 1; const dl = .4 + RND() * 2.2; setTimeout(() => SFX.thunder && SFX.thunder(dl), dl * 1000); } }
+  SFX.weather && SFX.weather(S.inside ? S.rainI * .35 : S.rainI, !!W.storm);
+}
+function wxLight() {
+  const c = S.cloudI || 0, f = S.fogI || 0;
+  sun.intensity *= 1 - .5 * Math.min(1, c); hemi.intensity *= 1 - .18 * Math.min(1, c);
+  if (f > .01 || c > .01) { const grey = new T.Color('#a8b0ac').convertSRGBToLinear(); scene.fog.color.lerp(grey, f * .7 * (1 - nightW * .7)); scene.background.lerp(new T.Color('#a8b0ac'), f * .7 * (1 - nightW * .7)); scene.background.lerp(new T.Color('#8a948c'), Math.min(1, c) * .35 * (1 - nightW)); }
+  scene.fog.near = lerp(scene.fog.near, 4, f * .85) * (1 - .15 * Math.min(1, S.rainI || 0)); scene.fog.far = lerp(scene.fog.far, 24, f * .85) * (1 - .12 * Math.min(1, S.rainI || 0));
+  if (S.flash > 0) { hemi.intensity += S.flash * 2.2; }
+}
+
+/* ================= ANIMALI ================= */
+const ans = [];
+function legMesh(g, w, h, col, x, y, z) { const pv = new T.Group(); pv.position.set(x, y, z); const geo = merge([part(Bx(w, h, w), col, 0, -h / 2, 0), part(Bx(w * 1.15, h * .14, w * 1.2), '#2a1e14', 0, -h + h * .07, .01)]); const m = new T.Mesh(geo, VM); m.castShadow = true; pv.add(m); g.add(pv); return pv; }
+function mkAnimal(k, male) {
+  const g = new T.Group(), A = { g, legs: [], wings: [], k };
+  const body = ps => { const geo = merge(ps); const m = new T.Mesh(geo, VM); m.castShadow = true; g.add(m); return m; };
+  if (k === 'cervo') {
+    const c = '#a8743e', b = '#ecdcbc';
+    A.body = body([part(Bx(.44, .48, 1.05), c, 0, .98, 0), part(Bx(.38, .14, .86), b, 0, .76, 0), part(Bx(.12, .18, .06), '#f6f2e8', 0, 1.1, -.55)]);
+    const hd = new T.Group(); hd.position.set(0, 1.2, .45); g.add(hd); A.head = hd;
+    const hp = [part(Bx(.22, .55, .24), c, 0, .2, .08, -.45), part(Bx(.22, .24, .44), c, 0, .48, .32), part(Bx(.14, .12, .1), '#2a1e14', 0, .44, .56), part(Bx(.06, .18, .1), c, -.13, .64, .2, 0, 0, .6), part(Bx(.06, .18, .1), c, .13, .64, .2, 0, 0, -.6), part(Bx(.05, .05, .05), '#111', -.12, .54, .42), part(Bx(.05, .05, .05), '#111', .12, .54, .42)];
+    if (male) for (const s of [-1, 1]) hp.push(part(Cy(.025, .035, .42, 5), '#e0d0b0', s * .1, .78, .22, 0, 0, s * .35), part(Cy(.02, .025, .22, 5), '#e0d0b0', s * .2, .9, .3, .6, 0, s * .4), part(Cy(.02, .025, .2, 5), '#e0d0b0', s * .22, .95, .12, -.5, 0, s * .5));
+    const hm = new T.Mesh(merge(hp), VM); hm.castShadow = true; hd.add(hm);
+    for (const [x, z] of [[-.14, .38], [.14, .38], [-.14, -.38], [.14, -.38]]) A.legs.push(legMesh(g, .09, .76, '#8a5a2e', x, .78, z));
+    A.hp = 30; A.sp = 1.3; A.run = 7.4; A.see = 15;
+  } else if (k === 'coniglio') {
+    const c = ['#a89880', '#8a7a68', '#c8b8a0'][(RND() * 3) | 0];
+    A.body = body([part(new T.IcosahedronGeometry(.22, 1), c, 0, .24, 0, 0, 0, 0, 1, .85, 1.3), part(new T.IcosahedronGeometry(.14, 1), c, 0, .42, .26), part(Bx(.05, .24, .08), c, -.05, .62, .2, -.2, 0, .12), part(Bx(.05, .24, .08), c, .05, .62, .2, -.2, 0, -.12), part(new T.IcosahedronGeometry(.07, 0), '#f6f2ea', 0, .3, -.3), part(Bx(.03, .03, .03), '#111', -.08, .46, .37), part(Bx(.03, .03, .03), '#111', .08, .46, .37)]);
+    A.hp = 8; A.sp = .8; A.run = 6.6; A.see = 8;
+  } else if (k === 'corvo') {
+    A.body = body([part(Bx(.14, .14, .34), '#1a1a20', 0, .16, 0), part(new T.IcosahedronGeometry(.085, 1), '#1a1a20', 0, .26, .17), part(Co(.03, .12, 5), '#3a3a3a', 0, .25, .28, PI / 2), part(Bx(.12, .03, .16), '#1a1a20', 0, .16, -.22, .2)]);
+    for (const s of [-1, 1]) { const pv = new T.Group(); pv.position.set(s * .06, .2, 0); const m = new T.Mesh(merge([part(Bx(.34, .025, .18), '#24242a', s * .17, 0, 0)]), VM); pv.add(m); g.add(pv); A.wings.push(pv); }
+    A.hp = 3; A.sp = .6; A.run = 9; A.see = 9;
+  } else if (k === 'cane') {
+    const c = ['#6a5a4a', '#4a4440', '#8a6a48'][(RND() * 3) | 0];
+    A.body = body([part(Bx(.32, .34, .8), c, 0, .62, 0), part(Bx(.07, .07, .38), c, 0, .78, -.52, -.7)]);
+    const hd = new T.Group(); hd.position.set(0, .78, .4); g.add(hd); A.head = hd;
+    hd.add(new T.Mesh(merge([part(Bx(.26, .26, .3), c, 0, .08, .1), part(Bx(.15, .13, .22), '#3a302a', 0, .02, .32), part(Bx(.05, .05, .04), '#111', 0, .07, .44), part(Co(.065, .16, 4), c, -.09, .28, .08), part(Co(.065, .16, 4), c, .09, .28, .08)]), VM));
+    const eyes = new T.Mesh(merge([part(Bx(.05, .04, .02), '#ffe040', -.07, .14, .25), part(Bx(.05, .04, .02), '#ffe040', .07, .14, .25)]), new T.MeshBasicMaterial({ vertexColors: true })); hd.add(eyes); A.eyes = eyes;
+    for (const [x, z] of [[-.11, .28], [.11, .28], [-.11, -.28], [.11, -.28]]) A.legs.push(legMesh(g, .08, .46, c, x, .46, z));
+    A.hp = 26; A.sp = 2; A.run = 6.3; A.see = 26;
+  }
+  return A;
+}
+function spawnAnimal(k, x, z, extra) {
+  const male = k === 'cervo' && RND() < .35, A = mkAnimal(k, male);
+  Object.assign(A, { isAn: 1, x, z, y: 0, rot: RND() * 6.28, state: k === 'corvo' ? 'peck' : 'idle', t: RND() * 3, ph: RND() * 6, hit: 0, cd: 0, tx: x, tz: z }, extra || {});
+  A.g.position.set(x, 0, z); scene.add(A.g); ans.push(A); return A;
+}
+function removeAnimal(a) { scene.remove(a.g); a.g.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); const i = ans.indexOf(a); if (i >= 0) ans.splice(i, 1); }
+function clearAnimals() { while (ans.length) removeAnimal(ans[0]); }
+function animalHit(a, dmg) {
+  a.hp -= dmg; a.hit = .2;
+  if (a.hp <= 0) {
+    const meat = a.k === 'cervo' ? 3 : a.k === 'coniglio' ? 1 : 0;
+    if (meat) gain('carne', meat, a.x, a.z, 1.6); gainXP(a.k === 'cane' ? 8 : 4, a.x, a.z);
+    if (a.k === 'cane') for (const o of ans) if (o.k === 'cane' && o !== a && Math.hypot(o.x - a.x, o.z - a.z) < 15 && RND() < .5) { o.state = 'flee'; o.t = 6; }
+    a.dead = 1; removeAnimal(a); return;
+  }
+  if (a.k !== 'cane') { a.state = 'flee'; a.t = 6; } else { a.state = 'chase'; }
+}
+function flush(a) { // i corvi si alzano in volo e gracchiano: gli zombie sentono
+  for (const o of ans) if (o.k === 'corvo' && o.state === 'peck' && Math.hypot(o.x - a.x, o.z - a.z) < 8) { o.state = 'fly'; o.t = 0; const ang = Math.atan2(o.x - G.p.x, o.z - G.p.z) + (RND() - .5); o.vx = Math.sin(ang) * o.run; o.vz = Math.cos(ang) * o.run; o.rot = ang; }
+  SFX.caw && SFX.caw(Math.hypot(a.x - G.p.x, a.z - G.p.z), panOf(a)); noise(a.x, a.z, 16 * wxNoise(), false);
+}
+function animalSpawner() {
+  const p = G.p, pcx = Math.round(p.x / CS), pcz = Math.round(p.z / CS), b = biomeOf(pcx, pcz), night = nightW > .5;
+  const cnt = k => ans.filter(a => a.k === k).length;
+  const spot = (r0, r1) => { for (let t = 0; t < 8; t++) { const a = RND() * 6.28, r = r0 + RND() * (r1 - r0), x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; if (!blockedAt(x, z, .5) && !houseAt(x, z)) return [x, z]; } return null; };
+  if (!night && b !== 'town' && b !== 'lake' && cnt('cervo') < 2 && RND() < .18) { const s = spot(30, 42); if (s) { const n = 1 + (RND() < .5 ? 1 : 0); for (let i = 0; i < n; i++) spawnAnimal('cervo', s[0] + (RND() - .5) * 4, s[1] + (RND() - .5) * 4); } }
+  if (nightW < .7 && b !== 'town' && cnt('coniglio') < 3 && RND() < .25) { const s = spot(22, 36); if (s) spawnAnimal('coniglio', s[0], s[1]); }
+  if (!night && cnt('corvo') === 0 && RND() < .12) { const s = spot(18, 32); if (s) { const n = 4 + ((RND() * 3) | 0); for (let i = 0; i < n; i++) spawnAnimal('corvo', s[0] + (RND() - .5) * 3, s[1] + (RND() - .5) * 3); } }
+  if (night && b !== 'town' && cnt('cane') === 0 && !S.inside) { S.dogRoll = S.dogRoll || {}; const d = Math.floor(G.t / CYC); if (!S.dogRoll[d]) { S.dogRoll[d] = RND() < .45 ? 'si' : 'no'; } if (S.dogRoll[d] === 'si' && RND() < .05) { S.dogRoll[d] = 'fatto'; const s = spot(34, 42); if (s) { const n = 2 + ((RND() * 3) | 0); for (let i = 0; i < n; i++) spawnAnimal('cane', s[0] + (RND() - .5) * 3, s[1] + (RND() - .5) * 3, { state: 'prowl' }); toast('Ululati nel buio… un branco di cani selvatici', '#ff9a6a'); SFX.growl && SFX.growl(30, 0); } } }
+}
+function animalTick(dt) {
+  const p = G.p, night = nightW > .5;
+  S.anT = (S.anT || 0) - dt; if (S.anT <= 0) { S.anT = 2; animalSpawner(); }
+  for (let i = ans.length - 1; i >= 0; i--) {
+    const a = ans[i], dx = a.x - p.x, dz = a.z - p.z, d = Math.hypot(dx, dz); a.d = d; a.t -= dt; a.hit -= dt; a.cd -= dt;
+    if (d > 75 || (a.k === 'cane' && !night && a.state !== 'chase' && d > 25)) { removeAnimal(a); continue; }
+    const see = a.see * (S.sneak ? .45 : 1) * wxSight();
+    let sp = 0, tx = a.x, tz = a.z;
+    if (a.k === 'corvo') {
+      if (a.state === 'peck') { if (d < see || zs.some(z => Math.abs(z.x - a.x) < 3 && Math.abs(z.z - a.z) < 3)) flush(a); else if (a.t <= 0) { a.t = .5 + RND() * 2; a.rot += (RND() - .5) * 2; a.hop = .25; } a.hop = Math.max(0, (a.hop || 0) - dt); a.y = Math.sin((a.hop || 0) * 12.5) * .12; }
+      else { a.t += dt; a.x += a.vx * dt; a.z += a.vz * dt; a.y = Math.min(9, a.t * 4); if (a.t > 9) { removeAnimal(a); continue; } }
+      a.ph += dt * (a.state === 'fly' ? 22 : 0); a.wings.forEach((w, k) => w.rotation.z = a.state === 'fly' ? Math.sin(a.ph) * .9 * (k ? -1 : 1) : (k ? -.15 : .15));
+      a.g.position.set(a.x, a.y, a.z); a.g.rotation.y = a.rot; a.g.rotation.x = a.state === 'peck' && a.hop <= 0 ? Math.max(0, Math.sin(G.t * 6 + a.ph)) * .4 : 0; continue;
+    }
+    if (a.k === 'cane') {
+      let fire = null; for (const f of flames) if (Math.hypot(f.x - a.x, f.z - a.z) < 7) fire = f;
+      if (a.state === 'flee') { sp = a.run; tx = a.x + dx; tz = a.z + dz; if (a.t <= 0) a.state = night ? 'prowl' : 'leave'; }
+      else if (fire) { sp = a.run * .7; tx = a.x + (a.x - fire.x); tz = a.z + (a.z - fire.z); a.state = 'prowl'; }
+      else if (a.state === 'chase' || (night && d < see && !S.dead)) {
+        if (a.state !== 'chase') { a.state = 'chase'; SFX.growl && SFX.growl(d, panOf(a)); }
+        sp = d < 1.3 ? 0 : a.run; tx = p.x; tz = p.z;
+        if (d < 1.5 && a.cd <= 0 && !S.dead) { a.cd = 1.1; a.bite = .3; const dmg = Math.round(7 * takenMul()); p.hp -= dmg; S.hurt = .3; SFX.hurt(); floater(p.x, 2.2, p.z, '-' + dmg, '#ff6a5a'); }
+        if (d > 40) a.state = 'prowl';
+      } else if (a.state === 'leave') { sp = a.run * .6; tx = a.x + dx; tz = a.z + dz; }
+      else { if (a.t <= 0) { a.t = 2 + RND() * 3; a.tx = a.x + (RND() - .5) * 14 - dx * .15; a.tz = a.z + (RND() - .5) * 14 - dz * .15; } sp = a.sp; tx = a.tx; tz = a.tz; }
+      if (a.eyes) a.eyes.visible = nightW > .4;
+    } else {
+      const fear = d < see || a.hit > 0 || zs.some(z => Math.hypot(z.x - a.x, z.z - a.z) < 5);
+      if (fear && a.state !== 'flee') { a.state = 'flee'; a.t = 5 + RND() * 3; a.zig = 0; }
+      if (a.state === 'flee') { sp = a.run; const zz = a.k === 'coniglio' ? Math.sin(G.t * 5 + a.ph) * .8 : 0; tx = a.x + dx / (d || 1) * 5 + dz / (d || 1) * zz * 5; tz = a.z + dz / (d || 1) * 5 - dx / (d || 1) * zz * 5; if (a.t <= 0 && d > see) a.state = 'idle'; }
+      else if (a.state === 'idle') { if (a.t <= 0) { a.state = 'walk'; a.t = 2 + RND() * 4; a.tx = a.x + (RND() - .5) * 10; a.tz = a.z + (RND() - .5) * 10; } }
+      else { sp = a.sp; tx = a.tx; tz = a.tz; if (a.t <= 0 || Math.hypot(tx - a.x, tz - a.z) < .4) { a.state = 'idle'; a.t = 2 + RND() * 5; } }
+    }
+    if (sp > 0) { const vx = tx - a.x, vz = tz - a.z, vd = Math.hypot(vx, vz); if (vd > .15) { a.x += vx / vd * sp * dt; a.z += vz / vd * sp * dt; a.rot += angDiff(Math.atan2(vx, vz), a.rot) * Math.min(1, dt * 9); } collide(a, .3, true); }
+    // animazione
+    a.ph += dt * (sp > 0 ? sp * 2.6 : 0);
+    const sw = sp > 0 ? Math.sin(a.ph) * Math.min(.9, .25 + sp * .1) : 0;
+    if (a.legs.length) { a.legs[0].rotation.x = sw; a.legs[3].rotation.x = sw; a.legs[1].rotation.x = -sw; a.legs[2].rotation.x = -sw; }
+    if (a.k === 'coniglio') a.y = sp > 0 ? Math.abs(Math.sin(a.ph * .8)) * .35 : 0; else a.y = sp > 4 ? Math.abs(Math.sin(a.ph)) * .08 : 0;
+    if (a.head) a.head.rotation.x = a.k === 'cervo' && a.state === 'idle' ? .9 + Math.sin(G.t * 2 + a.ph) * .1 : a.bite > 0 ? .3 : 0;
+    a.bite = Math.max(0, (a.bite || 0) - dt);
+    a.g.position.set(a.x, a.y + (a.hit > 0 ? .08 : 0), a.z); a.g.rotation.y = a.rot;
+  }
+}
+/* --- cucinare la carne al fuoco --- */
+function nearFlame(r) { const p = G.p; return flames.some(f => Math.hypot(f.x - p.x, f.z - p.z) < r); }
+function cookMeat() {
+  const n = count('carne'); if (!n) return;
+  take('carne', n); const left = addItem('carnecotta', n); if (left) { addItem('carne', left); toast('Zaino pieno: cotta solo una parte', '#ffd36a'); }
+  SFX.craft(); toast('Hai cotto ' + (n - (left || 0)) + ' pezzi di carne', '#9fd67a'); gainXP(2, G.p.x, G.p.z); hotSig = '';
+}
+function lifeTick(dt) { wxTick(dt); animalTick(dt); }
+/*</life>*/
+/*<folk>*/
+/* ================= ZOMBIE CHE FANNO COSE, SOPRAVVISSUTI IN GIRO ================= */
+const feasts = [];
+function corpseMesh(x, z, ry) {
+  const jk = ['#7a3a2a', '#3a5a4a', '#5a4a6a', '#8a6a3a'][(RND() * 4) | 0];
+  const geo = merge([part(Bx(.55, .22, .75), jk, 0, .12, 0), part(new T.IcosahedronGeometry(.17, 1), '#c8a888', 0, .14, -.55), part(Bx(.2, .18, .9), '#3a4a6a', -.15, .1, .82), part(Bx(.2, .18, .9), '#3a4a6a', .15, .1, .82), part(Bx(.6, .02, .9), '#7a1a14', 0, .02, .1), part(Bx(.4, .02, .5), '#8a1e18', .4, .02, -.3, 0, .6, 0)]);
+  const m = new T.Mesh(geo, VM); m.position.set(x, 0, z); m.rotation.y = ry; m.castShadow = true; scene.add(m); return m;
+}
+// zombie chini su un cadavere: distratti, li puoi sorprendere
+function spawnFeast() {
+  const p = G.p; for (let t = 0; t < 8; t++) {
+    const a = RND() * 6.28, r = 24 + RND() * 10, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; if (blockedAt(x, z, 1) || houseAt(x, z)) continue;
+    const id = 'feast' + Math.round(G.t), m = corpseMesh(x, z, RND() * 6.28), n = 2 + (RND() < .4 ? 1 : 0), zz = [];
+    for (let i = 0; i < n; i++) { const ang = i / n * 6.28 + RND() * .5, zx = x + Math.sin(ang) * .95, zzz = z + Math.cos(ang) * .95, zb = spawnZombie(zx, zzz, 'feed'); if (zb) { zb.rot = Math.atan2(x - zx, z - zzz); zb.feed = 1; zb.horde = 1; zz.push(zb); } }
+    feasts.push({ x, z, m, zz, t: 0, c: { id, k: 'npc', x, z, ix: x, iz: z } });
+    return true;
+  }
+  return false;
+}
+// orda di passaggio: attraversa la zona, se ti vede ti insegue
+function spawnMigration() {
+  const p = G.p, a = RND() * 6.28, side = RND() < .5 ? 1 : -1, dirx = Math.cos(a), dirz = -Math.sin(a), cx = p.x + Math.sin(a) * side * 26, cz = p.z + Math.cos(a) * side * 26;
+  const n = 9 + ((RND() * 6) | 0); let k = 0;
+  for (let i = 0; i < n; i++) { const off = (RND() - .5) * 8, back = 50 + RND() * 14, x = cx - dirx * back + Math.sin(a) * off, z = cz - dirz * back + Math.cos(a) * off; const zb = spawnZombie(x, z, 'migr'); if (zb) { zb.mx = dirx; zb.mz = dirz; zb.horde = 1; zb.migr = G.t; k++; } }
+  if (k) { G.migr = { x: cx, z: cz, dx: dirx, dz: dirz, t: G.t }; toast('🧟 Un\'orda si sta spostando qui vicino. Nasconditi o allontanati!', '#ff6a5a'); SFX.groan(20, 0); setTimeout(() => SFX.groan(25, .4), 700); setTimeout(() => SFX.groan(22, -.4), 1400); }
+}
+// zombie chiusi nelle auto dell'incidente: battono sul vetro finché non ti avvicini
+function trapZombies(P) {
+  const ch = chunks.get(P.cx + ',' + P.cz); if (!ch || !ch.trapCars) return;
+  for (const tc of ch.trapCars.slice(0, 2)) { const zb = spawnZombie(tc.x, tc.z, 'trap'); if (zb) { zb.trap = tc; zb.horde = 1; zb.rot = tc.rot + PI / 2; } }
+}
+function releaseTrapped(z) {
+  const tc = z.trap; z.trap = null; const fx = Math.cos(tc.rot + PI / 2), fz = -Math.sin(tc.rot + PI / 2);
+  z.x = tc.x + fx * 1.7; z.z = tc.z + fz * 1.7; z.state = 'chase'; z.tx = G.p.x; z.tz = G.p.z; z.last = G.t; if (tc.g) tc.g.rotation.z = 0;
+  floater(z.x, 2.6, z.z, 'CRASH!', '#ff6a5a'); SFX.hit(true); SFX.scream(z.d || 5, panOf(z)); noise(z.x, z.z, 12, false);
+}
+function nearestRoad(x, z) {
+  let best = null, bd = 1e9; const cx0 = Math.round(x / CS), cz0 = Math.round(z / CS);
+  for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const cx = cx0 + i, cz = cz0 + j; if (roadX(cx, cz) && !roadZ(cx, cz)) { const d = Math.abs(cz * CS - z) + Math.abs(cx * CS - x) * .2; if (d < bd) { bd = d; best = { cx, cz, ax: 1 }; } } if (roadZ(cx, cz) && !roadX(cx, cz)) { const d = Math.abs(cx * CS - x) + Math.abs(cz * CS - z) * .2; if (d < bd) { bd = d; best = { cx, cz, ax: 0 }; } } }
+  return best;
+}
+// viaggiatori sulle strade e pattuglie di banditi
+function spawnTraveler() {
+  const p = G.p, R = nearestRoad(p.x, p.z); if (!R) return;
+  const ox = R.cx * CS, oz = R.cz * CS, along = R.ax, dir = RND() < .5 ? 1 : -1, back = 42;
+  const x = along ? p.x - dir * back : ox + (RND() < .5 ? -1.5 : 1.5), z = along ? oz + (RND() < .5 ? -1.5 : 1.5) : p.z - dir * back;
+  if (Math.hypot(x - p.x, z - p.z) < 25 || blockedAt(x, z, .5)) return;
+  const bandit = RND() < .35, n = bandit ? 2 + (RND() < .4 ? 1 : 0) : 1 + (RND() < .3 ? 1 : 0), id0 = 'tr' + Math.round(G.t);
+  for (let k = 0; k < n; k++) {
+    const tx = x - (along ? dir * k * 1.6 : 0), tz = z - (along ? 0 : dir * k * 1.6);
+    const nn = spawnNpc({ id: id0 + k, chunk: 'tr', type: bandit ? 'bandit' : (RND() < .75 ? 'civ' : 'trait'), name: bandit ? BANDIT_NAMES[(RND() * BANDIT_NAMES.length) | 0] : NAMES[(RND() * NAMES.length) | 0], x: tx, z: tz, hx: tx, hz: tz, weapon: bandit ? (RND() < .5 ? 'chiodata' : 'mazza') : (RND() < .4 ? 'ascia' : null), travel: { dx: along ? dir : 0, dz: along ? 0 : dir } });
+    if (nn) nn.free = 0;
+  }
+  if (!bandit && !S.tipTr) { S.tipTr = 1; toast('Qualcuno cammina lungo la strada…', '#c9c0aa'); }
+}
+// case con la luce accesa: ci vive qualcuno
+const litHouses = new Map(), GLOW_TEX = FIRE_TEX;
+function houseLights() {
+  const p = G.p;
+  for (const ch of chunks.values()) for (const h of ch.houses) {
+    if (h.spec || h.ruin || litHouses.has(h.id)) continue;
+    if ((hi(Math.round(h.x * 10), Math.round(h.z * 10), G.seed + 808) >>> 0) % 100 >= 9) { litHouses.set(h.id, null); continue; }
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: GLOW_TEX, color: '#ffc870', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); sp.scale.set(7, 7, 1); sp.position.set(h.x, 2.2, h.z); scene.add(sp);
+    const sm = []; for (let i = 0; i < 6; i++) { const s2 = new T.Sprite(new T.SpriteMaterial({ map: SMOKE_TEX, color: '#9a948c', transparent: true, depthWrite: false, opacity: 0 })); s2.userData.ph = i / 6; scene.add(s2); sm.push(s2); }
+    litHouses.set(h.id, { h, sp, sm, ch });
+  }
+  for (const [k, L] of litHouses) {
+    if (!L) continue; if (!chunks.has(L.ch.cx + ',' + L.ch.cz)) { scene.remove(L.sp); L.sm.forEach(s2 => scene.remove(s2)); litHouses.delete(k); continue; }
+    const d = Math.hypot(L.h.x - p.x, L.h.z - p.z);
+    // l'abitante: compare quando ti avvicini
+    const id = 'casa' + L.h.id; if (d < 30 && !G.npcGone[id] && !npcs.some(q => q.id === id)) { const rm = L.h.rooms[0]; const R2 = rng(hi(Math.round(L.h.x), Math.round(L.h.z), 31)); spawnNpc({ id, chunk: L.ch.cx + ',' + L.ch.cz, type: R2() < .78 ? 'civ' : 'trait', name: NAMES[(R2() * NAMES.length) | 0], x: rm.x, z: rm.z, hx: rm.x, hz: rm.z, sit: true, home: L.h.id }); }
+  }
+}
+function houseLightAnim() {
+  const t = G.t;
+  for (const L of litHouses.values()) { if (!L) continue; L.sp.material.opacity = nightW * (.55 + Math.sin(t * 3.1) * .04 + Math.sin(t * 7.7) * .03) * (L.ch.group.visible ? 1 : 0);
+    L.sm.forEach(s2 => { const l = ((t * .12 + s2.userData.ph) % 1 + 1) % 1; s2.position.set(L.h.x + L.h.hw * .4 + Math.sin(t + s2.userData.ph * 6) * .3 * l, 4.6 + l * 4, L.h.z); s2.scale.setScalar(.8 + l * 2.2); s2.material.opacity = (1 - l) * .45 * Math.min(1, l * 5) * (L.ch.group.visible ? 1 : 0); }); }
+}
+function folkSignals(sig) {
+  if (nightW < .4) return; const p = G.p;
+  for (const L of litHouses.values()) { if (!L) continue; const d = Math.hypot(L.h.x - p.x, L.h.z - p.z); if (d > 14 && d < 200) sig.push({ x: L.h.x, z: L.h.z, k: 'casa', known: false, s: 'light' }); }
+}
+function folkTick(dt) {
+  const p = G.p; houseLightAnim();
+  // auto che sobbalzano: dentro c'è qualcuno che batte
+  for (const z of zs) if (z.state === 'trap' && z.trap) { const tc = z.trap; z.x = tc.x; z.z = tc.z; z.bang = (z.bang || 0) - dt; if (tc.g) tc.g.rotation.z = Math.sin(G.t * 26) * .02 * (z.bang > 1.4 ? 1 : 0);
+    if (z.bang <= 0) { z.bang = 2 + RND() * 2.5; if ((z.d || 99) < 22) { SFX.hit(false); setTimeout(() => SFX.hit(false), 160); if (RND() < .5) SFX.groan(z.d || 10, panOf(z)); } }
+    if ((z.d || 99) < 2.8 || z.hit > 0) releaseTrapped(z); }
+  // zombie che mangiano: masticano rumorosamente
+  for (let i = feasts.length - 1; i >= 0; i--) { const f = feasts[i], d = Math.hypot(f.x - p.x, f.z - p.z); f.t += dt;
+    f.zz = f.zz.filter(z => zs.includes(z)); if (f.zz.some(z => z.state === 'feed') && d < 18 && RND() < dt * .6) { SFX.eat(); SFX.groan(d, panOf(f)); }
+    if (d > 80) { scene.remove(f.m); f.m.geometry.dispose(); for (const z of f.zz) killZombie(z, false); feasts.splice(i, 1); } }
+  // orda di passaggio: chi esce dalla zona sparisce
+  for (const z of zs.slice()) if (z.migr) { const dd = Math.hypot(z.x - p.x, z.z - p.z); if ((z.state === 'migr' && (G.t - z.migr > 120 || dd > 95)) || (z.state !== 'chase' && G.t - z.migr > 220 && dd > 40)) killZombie(z, false); }
+  S.fkT = (S.fkT || 0) - dt; if (S.fkT > 0) return; S.fkT = 2;
+  houseLights();
+  const pcx = Math.round(p.x / CS), pcz = Math.round(p.z / CS), town = biomeOf(pcx, pcz) === 'town';
+  if (!S.inside && feasts.length < 1 && RND() < .04) spawnFeast();
+  G.migrD = G.migrD || {}; const day = Math.floor(G.t / CYC);
+  if (day >= 1 && !town && !S.inside && G.migrD[day] == null) G.migrD[day] = RND() < .45 ? 1 : 0;
+  if (G.migrD[day] === 1 && nightW < .6 && RND() < .02 && !zs.some(z => z.migr)) { G.migrD[day] = 2; spawnMigration(); }
+  if (!npcs.some(n => n.travel) && RND() < .06) spawnTraveler();
+  // spari lontani: qualcuno, da qualche parte, sta combattendo
+  S.shotT = (S.shotT || 60 + RND() * 90) - 2; if (S.shotT <= 0) { S.shotT = 70 + RND() * 160; const pan = (RND() - .5) * 1.6, n = 1 + ((RND() * 5) | 0), rifle = RND() < .3; for (let k = 0; k < n; k++) setTimeout(() => SFX.distantGun && SFX.distantGun(rifle, pan), k * (250 + RND() * 600)); if (!S.tipShot) { S.tipShot = 1; setTimeout(() => toast('Spari in lontananza… non sei solo', '#c9c0aa'), 900); } }
+  // i luoghi saccheggiati, col tempo, tornano a riempirsi (e gli zombie tornano)
+  G.guard = G.guard || {}; for (const k in G.guard) if (G.guard[k] > 1 && G.t - G.guard[k] > 2 * CYC) delete G.guard[k];
+}
+function clearFolk() { for (const f of feasts) { scene.remove(f.m); f.m.geometry.dispose(); } feasts.length = 0; for (const L of litHouses.values()) if (L) { scene.remove(L.sp); L.sm.forEach(s2 => scene.remove(s2)); } litHouses.clear(); }
+/*</folk>*/
+/*<talk>*/
+/* ================= DIALOGHI COERENTI: ogni sopravvissuto ha una storia sola ================= */
+const FEM = new Set(['Giulia', 'Sara', 'Elena', 'Chiara', 'Francesca', 'Valentina', 'Martina', 'Alessia', 'Federica', 'Ilaria', 'Rita', 'Anna']);
+const JOBS = [
+  { k: 'meccanico', m: 'il meccanico', f: 'la meccanica', perk: 'ti sistemo le armi, così si consumano molto meno.', tell: 'Dice di fare il meccanico, ma ha le mani lisce e pulitissime, senza un graffio.', clue: 'Ha le mani nere di grasso, come chi lavora sui motori.' },
+  { k: 'infermiere', m: 'l\'infermiere', f: 'l\'infermiera', perk: 'se sei ferito ti curo con le bende che porto con me.', tell: 'Dice di essere infermiere, ma ha guardato le tue bende come se non sapesse a cosa servono.', clue: 'Ti ha guardato le ferite con occhio esperto.' },
+  { k: 'cuoco', m: 'il cuoco', f: 'la cuoca', perk: 'so arrangiarmi: mi basta un pasto al giorno invece di due.', tell: 'Dice di aver fatto il cuoco per vent\'anni, ma non sa cosa sia un soffritto.', clue: 'Annusa l\'aria cercando qualcosa da mettere sul fuoco.' },
+  { k: 'cacciatore', m: 'il cacciatore', f: 'la cacciatrice', perk: 'colpisco forte e miro bene.', tell: 'Dice di essere un cacciatore, ma tiene l\'ascia al contrario.', clue: 'Si muove piano, senza fare rumore, come chi è abituato ai boschi.' },
+  { k: 'poliziotto', m: 'il poliziotto', f: 'la poliziotta', perk: 'reggo bene i colpi e picchio forte.', tell: 'Dice di essere un poliziotto, ma non sa nemmeno come si toglie la sicura.', clue: 'Controlla gli angoli prima di parlare, come chi ha fatto le ronde.' },
+  { k: 'muratore', m: 'il muratore', f: 'la muratrice', perk: 'porto più roba: 8 oggetti invece di 6.', tell: 'Dice di aver fatto il muratore, ma non riesce a sollevare nemmeno il suo zaino.', clue: 'Ha spalle larghe e calli sulle mani.' },
+  { k: 'insegnante', m: 'il professore', f: 'la professoressa', perk: 'ti insegno qualcosa ogni giorno: guadagni più esperienza.', tell: 'Dice di essere un professore, ma sbaglia i verbi a ogni frase.', clue: 'Parla piano e sceglie le parole con cura.' },
+  { k: 'contadino', m: 'il contadino', f: 'la contadina', perk: 'raccolgo bacche per strada e te le metto nello zaino.', tell: 'Dice di essere contadino, ma non distingue le bacche buone da quelle velenose.', clue: 'Ha terra sotto le unghie e la pelle cotta dal sole.' }
+];
+const LOSS = ['Ho perso mia moglie il primo giorno. Era andata a prendere il pane.', 'Mio figlio era a scuola quando è cominciato. Non so dove sia.', 'Il mio gruppo è stato travolto da un\'orda al ponte. Solo io sono scappato.', 'I miei genitori… si sono trasformati in casa. Ho dovuto chiudere la porta e andarmene.', 'Sono rimasto chiuso in cantina per settimane. Quando sono uscito, non c\'era più nessuno.', 'Avevo un cane, Pepe. Mi ha salvato due volte. La terza no.', 'Eravamo in quindici in palestra. Una notte qualcuno ha lasciato aperta la porta.'];
+const LOSS_F = ['Ho perso mio marito il primo giorno. Era andato a prendere il pane.', 'Mia figlia era a scuola quando è cominciato. Non so dove sia.', 'Il mio gruppo è stato travolto da un\'orda al ponte. Solo io sono scappata.', 'I miei genitori… si sono trasformati in casa. Ho dovuto chiudere la porta e andarmene.', 'Sono rimasta chiusa in cantina per settimane. Quando sono uscita, non c\'era più nessuno.', 'Avevo un cane, Pepe. Mi ha salvata due volte. La terza no.', 'Eravamo in quindici in palestra. Una notte qualcuno ha lasciato aperta la porta.'];
+const TEMPER = { diffidente: ['E tu? Chi mi dice che posso fidarmi?', 'Tieni le mani dove posso vederle.'], chiacchierone: ['Scusa, parlo tanto: è che non vedevo una persona viva da giorni.', 'Sai che prima la gente si lamentava del traffico? Ah!'], nervoso: ['Parliamo piano, ti prego. Loro sentono tutto.', 'Hai sentito? No… niente. Scusa.'], calmo: ['Siamo vivi. Per oggi basta questo.', 'Un passo alla volta. Così si sopravvive.'] };
+const strHash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+function bio(n) {
+  if (n.bio) return n.bio;
+  const R = rng(strHash(n.id + '|' + n.name)), fem = FEM.has(n.name), job = JOBS[(R() * JOBS.length) | 0], tk = Object.keys(TEMPER);
+  const town = TOWNS[(R() * TOWNS.length) | 0]; let fake = TOWNS[(R() * TOWNS.length) | 0]; if (fake === town) fake = TOWNS[(TOWNS.indexOf(town) + 7) % TOWNS.length];
+  n.bio = { fem, job, town, fake, loss: (fem ? LOSS_F : LOSS)[(R() * LOSS.length) | 0], temper: tk[(R() * tk.length) | 0], tl: R() };
+  return n.bio;
+}
+const jobName = n => { const b = bio(n); return b.fem ? b.job.f : b.job.m; };
+const mem = n => { G.met = G.met || {}; return G.met[n.id] = G.met[n.id] || {}; };
+function greet(n) {
+  const b = bio(n), M = mem(n), R = rng(strHash(n.id)), t = TEMPER[b.temper];
+  let txt;
+  if (M.fed) txt = 'Sei tu! Non ho dimenticato quello che hai fatto per me.';
+  else if (M.who) txt = ['Di nuovo tu. ', 'Ah, sei tornato. ', 'Ciao di nuovo. '][(R() * 3) | 0] + t[1];
+  else txt = LINES.hello[(R() * LINES.hello.length) | 0];
+  talkMenu(n, txt);
+}
+function talkMenu(n, text) {
+  const b = bio(n), M = mem(n), trait = n.type === 'trait';
+  const opts = [{ t: 'Chi sei?', f: () => {
+    if (!M.who) { M.who = 1; talkMenu(n, `Mi chiamo ${n.name}. Facevo ${jobName(n)} a ${b.town}. ${TEMPER[b.temper][0]}`); }
+    else talkMenu(n, `Te l'ho già detto: sono ${n.name}, ${jobName(n).replace(/^(il |la |l')/, '')}. Non ho cambiato nome nel frattempo.`);
+  } }];
+  if (M.who) {
+    opts.push({ t: 'Da dove vieni?', f: () => {
+      M.from = (M.from || 0) + 1;
+      if (trait && M.from >= 2 && b.tl < .7) { M.slip = 1; talkMenu(n, `Da ${b.fake}… cioè, da ${b.town}. Sono stanco, mi confondo.`); }
+      else talkMenu(n, M.from > 1 ? `Da ${b.town}, te l'ho detto. Non è rimasto niente.` : `Da ${b.town}. Non è rimasto niente, solo case vuote e morti che camminano.`);
+    } });
+    opts.push({ t: 'Cosa ti è successo?', f: () => { M.story = 1; talkMenu(n, trait && b.tl < .35 ? 'Ah, una brutta storia… preferisco non parlarne. Tu piuttosto: hai una base? Scorte?' : b.loss); } });
+    if (M.story) opts.push({ t: 'Hai visto qualcosa qui intorno?', f: () => {
+      if (M.info) return talkMenu(n, M.infoTxt || 'Ti ho detto tutto quello che so.');
+      M.info = 1; let best = null, bd = 1e9; for (const Q of poiNear(6)) { if (G.poi && G.poi[Q.id] === 'f') continue; const d = Math.hypot(Q.x - G.p.x, Q.z - G.p.z); if (d > 25 && d < bd) { bd = d; best = Q; } }
+      if (best && !(trait && b.tl < .5)) { G.poi = G.poi || {}; G.poi[best.id] = 'k'; M.infoTxt = `Ti ho già detto del posto: ${POI_N[best.k].toLowerCase()}, a ${fmtDist(bd)} da qui.`; talkMenu(n, `Sì. C'è ${art(best.k)}${POI_N[best.k].toLowerCase()}, a ${fmtDist(bd)} da qui. Te l'ho segnato: segui il ? sulla bussola.`); }
+      else if (trait) { M.infoTxt = 'Niente, niente di interessante.'; talkMenu(n, 'Qui intorno? Niente, niente di interessante. Dimmi di te, piuttosto: dove dormi?'); }
+      else { M.infoTxt = 'Niente di buono, te l\'ho detto.'; talkMenu(n, 'Niente di buono. Solo morti che camminano.'); }
+    } });
+    opts.push({ t: 'Cosa sai fare?', f: () => talkMenu(n, `Facevo ${jobName(n)}. Se viaggiamo insieme, ${b.job.perk}`) });
+  }
+  opts.push({ t: 'Osserva bene', dis: n.observed, f: () => { n.observed = true; M.obs = 1; const r = rng(strHash(n.id + 'o'))(); const line = trait ? (r < .8 ? (M.who ? b.job.tell : pickLine(LINES.clue_trait)) : pickLine(LINES.clue_vague)) : (r < .85 ? (M.who ? b.job.clue : pickLine(LINES.clue_civ)) : pickLine(LINES.clue_vague)); talkMenu(n, '(' + line + ')'); } });
+  opts.push({ t: 'Scambiamo?', dis: !n.inv.length, f: () => tradeMenu(n) }, { t: 'Unisciti a me', f: () => recruitMenu(n) }, { t: 'Ciao', f: dlgClose });
+  dlgShow(n, text, opts);
+}
+const art = k => ({ incidente: 'un ', campeggio: 'un ', pozzo: 'un ', frutteto: 'un ', campi: 'dei ', torre: 'una ', elicottero: 'un ', chiesa: 'una ', cadavere: 'un ', antenna: 'un\'', autofumo: 'un\'', pontile: 'un ' }[k] || '');
+
+/* ================= COMPAGNI: ti seguono, combattono, portano roba ================= */
+const MAXF = 2;
+const bagT = n => 'fb' + n.id, bagP = n => 'fp' + n.id;
+const capT = n => bio(n).job.k === 'muratore' ? 8 : 6;
+function joinParty(n, gift) {
+  n.follow = true; n.mode = 'follow'; n.sit = false; n.roam = 0; n.free = 0; n.travel = null; n.mor = 70; n.miss = 0;
+  const P2 = G.cont[bagP(n)] = G.cont[bagP(n)] || [], T2 = G.cont[bagT(n)] = G.cont[bagT(n)] || [];
+  for (const [id, q] of gift || []) addTo(P2, id, q, 5);
+  for (const s of n.inv) { const pers = FOODS[s.id] || s.id === 'acqua' || s.id === 'bende' || s.id === 'medkit'; const left = pers ? addTo(P2, s.id, s.n, 5) : s.n; if (left) addTo(T2, s.id, left, capT(n)); } n.inv = [];
+  if (bio(n).job.k === 'poliziotto') { n.max = 110; n.hp = Math.min(110, n.hp + 30); }
+  G.cont[bagT(n)] = G.cont[bagT(n)] || []; mem(n).fed = gift && gift.length ? 1 : mem(n).fed;
+  saveFollowers(); gainXP(10, n.x, n.z); toast(n.name + ' si unisce a te', '#9fd67a');
+}
+function recruitMenu(n) {
+  if (followers().length >= MAXF) return talkMenu(n, 'Siete già in due con te. Troppe bocche da sfamare: per altri servirà una base vera.');
+  if (n.free) { joinParty(n); dlgShow(n, 'Mi hai salvato la vita. Vengo con te, e non lo dimentico.', [{ t: 'Andiamo', f: dlgClose }]); return; }
+  if (n.type === 'trait') return dlgShow(n, 'Certo, volentieri! Non serve niente, davvero. Allora… dove tieni le tue scorte?', [
+    { t: 'Andiamo', f: () => { joinParty(n); n.betrayT = 120 + RND() * 200; dlgClose(); } },
+    { t: 'Ci ho ripensato', f: () => talkMenu(n, 'Peccato. Sarà per un\'altra volta.') }]);
+  const can = count('cibo') >= 2 && count('acqua') >= 1;
+  dlgShow(n, 'Vengo con te, ma ho bisogno di mangiare: due scatolette e una bottiglia d\'acqua. Le tengo nel mio zaino per i prossimi pasti.', [
+    { t: 'Dai 2 scatolette e 1 acqua', dis: !can, f: () => { take('cibo', 2); take('acqua', 1); joinParty(n, [['cibo', 2], ['acqua', 1]]); dlgClose(); } },
+    { t: can ? 'Non ora' : 'Non le ho', f: () => talkMenu(n, 'Torna quando le avrai. Io resto qui.') }]);
+}
+const morTxt = m => m > 75 ? 'alto' : m > 45 ? 'buono' : m > 20 ? 'basso' : 'pessimo';
+function followerMenu(n, msg) {
+  const P2 = G.cont[bagP(n)] || [], food = P2.filter(s => s && FOODS[s.id]).reduce((a, s) => a + s.n, 0), water = P2.filter(s => s && s.id === 'acqua').reduce((a, s) => a + s.n, 0);
+  const hurt = n.hp < (n.max || 80), hasB = count('bende') || count('medkit');
+  const head = msg || (n.mode === 'wait' ? 'Resto qui finché non mi chiami.' : n.mode === 'base' ? 'Tengo d\'occhio la base.' : 'Sono con te. Cosa facciamo?');
+  const info = `Vita ${Math.max(0, Math.round(n.hp))}/${n.max || 80} · Morale ${morTxt(n.mor ?? 70)} · Scorte: ${food} cibo, ${water} acqua\nCosa sa fare: «${bio(n).job.perk}»`;
+  sysDlg(n.name, 'Nel tuo gruppo · ' + jobName(n).replace(/^(il |la |l')/, ''), head + '\n' + info, [
+    ['🎒 Zaino da trasporto', () => { dlgClose(); openContainer({ id: bagT(n), k: 'fbag', x: n.x, z: n.z, title: 'Zaino di ' + n.name }, capT(n)); }],
+    ['🍞 Zaino personale (cibo, acqua, bende, arma)', () => { dlgClose(); openContainer({ id: bagP(n), k: 'fpers', x: n.x, z: n.z, title: 'Scorte di ' + n.name }, 5); }],
+    ...(hurt && hasB ? [['🩹 Curalo con ' + (count('bende') ? 'le bende' : 'il kit medico'), () => { const k = count('bende') ? 'bende' : 'medkit'; take(k, 1); n.hp = Math.min(n.max || 80, n.hp + (k === 'bende' ? 30 : 75)); SFX.pickup(); saveFollowers(); followerMenu(n, 'Grazie. Va molto meglio.'); }]] : []),
+    [n.mode === 'follow' ? '✋ Aspetta qui' : '👣 Seguimi', () => { if (n.mode === 'follow') { n.mode = 'wait'; n.wx = n.x; n.wz = n.z; } else n.mode = 'follow'; saveFollowers(); dlgClose(); }],
+    ['💬 Parliamo', () => { DLG = null; talkMenuF(n); }],
+    ['Lascia il gruppo', () => { n.follow = false; n.betrayT = null; n.hx = n.x; n.hz = n.z; n.roam = 1; for (const s of G.cont[bagT(n)] || []) if (s) addTo(G.inv, s.id, s.n, capacity()); delete G.cont[bagT(n)]; saveFollowers(); dlgClose(); toast(n.name + ' se ne va per la sua strada', '#c9c0aa'); }, 'red'],
+    ['Chiudi', dlgClose]
+  ]);
+}
+function talkMenuF(n) { // con un compagno si chiacchiera, senza ripetere le presentazioni
+  const b = bio(n), M = mem(n); M.who = 1;
+  const lines = [b.loss, `Penso spesso a ${b.town}. Chissà se c'è ancora qualcuno.`, TEMPER[b.temper][1], `Quando facevo ${jobName(n)} non avrei mai immaginato una cosa del genere.`];
+  M.chat = ((M.chat || 0) + 1) % lines.length; followerMenu(n, '"' + lines[M.chat] + '"');
+}
+const FOODS = { cibo: 1, carnecotta: 1, bacche: .5 };
+// pasti, cure con le bende, perk del mestiere, arma dallo zaino personale
+function partyTick(dt) {
+  const ph = G.t % CYC, meal = ph >= 60 && ph < 62 ? 'm' : ph >= 300 && ph < 302 ? 's' : null, day = Math.floor(G.t / CYC);
+  for (const n of followers()) {
+    const P2 = G.cont[bagP(n)] = G.cont[bagP(n)] || [], b = bio(n);
+    if (n.down != null) continue;
+    // arma migliore dello zaino personale
+    let best = null; for (const s of P2) if (s && IT[s.id].slot === 'mano' && !IT[s.id].gun && (!best || IT[s.id].dmg > IT[best].dmg)) best = s.id;
+    if (best !== (n.weapon || null)) { n.weapon = best; attachWeapon(n.c, best); }
+    // si cura da solo, ma solo con bende o kit
+    if (n.hp < (n.max || 80) * .45) { const k = P2.find(s => s && (s.id === 'bende' || s.id === 'medkit')); if (k) { k.n--; if (!k.n) P2.splice(P2.indexOf(k), 1); n.hp = Math.min(n.max || 80, n.hp + (k.id === 'bende' ? 30 : 75)); floater(n.x, 2.4, n.z, '+cura', '#9fd67a'); } }
+    // pasti: due al giorno (il cuoco uno)
+    const key = day + meal;
+    if (meal && n.lastMeal !== key && !(b.job.k === 'cuoco' && meal === 'm')) {
+      n.lastMeal = key; let ate = false;
+      const f = P2.find(s => s && (s.id === 'cibo' || s.id === 'carnecotta')) || P2.find(s => s && s.id === 'bacche' && s.n >= 2);
+      if (f) { const q = f.id === 'bacche' ? 2 : 1; f.n -= q; if (f.n <= 0) P2.splice(P2.indexOf(f), 1); ate = true; }
+      if (meal === 's') { const w = P2.find(s => s && s.id === 'acqua'); if (w) { w.n--; if (!w.n) P2.splice(P2.indexOf(w), 1); } else ate = false; }
+      if (ate) { n.miss = 0; n.mor = Math.min(100, (n.mor ?? 70) + 8); floater(n.x, 2.4, n.z, 'mangia', '#c9c0aa'); }
+      else { n.miss = (n.miss || 0) + 1; n.mor = Math.max(0, (n.mor ?? 70) - 25); toast(`${n.name} ha fame${meal === 's' ? ' e sete' : ''}: mettigli cibo${meal === 's' ? ' e acqua' : ''} nello zaino personale`, '#ffb48a');
+        if (n.miss >= 3) { if (n.betrayT != null) betray(n); else { n.follow = false; n.hx = n.x; n.hz = n.z; n.roam = 1; toast(`${n.name} se n'è andato: non poteva più aspettare`, '#ff6a5a'); } saveFollowers(); continue; } }
+      saveFollowers();
+    }
+    // perk
+    n.pk = (n.pk || 0) - dt;
+    if (b.job.k === 'infermiere' && G.p.hp < 45 && n.pk <= 0 && n.d < 6) { const k = P2.find(s => s && s.id === 'bende'); if (k) { k.n--; if (!k.n) P2.splice(P2.indexOf(k), 1); G.p.hp = Math.min(100, G.p.hp + 30); n.pk = 20; toast(n.name + ' ti fascia le ferite (+30 vita)', '#9fd67a'); } }
+    if (b.job.k === 'contadino' && n.pk <= 0) { n.pk = 120 + RND() * 60; const T2 = G.cont[bagT(n)] = G.cont[bagT(n)] || []; if (!addTo(T2, 'bacche', 1 + ((RND() * 2) | 0), capT(n))) floater(n.x, 2.4, n.z, '+bacche', '#d23a3a'); }
+  }
+}
+const partyHas = k => followers().some(n => n.down == null && bio(n).job.k === k);
+function downNpc(n) { n.hp = 0; n.down = 30; n.hostile = false; playA(n.c, 'die', .15, true); toast(n.name + ' è a terra! Rialzalo con delle bende prima che sia tardi', '#ff6a5a'); SFX.hurt(); }
+function reviveNpc(n) { const k = count('bende') ? 'bende' : count('medkit') ? 'medkit' : null; if (!k) { toast('Ti servono bende o un kit medico', '#ff6a5a'); return; } take(k, 1); n.down = null; n.hp = k === 'bende' ? 30 : 70; playA(n.c, 'idle', .3); toast(n.name + ' è di nuovo in piedi', '#9fd67a'); gainXP(5, n.x, n.z); saveFollowers(); }
+/*</talk>*/
+window.ZM = { joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }
