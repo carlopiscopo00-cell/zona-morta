@@ -196,7 +196,12 @@ function bucketGroup(b, ch) {
 const PROPS = {};
 const PROP_LIST = ['Barrel_01', 'barrel_03', 'ammo_box', 'can_rusted', 'wooden_crate_01', 'wooden_crate_02', 'wooden_bookshelf_worn', 'painted_wooden_nightstand', 'round_wooden_table_01', 'Sofa_01', 'steel_frame_shelves_01'];
 const PROP_RY = {};
-const PROP_FOR = { libreria: 'wooden_bookshelf_worn', comodino: 'painted_wooden_nightstand', tavolo: 'round_wooden_table_01', divano: 'Sofa_01', scaffale: 'steel_frame_shelves_01' };
+const PROP_EXTRA = ['painted_wooden_cabinet', 'vintage_wooden_drawer_01', 'painted_wooden_table', 'sofa_02', 'Television_01', 'steel_frame_shelves_02', 'wooden_display_shelves_01', 'metal_office_desk', 'CashRegister_01',
+  'old_tyre', 'trashbag', 'cement_bag', 'plastic_crate_02', 'metal_jerrycan_green', 'propane_tank', 'Barrel_02', 'utility_box_01', 'old_military_crate', 'medical_box', 'stone_fire_pit', 'wooden_picnic_table', 'painted_wooden_bench',
+  'ar_car', 'ar_electric_pole_1', 'ar_road_barrier', 'ar_wooden_spike_barricade', 'ar_tire', 'ar_barrel', 'ar_pallet_cluster_1', 'ar_metal_board_1', 'ar_metal_board_2', 'ar_metal_board_3', 'ar_jerry_can_with_nozzle', 'ar_sleeping_bag'];
+const PROP_FOR = { libreria: ['wooden_bookshelf_worn'], comodino: ['painted_wooden_nightstand', 'vintage_wooden_drawer_01'], tavolo: ['round_wooden_table_01', 'painted_wooden_table'], divano: ['Sofa_01', 'sofa_02'], scaffale: ['steel_frame_shelves_01', 'steel_frame_shelves_02'], credenza: ['painted_wooden_cabinet'], tv: ['Television_01'] };
+const SPEC_FOR = { super: { scaffale: ['wooden_display_shelves_01', 'steel_frame_shelves_02'] }, polizia: { credenza: ['metal_office_desk'] }, militare: { credenza: ['old_military_crate'], scaffale: ['steel_frame_shelves_02'] }, farmacia: { comodino: ['medical_box'] } };
+function propFor(k, spec, r) { const L2 = ((spec && SPEC_FOR[spec] && SPEC_FOR[spec][k]) || PROP_FOR[k] || []).filter(n => PROPS[n]); return L2.length ? L2[(r() * L2.length) | 0] : null; }
 function propInst(name, w, d) {
   const src = PROPS[name]; if (!src) return null;
   const o = src.clone(true), s = src.userData;
@@ -458,7 +463,19 @@ async function loadAssets(onp) {
       PROPS[n] = sc; res();
     }, undefined, () => res()))));
     ASSETS.ok = !!(T.SkeletonUtils && ASSETS.clips.p_idle && ASSETS.clips.z_run);
+    loadExtraProps(GL);
   } catch (e) { console.warn('Modelli non caricati, uso quelli semplici', e); }
+}
+// gli oggetti in più arrivano dopo, a gioco già partito: poi il mondo vicino si ricostruisce con i modelli nuovi
+function fixMats(sc) { sc.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.metalness = Math.min(m.metalness, .1); m.roughness = Math.max(m.roughness, .6); }); }); }
+function loadExtraProps(GL) {
+  let left = PROP_EXTRA.length;
+  for (const n of PROP_EXTRA) GL.load('assets/props/' + n + '.json', g => {
+    const sc = g.scene; sc.updateMatrixWorld(true); fixMats(sc); const b = new T.Box3().setFromObject(sc), sz = b.getSize(new T.Vector3());
+    sc.userData = { sx: sz.x || 1, sz: sz.z || 1, cx: (b.min.x + b.max.x) / 2, cz: (b.min.z + b.max.z) / 2, my: b.min.y, ry: PROP_RY[n] || 0 };
+    PROPS[n] = sc; done();
+  }, undefined, done);
+  function done() { if (--left > 0) return; ASSETS.extra = true; if (G && chunks.size) { for (const [k, ch] of [...chunks]) dropChunk(k, ch); S.inside = null; updateChunks(); } }
 }
 function makeMx(kind, into) {
   const src = ASSETS.chars[kind], m = T.SkeletonUtils.clone(src), g = new T.Group();
@@ -604,8 +621,8 @@ function genHouse(ch, r, hx, hz, rot, id, garage, spec) {
         placed.push(rc);
         M4.compose(V3.set(x, 0, z), Q.setFromEuler(E.set(0, ry, 0)), SC.set(1, 1, 1));
         const mtx = M4.clone();
-        const pi = PROP_FOR[k] && propInst(PROP_FOR[k], F.w, F.d);
-        if (pi) { pi.position.set(x, 0, z); pi.rotation.y = ry + (PROPS[PROP_FOR[k]].userData.ry || 0); propsIn.push(pi); }
+        const pn = propFor(k, spec, rng(hi((x * 10) | 0, (z * 10) | 0, 5))), pi = pn && propInst(pn, F.w, F.d);
+        if (pi) { pi.position.set(x, 0, z); pi.rotation.y = ry + (PROPS[pn].userData.ry || 0); propsIn.push(pi); }
         else for (const pp of F.p) { const g = part(pp[0], pp[1], pp[2], pp[3], pp[4]); g.applyMatrix4(mtx); floor.add('vm', g); }
         const chx = F.center ? F.w / 2 : hx, chz = F.center ? F.d / 2 : hzz;
         cols.push({ t: 'b', x: wx(x), z: wz(z), hw: chx, hd: chz });
@@ -694,7 +711,9 @@ function genChunk(cx, cz) {
       if (!ok(x, z, 2.2, 1)) continue;
       const rot = (along ? 0 : PI / 2) + (r() < .5 ? 0 : PI) + (r() - .5) * .9, v = (r() * 5) | 0;
       occ.push({ x, z, hx: 2.3 });
-      const m = new T.Mesh(GEO.car[v], CARM); m.position.set(x, 0, z); m.rotation.y = rot; m.castShadow = m.receiveShadow = true; ch.group.add(m);
+      const wr = PROPS.ar_car && r() < .35 && propInst('ar_car', 1.9, 4.4);
+      if (wr) { const w2 = new T.Group(); wr.rotation.y = PI / 2; w2.add(wr); w2.position.set(x, 0, z); w2.rotation.y = rot; w2.traverse(o => { if (o.isMesh) o.castShadow = true; }); ch.group.add(w2); }
+      else { const m = new T.Mesh(GEO.car[v], CARM); m.position.set(x, 0, z); m.rotation.y = rot; m.castShadow = m.receiveShadow = true; ch.group.add(m); }
       const fx = Math.cos(rot), fz = -Math.sin(rot);
       ch.col.push({ t: 'c', x: x + fx * 1.05, z: z + fz * 1.05, r: 1.05 }, { t: 'c', x: x - fx * 1.05, z: z - fz * 1.05, r: 1.05 });
       ch.conts.push({ id: cx + ',' + cz + ',a' + ch.cars.length, k: 'auto', x, z, ix: x - fx * 2.6, iz: z - fz * 2.6, car: 1 });
@@ -721,6 +740,18 @@ function genChunk(cx, cz) {
     if (kind === 'ammo_box') ch.conts.push({ id: cx + ',' + cz + ',m' + i, k: 'garage', x, z, ix: x, iz: z }); else ch.col.push({ t: 'c', x, z, r: .35 });
     break;
   }
+  // pali della luce, rifiuti, copertoni e barricate lungo le strade
+  const place = (n, w, x, z, ry, col) => { const pm = propInst(n, w); if (!pm) return null; pm.position.set(x, 0, z); pm.rotation.y = ry; pm.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); ch.group.add(pm); if (col) ch.col.push({ t: 'c', x, z, r: col }); return pm; };
+  if (rX) for (const dx of [-8, 8]) if (r() < .8) { const x = ox + dx + (r() - .5) * 3, z = oz + (r() < .5 ? -3.9 : 3.9); if (ok(x, z, .3, 1)) { occ.push({ x, z, hx: .4 }); place('ar_electric_pole_1', 1.6, x, z, z > oz ? PI : 0, .2); } }
+  const JUNK = [['ar_tire', .75], ['old_tyre', .7], ['trashbag', .6], ['trashbag', .6], ['cement_bag', .6], ['plastic_crate_02', .55], ['ar_pallet_cluster_1', 1.4], ['metal_jerrycan_green', .35], ['propane_tank', .35], ['Barrel_02', .6], ['ar_barrel', .65], ['ar_metal_board_1', 1], ['ar_metal_board_3', 1.4], ['ar_jerry_can_with_nozzle', .3], ['utility_box_01', .7]];
+  const nJ = town ? 9 : rX || rZ ? 4 : 1;
+  for (let i = 0; i < nJ; i++) for (let t = 0; t < 5; t++) {
+    const [n, w] = JUNK[(r() * JUNK.length) | 0], nearRd = (rX || rZ) && r() < .75;
+    let x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS;
+    if (nearRd) { if (rX && (!rZ || r() < .5)) z = oz + (r() < .5 ? -1 : 1) * (2.6 + r() * 2); else x = ox + (r() < .5 ? -1 : 1) * (2.6 + r() * 2); }
+    if (!ok(x, z, w * .5, 1)) continue; occ.push({ x, z, hx: w * .5 }); place(n, w, x, z, r() * 6.28, w > .5 ? w * .4 : 0); break;
+  }
+  if (town && rX && r() < .4) { const side = r() < .5 ? -1 : 1, x = ox + side * (CS / 2 - 2), z = oz + (r() - .5) * 3; if (ok(x, z, 1, 1)) { occ.push({ x, z, hx: 1 }); place('ar_wooden_spike_barricade', 1.8, x, z, PI / 2 + (r() - .5) * .5, .8); place('ar_road_barrier', 1, x, z + 2.2, PI / 2, .4); } }
   // lattine da raccogliere
   ch.picks = [];
   const nP = town ? 3 : 1;
@@ -1671,6 +1702,6 @@ const sv = loadSave();
 if (sv) { $('bCont').hidden = false; $('bNew').classList.add('alt'); $('startNote').textContent = `Partita salvata: giorno ${Math.floor(sv.t / CYC) + 1}`; }
 $('bNew').disabled = $('bCont').disabled = true;
 loadAssets(f => { $('loadMsg').textContent = 'Carico i modelli… ' + Math.round(f * 100) + '%'; }).then(() => { $('load').remove(); $('bNew').disabled = $('bCont').disabled = false; });
-window.ZM = { attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }
