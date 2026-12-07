@@ -75,6 +75,8 @@ const LOOT = {
   polizia: { n: 'Armadietto della polizia', empty: .15, t: [['munizioni', 3, 10, .55], ['pistola', 1, 1, .12], ['elmetto', 1, 1, .18], ['giubbotto', 1, 1, .1], ['bende', 1, 2, .3], ['scarponi', 1, 1, .12]] },
   ferramenta: { n: 'Scaffale della ferramenta', empty: .1, t: [['pile', 1, 3, .35], ['chiodi', 5, 15, .8], ['metallo', 2, 5, .7], ['legno', 2, 5, .4], ['asciaf', 1, 1, .08], ['picconef', 1, 1, .08], ['machete', 1, 1, .1], ['spranga', 1, 1, .12]] },
   fattoria: { n: 'Dispensa della fattoria', empty: .2, t: [['cibo', 1, 3, .6], ['bacche', 3, 6, .5], ['acqua', 1, 2, .45], ['stoffa', 1, 3, .4], ['legno', 2, 4, .4], ['scarponi', 1, 1, .08]] },
+  benzina: { n: 'Scaffale del distributore', empty: .2, t: [['cibo', 1, 3, .6], ['acqua', 1, 3, .6], ['pile', 1, 2, .3], ['stoffa', 1, 2, .2], ['bende', 1, 1, .2]] },
+  motel: { n: 'Armadio del motel', empty: .3, t: [['stoffa', 1, 3, .5], ['bende', 1, 2, .3], ['acqua', 1, 2, .3], ['zaino', 1, 1, .06], ['munizioni', 2, 5, .1], ['pistola', 1, 1, .03], ['giacca', 1, 1, .1]] },
   militare: { n: 'Cassa militare', empty: .05, t: [['munizioni', 5, 15, .75], ['fucile', 1, 1, .12], ['machete', 1, 1, .15], ['pistola', 1, 1, .2], ['giubbotto', 1, 1, .2], ['elmetto', 1, 1, .25], ['medkit', 1, 2, .35], ['zainog', 1, 1, .08]] },
   bunker: { n: 'Scorte del bunker', empty: .05, t: [['cibo', 2, 5, .8], ['acqua', 2, 5, .8], ['medkit', 1, 2, .4], ['munizioni', 4, 10, .5], ['zainog', 1, 1, .15], ['fucile', 1, 1, .06]] },
   garage: { n: 'Scaffale', empty: .25, t: [['metallo', 1, 3, .6], ['chiodi', 3, 8, .5], ['legno', 1, 3, .4], ['elmetto', 1, 1, .05], ['giubbotto', 1, 1, .03], ['munizioni', 2, 6, .1], ['fucile', 1, 1, .015], ['spranga', 1, 1, .08], ['machete', 1, 1, .05]] }
@@ -441,6 +443,10 @@ const SPEC = {
   ferramenta: { n: 'Ferramenta', sign: 'FERRAMENTA', bg: '#e08a1e', fg: '#1d1207', wall: '#d8cbb0', mat: 'plaster', floor: 'concrete', rooms: ['scaffale', 'scaffale', 'credenza', 'scaffale'], loot: 'ferramenta', z: [2, 3], col: '#ffb040', ic: 'F' },
   fattoria: { n: 'Fattoria', sign: 'FATTORIA', bg: '#7a2a1a', fg: '#f6e7c4', wall: '#9a3a2a', mat: 'plaster', floor: 'laminate', rooms: ['credenza', 'frigo', 'scaffale', 'credenza'], loot: 'fattoria', z: [1, 3], col: '#e0c070', ic: 'C' },
   militare: { n: 'Base militare', sign: 'ZONA MILITARE', bg: '#3a4a2a', fg: '#e8e0b0', wall: '#a9b384', mat: 'concrete', floor: 'concrete', rooms: ['armadio', 'scaffale', 'scaffale', 'credenza'], loot: 'militare', z: [5, 8], col: '#c8d860', ic: 'M' },
+  benzina: { n: 'Distributore', sign: 'BENZINA', bg: '#d8a020', fg: '#1d1207', wall: '#f0e8d8', mat: 'plaster', floor: 'tiles', rooms: ['scaffale', 'frigo', 'scaffale'], loot: 'benzina', z: [2, 4], col: '#ffc040', ic: 'G' },
+  officina: { n: 'Officina', sign: 'OFFICINA', bg: '#3a4a5a', fg: '#f0f0f0', wall: '#c8c4b8', mat: 'concrete', floor: 'concrete', rooms: ['scaffale', 'scaffale'], loot: 'ferramenta', z: [1, 3], col: '#9ab8d8', ic: 'O' },
+  motel: { n: 'Motel', sign: 'MOTEL', bg: '#c03a7a', fg: '#fff2f8', wall: '#e8d8c0', mat: 'brick', floor: 'laminate', rooms: ['letto', 'armadio', 'comodino'], loot: 'motel', z: [3, 5], col: '#ff7ab8', ic: 'H' },
+  baita: { n: 'Baita nel bosco', wall: '#9a7048', mat: 'planks', floor: 'planks', rooms: ['letto', 'credenza', 'armadio'], z: [0, 1], col: '#c8a070', ic: 'b' },
   bunker: { n: 'Bunker', sign: 'BUNKER', bg: '#2a2a28', fg: '#e8c040', wall: '#c4c4bc', mat: 'concrete', floor: 'concrete', rooms: ['scaffale', 'credenza', 'armadio'], loot: 'bunker', z: [3, 5], col: '#ffd840', ic: 'B' }
 };
 const signTex = {};
@@ -633,24 +639,33 @@ function refreshHero() {
 
 /* ================= MONDO ================= */
 const chunks = new Map();
+/* paesi e città: uno ogni 6 chunk (circa 190 m), agli incroci delle strade principali */
+const SG = 6;
+function settle(ix, iz) { if (ix === 0 && iz === 0) return 'town'; const h = h01(ix, iz, G.seed + 21); return h < .24 ? 'city' : h < .8 ? 'town' : null; }
+function settlementAt(cx, cz) {
+  const ix = Math.round(cx / SG), iz = Math.round(cz / SG), dx = Math.abs(cx - ix * SG), dz = Math.abs(cz - iz * SG), t = settle(ix, iz); if (!t) return null;
+  if (t === 'city') return (dx <= 1 && dz <= 1) || (dx === 2 && dz === 0) || (dz === 2 && dx === 0) ? 'city' : null;
+  return (dx === 0 && dz === 0) || (dx === 1 && dz === 0) || (dz === 1 && dx === 0) ? 'town' : null;
+}
 function biomeOf(cx, cz) {
-  if (Math.abs(cx) + Math.abs(cz) === 0) return 'field';
-  if (vn(cx * .42 + 3.1, cz * .42 - 7.3, G.seed + 7) > .64) return 'town';
+  if (settlementAt(cx, cz)) return 'town';
+  if (Math.abs(cx) + Math.abs(cz) <= 1) return 'field';
   if (h01(cx, cz, G.seed + 13) > .87) return 'lake';
   return vn(cx * .3, cz * .3, G.seed) > .47 ? 'forest' : 'field';
 }
-const roadX = (cx, cz) => mod(cz, 3) === 0 || biomeOf(cx, cz) === 'town';
-const roadZ = (cx, cz) => mod(cx, 4) === 0;
+const roadX = (cx, cz) => mod(cz, SG) === 0 || (settlementAt(cx, cz) === 'city' && mod(cz, 2) === 0);
+const roadZ = (cx, cz) => mod(cx, SG) === 0 || (settlementAt(cx, cz) === 'city' && mod(cx, 2) === 0);
 const GROUND = TOON ? { forest: ['#4f8a34', '#447a2e', '#5e9a3c'], field: ['#7aa83e', '#8ab448', '#9a9a48'], town: ['#7a9a50', '#8aa458', '#8a8a5a'], lake: ['#6a9a3e', '#7aaa46', '#a8a060'] } : { forest: ['#3d4f26', '#33441f', '#4a5a2c'], field: ['#62722f', '#72803a', '#55642a'], town: ['#5f6648', '#6b7050', '#585e42'], lake: ['#55662f', '#627236', '#7a7a50'] };
 
 /* --- case --- */
-function genHouse(ch, r, hx, hz, rot, id, garage, spec) {
-  const SP = spec && SPEC[spec], big = spec === 'super' || spec === 'militare';
+function genHouse(ch, r, hx, hz, rot, id, garage, spec, zroad) {
+  const SP = spec && SPEC[spec], big = spec === 'super' || spec === 'militare' || spec === 'motel';
   const W = garage ? 6 : big ? 12 : (r() < .5 ? 9 : 10), D = garage ? 6 : big ? 9.5 : (r() < .5 ? 7.5 : 8.5), H = SP && !garage ? 3 : 2.6, TH = .2;
   let wc = [['#efe6d2', '#6b3a2a'], ['#dfe6da', '#4a4a4e'], ['#f0d8c4', '#4a3a2e'], ['#ffffff', '#7a5a3a']][(r() * 4) | 0];
   let wallM = !garage && r() < .35 ? 'brick' : 'plaster';
   if (SP) { wc = [SP.wall, '#4a4a4e']; wallM = SP.mat; }
   const flip = rot ? -1 : 1, wx = (lx) => hx + lx * flip, wz = (lz) => hz + lz * flip;
+  const vr = rng(hi((hx * 10) | 0, (hz * 10) | 0, 91)), ruin = !SP && !garage && vr() < .12, looted = !SP && vr() < .3;
   const dr = rng(hi((hx * 10) | 0, (hz * 10) | 0, 77)), trim = SP ? '#3a3a3a' : ['#e8e0d0', '#4a3a2e', '#2f4a4a', '#6b2a22', '#3a3a3a'][(dr() * 5) | 0], aband = dr();
   // sporco: la parte bassa dei muri è più scura
   const grime = (g, h, k = .62) => { const p = g.attributes.position, c = g.attributes.color; for (let i = 0; i < p.count; i++) { const t = Math.min(1, Math.max(0, p.getY(i) / h)), m = k + (1 - k) * Math.pow(t, .6); c.setXYZ(i, c.getX(i) * m, c.getY(i) * m, c.getZ(i) * m); } return g; };
@@ -686,6 +701,7 @@ function genHouse(ch, r, hx, hz, rot, id, garage, spec) {
     for (const [g0, g1] of gs) { if (g0 > s) segs.push([s, g0]); s = g1; }
     if (end > s) segs.push([s, end]);
     for (const [p0, p1] of segs) {
+      if (ruin && ext && dr() < .35) { const c0 = (p0 + p1) / 2; for (let i = 0; i < 4; i++) full.add('vm', part(Bx(.4 + dr() * .5, .25 + dr() * .3, .35 + dr() * .4), dr() < .5 ? '#9a948a' : '#b88a6a', (axis === 'x' ? c0 : fixed) + (dr() - .5) * 1.5, .15, (axis === 'x' ? fixed : c0) + (dr() - .5) * 1.5, 0, dr() * 3, 0)); continue; }
       const len = p1 - p0, c = (p0 + p1) / 2, lx = axis === 'x' ? c : fixed, lz = axis === 'x' ? fixed : c, w = axis === 'x' ? len : TH, d = axis === 'x' ? TH : len;
       const wm = ext ? wallM : SP ? SP.mat : 'plaster', tint = wm === 'brick' && !SP ? '#ffffff' : wc[0];
       full.add(wm, grime(tpart(wm === 'brick' ? 1.6 : wm === 'concrete' ? 1.5 : 2.2, Bx(w, H, d), tint, lx, H / 2, lz), H, ext ? .55 : .85)); full.add('concrete', tpart(1.5, Bx(w + .03, .3, d + .03), '#8a847a', lx, .15, lz));
@@ -733,7 +749,7 @@ function genHouse(ch, r, hx, hz, rot, id, garage, spec) {
         else for (const pp of F.p) { const g = part(pp[0], pp[1], pp[2], pp[3], pp[4]); g.applyMatrix4(mtx); floor.add('vm', g); }
         const chx = F.center ? F.w / 2 : hx, chz = F.center ? F.d / 2 : hzz;
         cols.push({ t: 'b', x: wx(x), z: wz(z), hw: chx, hd: chz });
-        if (F.c) { const fx = Math.sin(ry), fz = Math.cos(ry), ix = x + fx * (F.d / 2 + .55), iz = z + fz * (F.d / 2 + .55); conts.push({ id: id + '/' + conts.length, k: SP ? SP.loot : F.c, x: wx(x), z: wz(z), ix: wx(ix), iz: wz(iz) }); }
+        if (F.c) { const fx = Math.sin(ry), fz = Math.cos(ry), ix = x + fx * (F.d / 2 + .55), iz = z + fz * (F.d / 2 + .55); conts.push({ id: id + '/' + conts.length, k: (SP && SP.loot) || F.c, looted: looted, x: wx(x), z: wz(z), ix: wx(ix), iz: wz(iz) }); }
         break;
       }
     }
@@ -747,11 +763,11 @@ function genHouse(ch, r, hx, hz, rot, id, garage, spec) {
   if (!SP && !garage && dr() < .65) { const cx2 = (dr() - .5) * W * .6, cz2 = (dr() < .5 ? -1 : 1) * D * .18; roofB.add('brick', tpart(1.6, Bx(.6, 1.6, .6), '#ffffff', cx2, H + rr * .5 + .25, cz2)); roofB.add('vm', part(Bx(.72, .1, .72), '#4a4642', cx2, H + rr * .5 + 1.07, cz2)); }
   const grp = new T.Group(); grp.position.set(hx, 0, hz); grp.rotation.y = rot ? PI : 0;
   const mF = bucketGroup(full, ch), mC = bucketGroup(cut, ch), mFl = bucketGroup(floor, ch), mR = bucketGroup(roofB, ch);
-  if (SP) { const sw = Math.min(W * .8, 7), sg = new T.PlaneGeometry(sw, sw * 96 / 512 * 1.3); const sm = new T.Mesh(sg, signMat(spec)); sm.position.set(0, H + .55, D / 2 + .32); sm.castShadow = true; mR.add(sm); ch.disp.push(sg); const bk = new T.Mesh(new T.BoxGeometry(sw + .2, sw * 96 / 512 * 1.3 + .2, .1), VM); bk.position.set(0, H + .55, D / 2 + .25); ch.disp.push(bk.geometry); mR.add(bk); }
+  if (SP && SP.sign) { const sw = Math.min(W * .8, 7), sg = new T.PlaneGeometry(sw, sw * 96 / 512 * 1.3); const sm = new T.Mesh(sg, signMat(spec)); sm.position.set(0, H + .55, D / 2 + .32); sm.castShadow = true; mR.add(sm); ch.disp.push(sg); const bk = new T.Mesh(new T.BoxGeometry(sw + .2, sw * 96 / 512 * 1.3 + .2, .1), VM); bk.position.set(0, H + .55, D / 2 + .25); ch.disp.push(bk.geometry); mR.add(bk); }
   for (const pi of propsIn) { pi.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); mFl.add(pi); }
-  grp.add(mF, mC, mFl, mR); mC.visible = false; ch.group.add(grp);
+  grp.add(mF, mC, mFl); if (!ruin) grp.add(mR); mC.visible = false; ch.group.add(grp);
   for (const g of gaps) if (g.ext) { const s = Math.sign(g.z); doors.push({ ox: wx(g.x), oz: wz(g.z + s * 1.1), ix: wx(g.x), iz: wz(g.z - s * 1.1) }); }
-  const house = { id, spec, x: hx, z: hz, hw: W / 2, hd: D / 2, full: mF, cut: mC, roof: mR, doors, rooms: rooms.map(rm => ({ x: wx((rm.x0 + rm.x1) / 2), z: wz((rm.z0 + rm.z1) / 2) })) };
+  const house = { id, spec, ruin, x: hx, z: hz, hw: W / 2, hd: D / 2, full: mF, cut: mC, roof: mR, doors, rooms: rooms.map(rm => ({ x: wx((rm.x0 + rm.x1) / 2), z: wz((rm.z0 + rm.z1) / 2) })) };
   ch.houses.push(house); ch.col.push(...cols); ch.conts.push(...conts);
   return house;
 }
@@ -796,10 +812,15 @@ function genChunk(cx, cz) {
   const hid = () => cx + ',' + cz + ',h' + ch.houses.length;
   const sr = rng(hi(cx, cz, G.seed + 911)), far = Math.hypot(cx, cz) > 2.5;
   if (spawn0) { genHouse(ch, r, 9.5, -9, 0, hid()); occ.push({ x: 9.5, z: -9, hx: 6, hz: 5.5 }); }
+  else if (biome === 'town' && !rX && rZ) {
+    const st = settlementAt(cx, cz), skip = st === 'city' ? .15 : .4;
+    for (const side of [-1, 1]) for (const dz of [-9.5, 9.5]) { if (r() < skip) continue; const x = ox + side * 8.6, z = oz + dz; if (!ok(x, z, 0)) continue; genHouse(ch, r, x, z, side > 0 ? 1 : 0, hid(), r() < .12, null, true); occ.push({ x, z, hx: 5.5, hz: 6 }); }
+  }
   else if (biome === 'town' && rX) {
-    let shop = sr() < .45 ? ['super', 'farmacia', 'farmacia', 'ferramenta', 'ferramenta', 'polizia'][(sr() * 6) | 0] : null;
+    const st = settlementAt(cx, cz);
+    let shop = sr() < (st === 'city' ? .65 : .35) ? ['super', 'farmacia', 'farmacia', 'ferramenta', 'ferramenta', 'polizia'][(sr() * 6) | 0] : null;
     for (const side of [-1, 1]) for (const dx of [-9.5, 9.5]) {
-      if (r() < .2) continue;
+      if (r() < (st === 'city' ? .12 : .38)) continue;
       const garage = r() < .15, x = ox + dx, z = oz + side * (garage ? 7 : shop === 'super' ? 9.3 : 8.4);
       if (rZ && Math.abs(dx) < 9) continue;
       if (!ok(x, z, 0)) continue;
@@ -808,8 +829,14 @@ function genChunk(cx, cz) {
     }
   } else if (biome === 'field' && far && sr() < .06) {
     for (let t = 0; t < 8; t++) { const x = ox + (r() - .5) * 14, z = oz + (r() - .5) * 14; if (!ok(x, z, 7.5)) continue; genHouse(ch, r, x, z, r() < .5 ? 1 : 0, hid(), false, 'militare'); occ.push({ x, z, hx: 7.5, hz: 6.5 }); break; }
-  } else if (biome === 'field' && r() < .3) {
-    const sp = sr() < .4 ? 'fattoria' : null;
+  } else if ((rX || rZ) && biome !== 'town' && sr() < .1) {
+    const kind = ['benzina', 'benzina', 'officina', 'motel', 'blocco'][(sr() * 5) | 0];
+    if (kind === 'blocco') ch.checkpoint = 1;
+    else { const x = rX ? ox + (r() - .5) * 10 : ox + 9.6, z = rX ? oz + 9.6 : oz + (r() - .5) * 10; if (ok(x, z, 0)) { genHouse(ch, r, x, z, rX ? 1 : 0, hid(), kind === 'officina', kind, !rX); occ.push({ x, z, hx: 7, hz: 7 }); if (kind === 'benzina') ch.pumps = { x: rX ? x : x - 6.5, z: rX ? z - 6.2 : z, ax: !!rX }; } }
+  } else if (biome === 'forest' && sr() < .05) {
+    for (let t = 0; t < 6; t++) { const x = ox + (r() - .5) * 16, z = oz + (r() - .5) * 16; if (!ok(x, z, 5.5)) continue; genHouse(ch, r, x, z, r() < .5 ? 1 : 0, hid(), false, 'baita'); occ.push({ x, z, hx: 5.5, hz: 5 }); break; }
+  } else if (biome === 'field' && sr() < .07) {
+    const sp = 'fattoria';
     for (let t = 0; t < 6; t++) { const x = ox + (r() - .5) * 18, z = oz + (r() - .5) * 18; if (!ok(x, z, 6)) continue; genHouse(ch, r, x, z, r() < .5 ? 1 : 0, hid(), false, sp); occ.push({ x, z, hx: 6, hz: 5.5 }); break; }
   } else if (biome === 'forest' && far && sr() < .05) {
     for (let t = 0; t < 8; t++) { const x = ox + (r() - .5) * 16, z = oz + (r() - .5) * 16; if (!ok(x, z, 4.5)) continue; genHouse(ch, r, x, z, r() < .5 ? 1 : 0, hid(), true, 'bunker'); occ.push({ x, z, hx: 4.5, hz: 4.5 }); break; }
@@ -862,6 +889,8 @@ function genChunk(cx, cz) {
     if (nearRd) { if (rX && (!rZ || r() < .5)) z = oz + (r() < .5 ? -1 : 1) * (2.6 + r() * 2); else x = ox + (r() < .5 ? -1 : 1) * (2.6 + r() * 2); }
     if (!ok(x, z, w * .5, 1)) continue; occ.push({ x, z, hx: w * .5 }); place(n, w, x, z, r() * 6.28, w > .5 ? w * .4 : 0); break;
   }
+  if (ch.pumps) { const P2 = ch.pumps, ps = []; for (const [a2, b2] of [[-2.6, -1.6], [2.6, -1.6], [-2.6, 1.6], [2.6, 1.6]]) { const x = P2.x + (P2.ax ? a2 : b2), z = P2.z + (P2.ax ? b2 : a2); ps.push(part(Bx(.25, 3.2, .25), '#d8d8d0', x, 1.6, z)); ch.col.push({ t: 'c', x, z, r: .2 }); } ps.push(part(Bx(P2.ax ? 7 : 4.4, .35, P2.ax ? 4.4 : 7), '#c03a2a', P2.x, 3.35, P2.z), part(Bx(P2.ax ? 7.1 : 4.5, .1, P2.ax ? 4.5 : 7.1), '#f0e8d8', P2.x, 3.12, P2.z)); for (const k2 of [-1, 1]) { const x = P2.x + (P2.ax ? k2 * 1.3 : 0), z = P2.z + (P2.ax ? 0 : k2 * 1.3); ps.push(part(Bx(.6, 1.4, .45), '#e0e0d8', x, .7, z), part(Bx(.62, .3, .47), '#c03a2a', x, 1.25, z), part(Bx(.4, .25, .05), '#2a3a4a', x, 1, z + .24)); ch.col.push({ t: 'c', x, z, r: .4 }); } const pg = merge(ps); const pm = new T.Mesh(pg, VM); pm.castShadow = pm.receiveShadow = true; ch.group.add(pm); ch.disp.push(pg); }
+  if (ch.checkpoint) { const ax = rX; for (const k2 of [-1.6, 1.6]) { const x = ax ? ox : ox + k2, z = ax ? oz + k2 : oz; place('ar_wooden_spike_barricade', 1.8, x, z, ax ? PI / 2 : 0, .8); } place('q_Container_Green', 5.7, ax ? ox + 4 : ox + 6.2, ax ? oz + 6.2 : oz + 4, ax ? 0 : PI / 2); ch.col.push(ax ? { t: 'b', x: ox + 4, z: oz + 6.2, hw: 2.85, hd: 1.3 } : { t: 'b', x: ox + 6.2, z: oz + 4, hw: 1.3, hd: 2.85 }); for (let i = 0; i < 6; i++) place('q_CinderBlock', .5, (ax ? ox - 3 : ox - 4.2) + (ax ? 0 : (i % 3) * .5), (ax ? oz - 4.2 : oz - 3) + (ax ? (i % 3) * .5 : 0), 0); const id = cx + ',' + cz + ',mil'; const cb = place('q_Chest', .9, ax ? ox - 2 : ox - 5, ax ? oz - 5 : oz - 2, 0); if (cb) ch.conts.push({ id, k: 'militare', x: ax ? ox - 2 : ox - 5, z: ax ? oz - 5 : oz - 2, ix: ax ? ox - 2 : ox - 5, iz: ax ? oz - 4.2 : oz - 1.2 }); }
   if (TOON) {
     if (town && r() < .5) for (let t = 0; t < 5; t++) { const x = ox + (r() - .5) * (CS - 8), z = oz + (r() - .5) * (CS - 8); if (!ok(x, z, 3)) continue; occ.push({ x, z, hx: 3 }); const ry = r() < .5 ? 0 : PI / 2; place(r() < .5 ? 'q_Container_Green' : 'q_Container_Red', 5.7, x, z, ry); ch.col.push(ry ? { t: 'b', x, z, hw: 1.3, hd: 2.85 } : { t: 'b', x, z, hw: 2.85, hd: 1.3 }); break; }
     if (rX && town) for (let i = 0; i < 2; i++) { const x = ox + (r() - .5) * (CS - 4), z = oz + (r() < .5 ? -4.3 : 4.3); if (ok(x, z, .3, 1) && r() < .5) { occ.push({ x, z, hx: .4 }); place('q_FireHydrant', .45, x, z, r() * 6, .2); } }
@@ -1449,7 +1478,7 @@ function roll(k) {
 }
 function finishSearch(c) {
   S.search = null; bA.style.setProperty('--p', 0); S.hold = false;
-  G.cont[c.id] = roll(c.k); G.loots++; gainXP(3, c.x, c.z);
+  G.cont[c.id] = c.looted && RND() < .75 ? [] : roll(c.k); G.loots++; gainXP(3, c.x, c.z); if (c.looted && !G.cont[c.id].length && !S.tipLoot) { S.tipLoot = 1; toast('Qualcuno è passato prima di te…', '#c9c0aa'); }
   if (c.mesh) c.mesh.geometry = GEO.crate[1];
   if (!G.cont[c.id].length) { toast('Vuoto. Niente di utile.'); floater(c.x, 2, c.z, 'vuoto', '#a89f8a'); save(); return; }
   openContainer(c, 6); save();
