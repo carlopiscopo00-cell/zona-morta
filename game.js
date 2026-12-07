@@ -133,8 +133,13 @@ ren.outputEncoding = T.sRGBEncoding; ren.toneMapping = T.ACESFilmicToneMapping;
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .5, 160);
 const L = c => new T.Color(c).convertSRGBToLinear();
 scene.fog = new T.Fog(L('#b9c7a8'), 26, 64);
-const VM = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .9 });
-const WATER = new T.MeshStandardMaterial({ color: L('#2c4e4a'), transparent: true, opacity: .9, roughness: .08, metalness: .3 });
+/* ===== stile cartoon: materiali "toon" a gradini ===== */
+const TOON = true;
+const GRAD = (() => { const d = new Uint8Array([70, 70, 70, 150, 150, 150, 230, 230, 230, 255, 255, 255]); const t = new T.DataTexture(d, 4, 1, T.RGBFormat); t.minFilter = t.magFilter = T.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; })();
+function SM(o) { if (!TOON) return new T.MeshStandardMaterial(o); const p = Object.assign({}, o); for (const k of ['roughness', 'metalness', 'flatShading', 'normalMap', 'normalScale', 'envMap']) delete p[k]; p.gradientMap = GRAD; return new T.MeshToonMaterial(p); }
+function toonify(root) { if (!TOON) return; root.traverse(o => { if (!o.isMesh) return; const conv = m => { const n = new T.MeshToonMaterial({ color: m.color, map: m.map, gradientMap: GRAD, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, side: m.side, vertexColors: m.vertexColors }); n.skinning = !!o.isSkinnedMesh; n.name = m.name; return n; }; o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material); }); }
+const VM = SM({ vertexColors: true, flatShading: true, roughness: .9 });
+const WATER = SM({ color: L('#2c4e4a'), transparent: true, opacity: .9, roughness: .08, metalness: .3 });
 const GHOST_OK = new T.MeshBasicMaterial({ color: '#7dff6a', transparent: true, opacity: .45 }), GHOST_NO = new T.MeshBasicMaterial({ color: '#ff4a3a', transparent: true, opacity: .45 });
 
 /* ================= GEOMETRIE ================= */
@@ -170,7 +175,9 @@ const TL = new T.TextureLoader();
 function ldTex(name, srgb) { const t = TL.load('assets/tex/' + name + '.jpg'); t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t; }
 const TEXN = { grass: 'aerial_grass_rock', forest: 'forrest_ground_01', mud: 'brown_mud_leaves_01', asphalt: 'asphalt_02', concrete: 'concrete_floor_worn_001', plaster: 'painted_plaster_wall', brick: 'red_brick_03', roof: 'clay_roof_tiles_02', laminate: 'laminate_floor_02', tiles: 'floor_tiles_06', planks: 'weathered_planks', woodgrey: 'wood_planks_grey', rust: 'rusty_metal_02' };
 const TM = {};
-for (const k in TEXN) TM[k] = new T.MeshStandardMaterial({ map: ldTex(TEXN[k], true), normalMap: ldTex(TEXN[k] + '_n', false), normalScale: new T.Vector2(.9, .9), vertexColors: true, roughness: k === 'rust' ? .7 : .92, metalness: k === 'rust' ? .2 : 0 });
+const TOONCOL = { grass: '#9ccf5e', forest: '#78a84a', mud: '#a8a060', asphalt: '#6e6e76', concrete: '#bdb7aa', plaster: '#f4e8cf', brick: '#c96a4c', roof: '#cf5a3c', laminate: '#cc9e66', tiles: '#dedbd0', planks: '#b0804c', woodgrey: '#a09484', rust: '#c06a3a' };
+if (TOON) for (const k in TEXN) TM[k] = new T.MeshToonMaterial({ color: L(TOONCOL[k]), vertexColors: true, gradientMap: GRAD });
+else for (const k in TEXN) TM[k] = SM({ map: ldTex(TEXN[k], true), normalMap: ldTex(TEXN[k] + '_n', false), normalScale: new T.Vector2(.9, .9), vertexColors: true, roughness: k === 'rust' ? .7 : .92, metalness: k === 'rust' ? .2 : 0 });
 // coordinate UV "a scatola": ogni faccia prende le coordinate del mondo, così la texture ha sempre la stessa scala
 function boxUV(g, tile) {
   const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2);
@@ -202,7 +209,11 @@ const PROP_EXTRA = ['painted_wooden_cabinet', 'vintage_wooden_drawer_01', 'paint
   'old_tyre', 'trashbag', 'cement_bag', 'plastic_crate_02', 'metal_jerrycan_green', 'propane_tank', 'Barrel_02', 'utility_box_01', 'old_military_crate', 'medical_box', 'stone_fire_pit', 'wooden_picnic_table', 'painted_wooden_bench',
   'ar_car', 'ar_electric_pole_1', 'ar_road_barrier', 'ar_wooden_spike_barricade', 'ar_tire', 'ar_barrel', 'ar_pallet_cluster_1', 'ar_metal_board_1', 'ar_metal_board_2', 'ar_metal_board_3', 'ar_jerry_can_with_nozzle', 'ar_sleeping_bag', 'hatchet', 'wooden_axe', 'baseball_bat', 'machete', 'crowbar_01'];
 const PROP_FOR = { libreria: ['wooden_bookshelf_worn'], comodino: ['painted_wooden_nightstand', 'vintage_wooden_drawer_01'], tavolo: ['round_wooden_table_01', 'painted_wooden_table'], divano: ['Sofa_01', 'sofa_02'], scaffale: ['steel_frame_shelves_01', 'steel_frame_shelves_02'], credenza: ['painted_wooden_cabinet'], tv: ['Television_01'] };
+const Q_PROPS = ['q_Barrel', 'q_Chest', 'q_Chest_Special', 'q_CinderBlock', 'q_Container_Green', 'q_Container_Red', 'q_Couch', 'q_FireHydrant', 'q_Pallet', 'q_Pallet_Broken', 'q_Pipes', 'q_PlasticBarrier', 'q_StreetLights', 'q_TownSign', 'q_TrafficBarrier_1', 'q_TrafficBarrier_2', 'q_TrafficCone_1', 'q_TrafficCone_2', 'q_TrafficLight_1', 'q_TrashBag_1', 'q_TrashBag_2', 'q_WaterTower', 'q_Wheels_Stack', 'q_Vehicle_Pickup', 'q_Vehicle_Pickup_Armored', 'q_Vehicle_Sports', 'q_Vehicle_Sports_Armored', 'q_Vehicle_Truck', 'q_Vehicle_Truck_Armored'];
+if (TOON) { for (const k in PROP_FOR) PROP_FOR[k] = []; PROP_LIST.length = 0; PROP_EXTRA.length = 0; PROP_EXTRA.push(...Q_PROPS, 'ar_car', 'ar_electric_pole_1', 'ar_road_barrier', 'ar_wooden_spike_barricade', 'ar_tire', 'ar_barrel', 'ar_pallet_cluster_1', 'ar_metal_board_1', 'ar_metal_board_3', 'ar_jerry_can_with_nozzle', 'ar_sleeping_bag'); }
+const propURL = n => n.startsWith('q_') ? 'assets/q/' + n.slice(2) + '.json' : 'assets/props/' + n + '.json';
 const SPEC_FOR = { super: { scaffale: ['wooden_display_shelves_01', 'steel_frame_shelves_02'] }, polizia: { credenza: ['metal_office_desk'] }, militare: { credenza: ['old_military_crate'], scaffale: ['steel_frame_shelves_02'] }, farmacia: { comodino: ['medical_box'] } };
+if (TOON) for (const sp in SPEC_FOR) SPEC_FOR[sp] = {};
 function propFor(k, spec, r) { const L2 = ((spec && SPEC_FOR[spec] && SPEC_FOR[spec][k]) || PROP_FOR[k] || []).filter(n => PROPS[n]); return L2.length ? L2[(r() * L2.length) | 0] : null; }
 function propInst(name, w, d) {
   const src = PROPS[name]; if (!src) return null;
@@ -253,16 +264,16 @@ const CORE_TEX = canvasTex(128, 128, (g, w, h) => leafPaint(g, w, h, ['#2e4a1a',
 const PINE_TEX = canvasTex(256, 256, (g, w, h) => { for (let i = 0; i < 2600; i++) { const x = TR() * w, y = TR() * h, l = 6 + TR() * 9, a = Math.PI / 2 + (TR() - .5) * .9; g.strokeStyle = ['#34582a', '#3e6630', '#2c4a24', '#4a7036', '#56783a'][(TR() * 5) | 0]; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } });
 const GRASS_TEX = canvasTex(128, 128, (g, w, h) => { for (let i = 0; i < 70; i++) { const x = 6 + TR() * (w - 12), hh = h * (.45 + TR() * .55), b = (TR() - .5) * 26; g.fillStyle = ['#6f8a34', '#5f7a2c', '#809a40', '#4f6a26', '#8fa04a', '#9a9a52'][(TR() * 6) | 0]; g.beginPath(); g.moveTo(x - 2.2, h); g.quadraticCurveTo(x + b * .3, h - hh * .6, x + b, h - hh); g.quadraticCurveTo(x + b * .3 + 1, h - hh * .5, x + 2.2, h); g.fill(); } });
 const BARK_TEX = canvasTex(64, 256, (g, w, h) => { g.fillStyle = '#4a3624'; g.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++) { const x = TR() * w; g.strokeStyle = TR() < .5 ? 'rgba(20,12,6,.55)' : 'rgba(120,96,70,.35)'; g.lineWidth = 1 + TR() * 2.5; g.beginPath(); g.moveTo(x, TR() * h); g.lineTo(x + (TR() - .5) * 4, TR() * h); g.stroke(); } });
-const FOLM = new T.MeshStandardMaterial({ map: LEAF_TEX, alphaTest: .5, side: T.DoubleSide, vertexColors: true, roughness: .85 });
-const AUTM = new T.MeshStandardMaterial({ map: AUT_TEX, alphaTest: .5, side: T.DoubleSide, vertexColors: true, roughness: .85 });
-const PINEM = new T.MeshStandardMaterial({ map: PINE_TEX, alphaTest: .4, side: T.DoubleSide, vertexColors: true, roughness: .9 });
-const GRASSM = new T.MeshStandardMaterial({ map: GRASS_TEX, alphaTest: .45, side: T.DoubleSide, vertexColors: true, roughness: 1 });
+const FOLM = SM({ map: LEAF_TEX, alphaTest: .5, side: T.DoubleSide, vertexColors: true, roughness: .85 });
+const AUTM = SM({ map: AUT_TEX, alphaTest: .5, side: T.DoubleSide, vertexColors: true, roughness: .85 });
+const PINEM = SM({ map: PINE_TEX, alphaTest: .4, side: T.DoubleSide, vertexColors: true, roughness: .9 });
+const GRASSM = SM({ map: GRASS_TEX, alphaTest: .45, side: T.DoubleSide, vertexColors: true, roughness: 1 });
 for (const m of [FOLM, AUTM, PINEM, GRASSM]) m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('normal = normal * faceDirection;', '')); };
-const COREM = new T.MeshStandardMaterial({ map: CORE_TEX, vertexColors: true, roughness: .9 });
-const COREA = new T.MeshStandardMaterial({ map: canvasTex(128, 128, (g, w, h) => leafPaint(g, w, h, ['#6a5020', '#7a4a20', '#5a5a22', '#6e4418'], 900, 7, 3.5)), vertexColors: true, roughness: .9 });
-const BARKM = new T.MeshStandardMaterial({ map: BARK_TEX, vertexColors: true, roughness: .95 });
-const ROCKM = new T.MeshStandardMaterial({ map: TM.concrete.map, normalMap: TM.concrete.normalMap, vertexColors: true, roughness: .95 });
-const CARM = new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .35 });
+const COREM = SM({ map: CORE_TEX, vertexColors: true, roughness: .9 });
+const COREA = SM({ map: canvasTex(128, 128, (g, w, h) => leafPaint(g, w, h, ['#6a5020', '#7a4a20', '#5a5a22', '#6e4418'], 900, 7, 3.5)), vertexColors: true, roughness: .9 });
+const BARKM = SM({ map: BARK_TEX, vertexColors: true, roughness: .95 });
+const ROCKM = SM({ map: TM.concrete.map, normalMap: TM.concrete.normalMap, vertexColors: true, roughness: .95 });
+const CARM = SM({ vertexColors: true, roughness: .5, metalness: .35 });
 // un pezzo con uv, colore e normali proprie
 function vpart(g, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
   g = g.index ? g.toNonIndexed() : g.clone(); M4.compose(V3.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), SC.set(sx, sy, sz)); g.applyMatrix4(M4);
@@ -355,15 +366,21 @@ function carGeo2(col) {
   const g = mergeG([ps]); return g;
 }
 GEO.oak = [0, 1].map(oakGeo); GEO.pine = [0, 1].map(pineGeo); GEO.bush = bushGeo(); GEO.rock = [0, 1, 2].map(rockGeo2); GEO.grass = grassGeo();
+// versione cartoon: chiome a palle morbide e pini a coni pieni
+const LEAFT = new T.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: GRAD }), TRUNKT = new T.MeshToonMaterial({ color: L('#7a4e2c'), vertexColors: true, gradientMap: GRAD });
+function tintG(g, col) { const c = L(col), a = g.attributes.color; for (let i = 0; i < a.count; i++) a.setXYZ(i, a.getX(i) * c.r, a.getY(i) * c.g, a.getZ(i) * c.b); return g; }
+function oakToon(v) { const R2 = rng(177 + v), ps = [], cols = v ? ['#e0a040', '#d8783a', '#c8b048'] : ['#5fae48', '#6cbc50', '#4f9a3e']; ps.push(tintG(leafBall(0, 3.1, 0, 1.35, v * 9 + 1, 1), cols[0])); for (let i = 0; i < 4; i++) { const a = i / 4 * 6.28 + R2(); ps.push(tintG(leafBall(Math.cos(a) * .9, 2.6 + R2() * .5, Math.sin(a) * .9, .85 + R2() * .3, v * 9 + i + 2, 1), cols[(i + 1) % 3])); } return mergeG([trunk(2.4, .3, .2, [[R2() * 6, 1.8, 1, .7]]), ps]); }
+function pineToon(v) { const ps = []; for (let i = 0; i < 4; i++) { const t = i / 3, r = 1.5 - t * 1.05, h = 1.4 - t * .35, g = new T.ConeGeometry(r, h, 9, 1).toNonIndexed(); g.computeVertexNormals(); g.translate(0, 1.2 + t * 2.4, 0); const n = g.attributes.position.count, col = new Float32Array(n * 3), c = L(v ? '#3f8a4a' : '#4a9a50'); for (let k = 0; k < n; k++) { const s2 = g.attributes.position.getY(k) < 1.2 + t * 2.4 - h * .4 ? .72 : 1; col[k * 3] = c.r * s2; col[k * 3 + 1] = c.g * s2; col[k * 3 + 2] = c.b * s2; } g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2), 2)); ps.push(g); } return mergeG([trunk(3, .22, .14), ps]); }
+if (TOON) { GEO.oak = [0, 1].map(oakToon); GEO.pine = [0, 1].map(pineToon); GEO.bush = mergeG([[tintG(leafBall(-.3, .42, 0, .5, 5, 1), '#58a845'), tintG(leafBall(.32, .45, .1, .55, 6, 1), '#4f9a3e'), tintG(leafBall(0, .62, -.25, .45, 7, 1), '#66b650')]]); }
 GEO.car = ['#4f7a78', '#8a4a2a', '#6a6a70', '#9a8a5a', '#3a4a6a'].map(carGeo2);
 // macchie a terra: olio, pozzanghere, terra, sangue secco, foglie
 function blobTex(cols, n, soft) { return canvasTex(128, 128, (g, w, h) => { for (let i = 0; i < n; i++) { const a = TR() * 6.28, d = Math.pow(TR(), .7) * w * .36, x = w / 2 + Math.cos(a) * d, y = h / 2 + Math.sin(a) * d, r = (soft ? 10 : 5) + TR() * (soft ? 18 : 10); const gr = g.createRadialGradient(x, y, 0, x, y, r); const c = cols[(TR() * cols.length) | 0]; gr.addColorStop(0, c); gr.addColorStop(1, c.replace(/[\d.]+\)$/, '0)')); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.28); g.fill(); } }); }
 const DECAL = {
-  oil: new T.MeshStandardMaterial({ map: blobTex(['rgba(12,10,8,.55)', 'rgba(20,16,12,.45)'], 40, 1), transparent: true, depthWrite: false, roughness: .25, metalness: .2, polygonOffset: true, polygonOffsetFactor: -2 }),
-  water: new T.MeshStandardMaterial({ map: blobTex(['rgba(40,52,56,.75)', 'rgba(60,70,72,.6)'], 30, 1), transparent: true, depthWrite: false, roughness: .05, metalness: .5, polygonOffset: true, polygonOffsetFactor: -2 }),
-  dirt: new T.MeshStandardMaterial({ map: blobTex(['rgba(96,74,46,.55)', 'rgba(120,96,60,.45)', 'rgba(70,56,36,.5)'], 70, 1), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 }),
-  blood: new T.MeshStandardMaterial({ map: blobTex(['rgba(70,10,8,.75)', 'rgba(50,8,6,.7)'], 25, 0), transparent: true, depthWrite: false, roughness: .5, polygonOffset: true, polygonOffsetFactor: -3 }),
-  leaves: new T.MeshStandardMaterial({ map: canvasTex(128, 128, (g, w, h) => { for (let i = 0; i < 160; i++) { const a = TR() * 6.28, d = Math.pow(TR(), .6) * w * .42; g.save(); g.translate(w / 2 + Math.cos(a) * d, h / 2 + Math.sin(a) * d); g.rotate(TR() * 6.28); g.fillStyle = ['#8a6a24', '#a0582a', '#6e5a2a', '#5d4a20', '#7a7a30'][(TR() * 5) | 0]; g.beginPath(); g.ellipse(0, 0, 4, 2, 0, 0, 6.28); g.fill(); g.restore(); } }), alphaTest: .4, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 })
+  oil: SM({ map: blobTex(['rgba(12,10,8,.55)', 'rgba(20,16,12,.45)'], 40, 1), transparent: true, depthWrite: false, roughness: .25, metalness: .2, polygonOffset: true, polygonOffsetFactor: -2 }),
+  water: SM({ map: blobTex(['rgba(40,52,56,.75)', 'rgba(60,70,72,.6)'], 30, 1), transparent: true, depthWrite: false, roughness: .05, metalness: .5, polygonOffset: true, polygonOffsetFactor: -2 }),
+  dirt: SM({ map: blobTex(['rgba(96,74,46,.55)', 'rgba(120,96,60,.45)', 'rgba(70,56,36,.5)'], 70, 1), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 }),
+  blood: SM({ map: blobTex(['rgba(70,10,8,.75)', 'rgba(50,8,6,.7)'], 25, 0), transparent: true, depthWrite: false, roughness: .5, polygonOffset: true, polygonOffsetFactor: -3 }),
+  leaves: SM({ map: canvasTex(128, 128, (g, w, h) => { for (let i = 0; i < 160; i++) { const a = TR() * 6.28, d = Math.pow(TR(), .6) * w * .42; g.save(); g.translate(w / 2 + Math.cos(a) * d, h / 2 + Math.sin(a) * d); g.rotate(TR() * 6.28); g.fillStyle = ['#8a6a24', '#a0582a', '#6e5a2a', '#5d4a20', '#7a7a30'][(TR() * 5) | 0]; g.beginPath(); g.ellipse(0, 0, 4, 2, 0, 0, 6.28); g.fill(); g.restore(); } }), alphaTest: .4, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 })
 };
 function decals(ch, list) {
   const by = {};
@@ -383,8 +400,9 @@ const BUILD_GEO = {
   faloLogs: (() => { const L4 = []; for (let i = 0; i < 4; i++) logs(L4, Math.cos(i * PI / 2) * .2, .25, -Math.sin(i * PI / 2) * .2, .09, 1.1, PI / 2.6, i * PI / 2); return mergeG([L4]); })(),
 };
 const BUILD_MAT = { muro: [BARKM, PLANKM], porta: [BARKM, PLANKM, CARM], pavimento: PLANKM, banco: [BARKM, PLANKM, CARM] };
-const BUILD_PROP = { falo: ['stone_fire_pit', 1.7], cassa: ['wooden_crate_02', 1.1], letto: ['ar_sleeping_bag', 1.1] };
-const INST_MAT = k => k === 'berry' ? VM : k === 'bush' ? [COREM, FOLM] : k.startsWith('oak1') ? [BARKM, COREA, AUTM] : k.startsWith('oak') ? [BARKM, COREM, FOLM] : k.startsWith('pine') ? [BARKM, PINEM] : k.startsWith('rock') ? ROCKM : VM;
+const BUILD_PROP = TOON ? { cassa: ['q_Chest_Special', 1.2], letto: ['ar_sleeping_bag', 1.1] } : { falo: ['stone_fire_pit', 1.7], cassa: ['wooden_crate_02', 1.1], letto: ['ar_sleeping_bag', 1.1] };
+const GROUNDT = new T.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: GRAD });
+const INST_MAT = k => TOON ? (k === 'berry' ? VM : k === 'bush' ? LEAFT : k.startsWith('oak') || k.startsWith('pine') ? [TRUNKT, LEAFT] : k.startsWith('rock') ? ROCKM : VM) : k === 'berry' ? VM : k === 'bush' ? [COREM, FOLM] : k.startsWith('oak1') ? [BARKM, COREA, AUTM] : k.startsWith('oak') ? [BARKM, COREM, FOLM] : k.startsWith('pine') ? [BARKM, PINEM] : k.startsWith('rock') ? ROCKM : VM;
 
 
 /* ================= MOBILI ================= */
@@ -421,7 +439,7 @@ function signMat(k) {
   g.fillStyle = sp.bg; g.fillRect(0, 0, 512, 96); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 8; g.strokeRect(4, 4, 504, 88);
   g.fillStyle = sp.fg; g.font = '800 54px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sp.sign, 256, 52, 480);
   const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4;
-  return signTex[k] = new T.MeshStandardMaterial({ map: t, roughness: .8 });
+  return signTex[k] = SM({ map: t, roughness: .8 });
 }
 const FLOOR = { soggiorno: '#8a6a4a', cucina: '#b8b0a0', camera: '#7a5a42', bagno: '#9ab0b8', garage: '#6a6a64' };
 
@@ -440,7 +458,7 @@ const cBg = new T.Color(), cSky = new T.Color(), cGr = new T.Color(), cSun = new
 let nightW = 0;
 
 /* ================= PERSONAGGI ================= */
-const MAT = {}; const mat = c => MAT[c] || (MAT[c] = new T.MeshStandardMaterial({ color: L(c), flatShading: true, roughness: .85 }));
+const MAT = {}; const mat = c => MAT[c] || (MAT[c] = SM({ color: L(c), flatShading: true, roughness: .85 }));
 function mk(geo, m, x, y, z, parent) { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; }
 function person(o) {
   const g = new T.Group(), body = new T.Group(); g.add(body);
@@ -480,14 +498,18 @@ function weaponMesh(id) {
 }
 /* --- modelli Mixamo --- */
 const ASSETS = { ok: false, chars: {}, clips: {} };
-const HERO = () => ASSETS.chars.alex ? 'alex' : 'survivor';
+const HERO = () => ASSETS.chars.q_Characters_Matt ? 'q_Characters_Matt' : ASSETS.chars.alex ? 'alex' : 'survivor';
+const QP = { idle: 'Idle', walk: 'Walk', run: 'Run', sneak: 'Walk', attack: 'Slash', punch: 'Punch', pick: 'Duck', die: 'Death', talk: 'Yes', hit: 'HitReact', idle_gun: 'Idle_Gun', walk_gun: 'Walk_Gun', run_gun: 'Run_Gun', shoot: 'Idle_Gun' };
+const QZ = { idle: 'Idle', walk: 'Walk', run: 'Run_Arms', attack: 'Punch', death: 'Death', crawl: 'Crawl', biting: 'Idle_Attack', scream: 'Idle_Attack', hit: 'HitReact' };
+const QWEAP = { ascia: 'Axe', asciaf: 'Axe', lancia: 'Spear', mazza: 'WoodenBat_Saw', chiodata: 'WoodenBat_Barbed', machete: 'Knife', spranga: 'WoodenBat_Saw', pistola: 'Pistol', fucile: 'Rifle', piccone: 'Axe', picconef: 'Axe' };
+const QWNAMES = ['Axe', 'Guitar', 'Knife', 'Pistol', 'Rifle', 'Shotgun', 'SMG', 'Spear', 'WoodenBat_Barbed', 'WoodenBat_Saw'];
 async function loadAssets(onp) {
   try {
-    const GL = new T.GLTFLoader(), files = ['survivor', 'zgirl', 'zcop', 'alex', 'jody']; let done = 0;
-    const get = u => new Promise((res, rej) => GL.load(u, g => { onp(++done / 6); res(g); }, undefined, rej));
-    const opt = f => ['alex', 'jody'].includes(f) ? get('assets/' + f + '.json').catch(() => null) : get('assets/' + f + '.json');
-    const [aj, ...gs] = await Promise.all([fetch('assets/anims.json').then(r => { if (!r.ok) throw new Error('anims'); return r.json(); }).then(j => { onp(++done / 6); return j; }), ...files.map(opt)]);
-    gs.forEach((g, i) => { if (!g) return;
+    const GL = new T.GLTFLoader(), files = TOON ? ['q_Characters_Matt', 'q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun', 'q_Zombie_Basic', 'q_Zombie_Chubby', 'q_Zombie_Ribcage', 'q_Zombie_Arm'] : ['survivor', 'zgirl', 'zcop', 'alex', 'jody']; let done = 0;
+    const get = u => new Promise((res, rej) => GL.load(u, g => { onp(++done / (files.length + 1)); res(g); }, undefined, rej));
+    const opt = f => f.startsWith('q_') ? get(propURL(f)).catch(() => null) : ['alex', 'jody'].includes(f) ? get('assets/' + f + '.json').catch(() => null) : get('assets/' + f + '.json');
+    const [aj, ...gs] = await Promise.all([(TOON ? Promise.resolve({}) : fetch('assets/anims.json').then(r => { if (!r.ok) throw new Error('anims'); return r.json(); })).then(j => { onp(++done / (files.length + 1)); return j; }), ...files.map(opt)]);
+    gs.forEach((g, i) => { if (!g) return; if (files[i].startsWith('q_')) { g.scene.userData.anims = g.animations; g.scene.userData.q = 1; toonify(g.scene); }
       const sc = g.scene; sc.updateMatrixWorld(true);
       let lo = 1e9, hi2 = -1e9; const wp = new T.Vector3();
       sc.traverse(o => { if (o.isBone) { o.getWorldPosition(wp); lo = Math.min(lo, wp.y); hi2 = Math.max(hi2, wp.y); } });
@@ -496,13 +518,14 @@ async function loadAssets(onp) {
       sc.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; } });
       ASSETS.chars[files[i]] = sc;
     });
+    if (ASSETS.chars.q_Characters_Matt) { const kq = ASSETS.chars.q_Characters_Matt.userData.k; for (const n in ASSETS.chars) if (n.startsWith('q_')) ASSETS.chars[n].userData.k = kq * (n.includes('Zombie') ? .82 : 1); }
     for (const k in aj) ASSETS.clips[k] = T.AnimationClip.parse(aj[k]);
-    await Promise.all(PROP_LIST.map(n => new Promise(res => GL.load('assets/props/' + n + '.json', g => {
+    await Promise.all(PROP_LIST.map(n => new Promise(res => GL.load(propURL(n), g => {
       const sc = g.scene; sc.updateMatrixWorld(true); const b = new T.Box3().setFromObject(sc), sz = b.getSize(new T.Vector3());
       sc.userData = { sx: sz.x || 1, sz: sz.z || 1, cx: (b.min.x + b.max.x) / 2, cz: (b.min.z + b.max.z) / 2, my: b.min.y, ry: PROP_RY[n] || 0 };
       PROPS[n] = sc; res();
     }, undefined, () => res()))));
-    ASSETS.ok = !!(T.SkeletonUtils && ASSETS.clips.p_idle && ASSETS.clips.z_run);
+    ASSETS.ok = TOON ? !!(T.SkeletonUtils && ASSETS.chars.q_Characters_Matt) : !!(T.SkeletonUtils && ASSETS.clips.p_idle && ASSETS.clips.z_run);
     loadExtraProps(GL);
   } catch (e) { console.warn('Modelli non caricati, uso quelli semplici', e); }
 }
@@ -510,8 +533,8 @@ async function loadAssets(onp) {
 function fixMats(sc) { sc.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.metalness = Math.min(m.metalness, .1); m.roughness = Math.max(m.roughness, .6); }); }); }
 function loadExtraProps(GL) {
   let left = PROP_EXTRA.length;
-  for (const n of PROP_EXTRA) GL.load('assets/props/' + n + '.json', g => {
-    const sc = g.scene; sc.updateMatrixWorld(true); fixMats(sc); const b = new T.Box3().setFromObject(sc), sz = b.getSize(new T.Vector3());
+  for (const n of PROP_EXTRA) GL.load(propURL(n), g => {
+    const sc = g.scene; sc.updateMatrixWorld(true); fixMats(sc); toonify(sc); const b = new T.Box3().setFromObject(sc), sz = b.getSize(new T.Vector3());
     sc.userData = { sx: sz.x || 1, sz: sz.z || 1, cx: (b.min.x + b.max.x) / 2, cz: (b.min.z + b.max.z) / 2, my: b.min.y, ry: PROP_RY[n] || 0 };
     PROPS[n] = sc; done();
   }, undefined, done);
@@ -521,6 +544,15 @@ function makeMx(kind, into) {
   const src = ASSETS.chars[kind], m = T.SkeletonUtils.clone(src), g = new T.Group();
   m.scale.setScalar(src.userData.k); g.add(m);
   const mixer = new T.AnimationMixer(m), acts = {}, pre = ZK.has(kind) ? 'z_' : 'p_';
+  if (src.userData.q) {
+    const map = ZK.has(kind) ? QZ : QP;
+    for (const k in map) { const c = src.userData.anims.find(a => a.name === map[k]) || (k === 'run' && src.userData.anims.find(a => a.name === 'Run')) || (k === 'attack' && src.userData.anims.find(a => a.name === 'Run_Attack')); if (c) acts[k] = mixer.clipAction(c); }
+    if (acts.sneak) acts.sneak.timeScale = .55;
+    const qw = {}; m.traverse(o => { if (QWNAMES.includes(o.name)) { qw[o.name] = o; o.visible = false; } });
+    let hand = null; m.traverse(o => { if (o.isBone && /^(Fist|Hand|Wrist|LowerArm)\.R$/.test(o.name) && !hand) hand = o; });
+    (into || scene).add(g);
+    return { g, m, mixer, acts, cur: null, kind: 'mx', hand, sid: -1, w: null, qw };
+  }
   if (!src.userData.clips) {
     const names = new Set(); src.traverse(o => { if (o.isBone) names.add(o.name); });
     src.userData.clips = {};
@@ -544,6 +576,7 @@ function playA(c, name, fade = .2, once = false, restart = false) {
 let hero, PREV = null;
 function attachWeapon(c, id) {
   if (c.w && c.w.parent) c.w.parent.remove(c.w);
+  if (c.qw) { for (const k in c.qw) c.qw[k].visible = false; c.w = null; const nm = QWEAP[id]; if (nm && c.qw[nm]) { c.qw[nm].visible = true; return; } if (!id) return; }
   c.w = null; if (!id || !c.hand) return;
   const wm = weaponMesh(id); wm.position.set(0, .35, 0); wm.rotation.set(0, 0, 0);
   const holder = new T.Group(); holder.add(wm); c.hand.add(holder);
@@ -559,7 +592,7 @@ function makePreview() {
   r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.setSize(150, 230, false); r.outputEncoding = T.sRGBEncoding; r.toneMapping = T.ACESFilmicToneMapping;
   const sc = new T.Scene(); sc.add(new T.HemisphereLight(L('#fff3dc'), L('#3a4a2a'), .9));
   const dl = new T.DirectionalLight(L('#fff1d6'), 1.6); dl.position.set(2, 4, 3); sc.add(dl);
-  const cm = new T.PerspectiveCamera(30, 150 / 230, .1, 20); cm.position.set(0, 1.05, 4.2); cm.lookAt(0, .9, 0);
+  const cm = new T.PerspectiveCamera(30, 150 / 230, .1, 20); cm.position.set(0, TOON ? 1.2 : 1.05, TOON ? 5.8 : 4.2); cm.lookAt(0, TOON ? 1.05 : .9, 0);
   const c = makeMx(HERO(), sc); playA(c, 'idle');
   PREV = { canvas, r, sc, cm, c, yaw: .4 };
   let px = null;
@@ -596,7 +629,7 @@ function biomeOf(cx, cz) {
 }
 const roadX = (cx, cz) => mod(cz, 3) === 0 || biomeOf(cx, cz) === 'town';
 const roadZ = (cx, cz) => mod(cx, 4) === 0;
-const GROUND = { forest: ['#3d4f26', '#33441f', '#4a5a2c'], field: ['#62722f', '#72803a', '#55642a'], town: ['#5f6648', '#6b7050', '#585e42'], lake: ['#55662f', '#627236', '#7a7a50'] };
+const GROUND = TOON ? { forest: ['#4f8a34', '#447a2e', '#5e9a3c'], field: ['#7aa83e', '#8ab448', '#9a9a48'], town: ['#7a9a50', '#8aa458', '#8a8a5a'], lake: ['#6a9a3e', '#7aaa46', '#a8a060'] } : { forest: ['#3d4f26', '#33441f', '#4a5a2c'], field: ['#62722f', '#72803a', '#55642a'], town: ['#5f6648', '#6b7050', '#585e42'], lake: ['#55662f', '#627236', '#7a7a50'] };
 
 /* --- case --- */
 function genHouse(ch, r, hx, hz, rot, id, garage, spec) {
@@ -721,12 +754,12 @@ function genChunk(cx, cz) {
     const wx = pc.getX(i) + ox, wz = pc.getZ(i) + oz, n = vn(wx * .12, wz * .12, G.seed + 1);
     const bp = GROUND[biomeOf(Math.round(wx / CS), Math.round(wz / CS))];
     tc.copy(L(bp[0])).lerp(L(bp[1]), n).lerp(L(bp[2]), h01(Math.round(wx), Math.round(wz), G.seed) * .5);
-    tc.lerp(new T.Color(1, 1, 1), .62); const k = .78 + .22 * n; tc.multiplyScalar(k);
+    if (!TOON) tc.lerp(new T.Color(1, 1, 1), .62); const k = .78 + .22 * n; tc.multiplyScalar(TOON ? 1.05 * k : k);
     cols.push(tc.r, tc.g, tc.b);
   }
   gg.setAttribute('color', new T.Float32BufferAttribute(cols, 3)); gg.translate(ox, 0, oz);
   { const p = gg.attributes.position, uv = gg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 5, p.getZ(i) / 5); uv.needsUpdate = true; }
-  const ground = new T.Mesh(gg, TM[biome === 'forest' ? 'forest' : biome === 'lake' ? 'mud' : 'grass']); ground.receiveShadow = true; ch.group.add(ground); ch.disp.push(gg);
+  const ground = new T.Mesh(gg, TOON ? GROUNDT : TM[biome === 'forest' ? 'forest' : biome === 'lake' ? 'mud' : 'grass']); ground.receiveShadow = true; ch.group.add(ground); ch.disp.push(gg);
   const rb = buckets();
   if (rX) { rb.add('asphalt', tpart(5, Bx(CS, .04, 6), '#d8d8d8', ox, .02, oz)); rb.add('concrete', tpart(2, Bx(CS, .1, 1.1), '#ffffff', ox, .05, oz - 3.5)); rb.add('concrete', tpart(2, Bx(CS, .1, 1.1), '#ffffff', ox, .05, oz + 3.5)); for (let i = 0; i < 4; i++) rb.add('vm', part(Bx(3, .05, .16), '#c9b45a', ox - 12 + i * 8, .035, oz)); }
   if (rZ) { rb.add('asphalt', tpart(5, Bx(6, .045, CS), '#d8d8d8', ox, .025, oz)); for (let i = 0; i < 4; i++) rb.add('vm', part(Bx(.16, .055, 3), '#c9b45a', ox, .04, oz - 12 + i * 8)); }
@@ -776,7 +809,8 @@ function genChunk(cx, cz) {
       if (!ok(x, z, 2.2, 1)) continue;
       const rot = (along ? 0 : PI / 2) + (r() < .5 ? 0 : PI) + (r() - .5) * .9, v = (r() * 5) | 0;
       occ.push({ x, z, hx: 2.3 });
-      const wr = PROPS.ar_car && r() < .35 && propInst('ar_car', 1.9, 4.4);
+      const VQ = ['q_Vehicle_Pickup', 'q_Vehicle_Sports', 'q_Vehicle_Truck', 'ar_car', 'q_Vehicle_Pickup', 'q_Vehicle_Sports'], vq = TOON ? (r() < .08 ? ['q_Vehicle_Pickup_Armored', 'q_Vehicle_Sports_Armored', 'q_Vehicle_Truck_Armored'][(r() * 3) | 0] : VQ[(r() * VQ.length) | 0]) : 'ar_car';
+      const wr = PROPS[vq] && (TOON || r() < .35) && propInst(vq, 2, vq.includes('Truck') ? 5.2 : 4.5);
       if (wr) { const w2 = new T.Group(); wr.rotation.y = PI / 2; w2.add(wr); w2.position.set(x, 0, z); w2.rotation.y = rot; w2.traverse(o => { if (o.isMesh) o.castShadow = true; }); ch.group.add(w2); }
       else { const m = new T.Mesh(GEO.car[v], CARM); m.position.set(x, 0, z); m.rotation.y = rot; m.castShadow = m.receiveShadow = true; ch.group.add(m); }
       const fx = Math.cos(rot), fz = -Math.sin(rot);
@@ -792,7 +826,7 @@ function genChunk(cx, cz) {
   const nCr = town ? 1 : biome === 'field' ? (r() < .6 ? 1 : 0) : (r() < .35 ? 1 : 0);
   for (let i = 0; i < nCr; i++) for (let t = 0; t < 8; t++) {
     const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS; if (!ok(x, z, 1)) continue; occ.push({ x, z, hx: 1 });
-    const id = cx + ',' + cz + ',c' + i, pc2 = propInst(r() < .5 ? 'wooden_crate_01' : 'wooden_crate_02', 1);
+    const id = cx + ',' + cz + ',c' + i, pc2 = TOON ? propInst(r() < .15 ? 'q_Chest_Special' : 'q_Chest', 1.1) : propInst(r() < .5 ? 'wooden_crate_01' : 'wooden_crate_02', 1);
     let m = null; if (pc2) { pc2.position.set(x, 0, z); pc2.rotation.y = r() * 6; pc2.traverse(o => { if (o.isMesh) o.castShadow = true; }); ch.group.add(pc2); } else { m = new T.Mesh(GEO.crate[G.cont[id] ? 1 : 0], VM); m.position.set(x, 0, z); m.rotation.y = r() * 6; m.castShadow = true; ch.group.add(m); }
     ch.conts.push({ id, k: 'crate', x, z, ix: x, iz: z, mesh: m }); ch.col.push({ t: 'c', x, z, r: .6 }); break;
   }
@@ -800,15 +834,15 @@ function genChunk(cx, cz) {
   const nB = town ? 4 : rX || rZ ? 2 : (r() < .3 ? 1 : 0);
   for (let i = 0; i < nB; i++) for (let t = 0; t < 6; t++) {
     const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS; if (!ok(x, z, .6)) continue; occ.push({ x, z, hx: .6 });
-    const kind = r() < .7 ? (r() < .5 ? 'Barrel_01' : 'barrel_03') : 'ammo_box', b = propInst(kind, kind === 'ammo_box' ? .5 : .62);
+    const kind = TOON ? (r() < .7 ? (r() < .5 ? 'q_Barrel' : 'ar_barrel') : 'q_Chest') : r() < .7 ? (r() < .5 ? 'Barrel_01' : 'barrel_03') : 'ammo_box', b = propInst(kind, kind === 'ammo_box' || kind === 'q_Chest' ? .6 : .62);
     if (!b) break; b.position.set(x, 0, z); b.rotation.y = r() * 6; b.traverse(o => { if (o.isMesh) o.castShadow = true; }); ch.group.add(b);
-    if (kind === 'ammo_box') ch.conts.push({ id: cx + ',' + cz + ',m' + i, k: 'garage', x, z, ix: x, iz: z }); else ch.col.push({ t: 'c', x, z, r: .35 });
+    if (kind === 'ammo_box' || kind === 'q_Chest') ch.conts.push({ id: cx + ',' + cz + ',m' + i, k: 'garage', x, z, ix: x, iz: z }); else ch.col.push({ t: 'c', x, z, r: .35 });
     break;
   }
   // pali della luce, rifiuti, copertoni e barricate lungo le strade
   const place = (n, w, x, z, ry, col) => { const pm = propInst(n, w); if (!pm) return null; pm.position.set(x, 0, z); pm.rotation.y = ry; pm.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); ch.group.add(pm); if (col) ch.col.push({ t: 'c', x, z, r: col }); return pm; };
-  if (rX) for (const dx of [-8, 8]) if (r() < .8) { const x = ox + dx + (r() - .5) * 3, z = oz + (r() < .5 ? -3.9 : 3.9); if (ok(x, z, .3, 1)) { occ.push({ x, z, hx: .4 }); place('ar_electric_pole_1', 1.6, x, z, z > oz ? PI : 0, .2); } }
-  const JUNK = [['ar_tire', .75], ['old_tyre', .7], ['trashbag', .6], ['trashbag', .6], ['cement_bag', .6], ['plastic_crate_02', .55], ['ar_pallet_cluster_1', 1.4], ['metal_jerrycan_green', .35], ['propane_tank', .35], ['Barrel_02', .6], ['ar_barrel', .65], ['ar_metal_board_1', 1], ['ar_metal_board_3', 1.4], ['ar_jerry_can_with_nozzle', .3], ['utility_box_01', .7]];
+  if (rX) for (const dx of [-8, 8]) if (r() < .8) { const x = ox + dx + (r() - .5) * 3, z = oz + (r() < .5 ? -3.9 : 3.9); if (ok(x, z, .3, 1)) { occ.push({ x, z, hx: .4 }); place(TOON && town ? 'q_StreetLights' : 'ar_electric_pole_1', TOON && town ? .5 : 1.6, x, z, z > oz ? PI : 0, .2); } }
+  const JUNK = TOON ? [['ar_tire', .75], ['q_TrashBag_1', .55], ['q_TrashBag_2', .8], ['q_TrafficCone_1', .45], ['q_TrafficCone_2', .5], ['q_Pallet', 1.1], ['q_Pallet_Broken', 1.1], ['q_Wheels_Stack', .7], ['q_CinderBlock', .5], ['q_Pipes', 1.6], ['q_PlasticBarrier', 1], ['q_Barrel', .7], ['ar_pallet_cluster_1', 1.4], ['ar_metal_board_1', 1], ['ar_jerry_can_with_nozzle', .3]] : [['ar_tire', .75], ['old_tyre', .7], ['trashbag', .6], ['trashbag', .6], ['cement_bag', .6], ['plastic_crate_02', .55], ['ar_pallet_cluster_1', 1.4], ['metal_jerrycan_green', .35], ['propane_tank', .35], ['Barrel_02', .6], ['ar_barrel', .65], ['ar_metal_board_1', 1], ['ar_metal_board_3', 1.4], ['ar_jerry_can_with_nozzle', .3], ['utility_box_01', .7]];
   const nJ = town ? 9 : rX || rZ ? 4 : 1;
   for (let i = 0; i < nJ; i++) for (let t = 0; t < 5; t++) {
     const [n, w] = JUNK[(r() * JUNK.length) | 0], nearRd = (rX || rZ) && r() < .75;
@@ -816,7 +850,14 @@ function genChunk(cx, cz) {
     if (nearRd) { if (rX && (!rZ || r() < .5)) z = oz + (r() < .5 ? -1 : 1) * (2.6 + r() * 2); else x = ox + (r() < .5 ? -1 : 1) * (2.6 + r() * 2); }
     if (!ok(x, z, w * .5, 1)) continue; occ.push({ x, z, hx: w * .5 }); place(n, w, x, z, r() * 6.28, w > .5 ? w * .4 : 0); break;
   }
-  if (town && rX && r() < .4) { const side = r() < .5 ? -1 : 1, x = ox + side * (CS / 2 - 2), z = oz + (r() - .5) * 3; if (ok(x, z, 1, 1)) { occ.push({ x, z, hx: 1 }); place('ar_wooden_spike_barricade', 1.8, x, z, PI / 2 + (r() - .5) * .5, .8); place('ar_road_barrier', 1, x, z + 2.2, PI / 2, .4); } }
+  if (TOON) {
+    if (town && r() < .5) for (let t = 0; t < 5; t++) { const x = ox + (r() - .5) * (CS - 8), z = oz + (r() - .5) * (CS - 8); if (!ok(x, z, 3)) continue; occ.push({ x, z, hx: 3 }); const ry = r() < .5 ? 0 : PI / 2; place(r() < .5 ? 'q_Container_Green' : 'q_Container_Red', 5.7, x, z, ry); ch.col.push(ry ? { t: 'b', x, z, hw: 1.3, hd: 2.85 } : { t: 'b', x, z, hw: 2.85, hd: 1.3 }); break; }
+    if (rX && town) for (let i = 0; i < 2; i++) { const x = ox + (r() - .5) * (CS - 4), z = oz + (r() < .5 ? -4.3 : 4.3); if (ok(x, z, .3, 1) && r() < .5) { occ.push({ x, z, hx: .4 }); place('q_FireHydrant', .45, x, z, r() * 6, .2); } }
+    if (rX && rZ) { const x = ox + 3.9, z = oz + 3.9; if (ok(x, z, .3, 1)) { occ.push({ x, z, hx: .5 }); place('q_TrafficLight_1', 1.4, x, z, PI, .2); } }
+    if (biome === 'field' && sr() < .08) for (let t = 0; t < 5; t++) { const x = ox + (r() - .5) * 20, z = oz + (r() - .5) * 20; if (!ok(x, z, 2)) continue; occ.push({ x, z, hx: 2 }); place('q_WaterTower', 2.7, x, z, r() * 6, 1.1); break; }
+    if (biome === 'town' && !rX && rZ && r() < .3) { const x = ox + 5, z = oz + (r() - .5) * 10; if (ok(x, z, 1, 1)) { occ.push({ x, z, hx: 1 }); place('q_TownSign', 5, x, z, PI / 2, .3); } }
+  }
+  if (town && rX && r() < .4) { const side = r() < .5 ? -1 : 1, x = ox + side * (CS / 2 - 2), z = oz + (r() - .5) * 3; if (ok(x, z, 1, 1)) { occ.push({ x, z, hx: 1 }); place('ar_wooden_spike_barricade', 1.8, x, z, PI / 2 + (r() - .5) * .5, .8); place(TOON ? 'q_TrafficBarrier_1' : 'ar_road_barrier', TOON ? 1.6 : 1, x, z + 2.2, PI / 2, .4); } }
   { const dl = []; const R3 = rng(hi(cx, cz, G.seed + 55));
     if (rX) for (let i = 0; i < 4; i++) dl.push([R3() < .6 ? 'oil' : 'water', ox + (R3() - .5) * CS, oz + (R3() - .5) * 5, 1 + R3() * 2.2, R3() * 6]);
     if (rZ) for (let i = 0; i < 3; i++) dl.push([R3() < .6 ? 'oil' : 'water', ox + (R3() - .5) * 5, oz + (R3() - .5) * CS, 1 + R3() * 2.2, R3() * 6]);
@@ -827,7 +868,7 @@ function genChunk(cx, cz) {
   // lattine da raccogliere
   ch.picks = [];
   const nP = town ? 3 : 1;
-  for (let i = 0; i < nP; i++) { const id = cx + ',' + cz + ',p' + i; if (G.taken[id] != null || r() < .4) continue; const x = ox + (r() - .5) * (CS - 4), z = oz + (r() - .5) * (CS - 4); if (!ok(x, z, .3, 1)) continue; const pm = propInst('can_rusted', .12); if (!pm) break; pm.position.set(x, 0, z); pm.rotation.set(PI / 2 * (r() < .5 ? 1 : 0), r() * 6, 0); if (pm.rotation.x) pm.position.y = .05; ch.group.add(pm); ch.picks.push({ id, x, z, item: 'cibo', mesh: pm }); }
+  for (let i = 0; i < nP; i++) { const id = cx + ',' + cz + ',p' + i; if (G.taken[id] != null || r() < .4) continue; const x = ox + (r() - .5) * (CS - 4), z = oz + (r() - .5) * (CS - 4); if (!ok(x, z, .3, 1)) continue; const pm = propInst('can_rusted', .12) || (TOON ? (() => { const gm = new T.Group(); const cm = new T.Mesh(CAN_GEO, CANM); cm.position.y = .09; gm.add(cm); return gm; })() : null); if (!pm) break; pm.position.set(x, 0, z); pm.rotation.set(PI / 2 * (r() < .5 ? 1 : 0), r() * 6, 0); if (pm.rotation.x) pm.position.y = .05; ch.group.add(pm); ch.picks.push({ id, x, z, item: 'cibo', mesh: pm }); }
   // risorse
   const N = { forest: [40, 6, 9], field: [8, 8, 10], town: [5, 2, 3], lake: [12, 6, 7] }[biome];
   const inst = {};
@@ -927,13 +968,14 @@ const ZC = [['#3a3a44', '#6a6a62'], ['#4a3a2a', '#5b6e7a'], ['#2f3b4a', '#7a5a4a
 function spawnZombie(x, z, state) {
   const c = ZC[(RND() * ZC.length) | 0], day = Math.floor(G.t / CYC);
 let m;
-  if (ASSETS.ok) { m = makeMx(RND() < .5 ? 'zgirl' : 'zcop'); playA(m, state === 'idle' ? 'idle' : 'walk'); if (m.acts.walk) m.acts.walk.time = RND() * 2; }
+  if (ASSETS.ok) { const zk = TOON ? ['q_Zombie_Basic', 'q_Zombie_Basic', 'q_Zombie_Chubby', 'q_Zombie_Arm', 'q_Zombie_Ribcage'] : ['zgirl', 'zcop']; m = makeMx(zk[(RND() * zk.length) | 0]); playA(m, state === 'idle' ? 'idle' : 'walk'); if (m.acts.walk) m.acts.walk.time = RND() * 2; }
   else { m = person({ pants: c[0], shirt: c[1], arms: '#7d9455', skin: RND() < .5 ? '#86a05a' : '#9aa86a', hair: RND() < .5 ? '#2a2a1e' : null, eyes: 1 }); m.head.rotation.z = (RND() - .5) * .5; }
   const hp = 40 + day * 6, icon = document.createElement('div'); icon.className = 'zi'; $('fx').appendChild(icon);
   zs.push({ x, z, rot: RND() * 6.28, hp, max: hp, state: state || 'wander', tx: x, tz: z, last: -99, atk: 0, wa: RND() * 6.28, ph: RND() * 6, look: 0, m, icon, hit: 0, sp: .9 + RND() * .25 });
 }
 const corpses = [];
 const stains = [];
+const CAN_GEO = new T.CylinderGeometry(.06, .06, .17, 10), CANM = new T.MeshToonMaterial({ color: '#d8402a', gradientMap: GRAD });
 function stain(x, z) { const g = new T.PlaneGeometry(1.1 + Math.random() * .8, .9 + Math.random() * .6); const m = new T.Mesh(g, DECAL.blood); m.rotation.set(-PI / 2, 0, Math.random() * 6); m.position.set(x, .035, z); m.renderOrder = 1; scene.add(m); stains.push(m); if (stains.length > 25) { const o = stains.shift(); scene.remove(o); o.geometry.dispose(); } }
 function killZombie(z, drop, byNpc) {
   z.icon.remove(); zs.splice(zs.indexOf(z), 1);
@@ -1310,7 +1352,7 @@ function finishSearch(c) {
 /* ================= SOPRAVVISSUTI (fase 3) ================= */
 const NAMES = ['Marco', 'Giulia', 'Luca', 'Sara', 'Paolo', 'Elena', 'Davide', 'Chiara', 'Andrea', 'Francesca', 'Matteo', 'Valentina', 'Stefano', 'Martina', 'Roberto', 'Alessia', 'Giorgio', 'Federica', 'Nicola', 'Ilaria', 'Tommaso', 'Rita', 'Bruno', 'Anna'];
 const BANDIT_NAMES = ['Lo Sfregiato', 'Ratto', 'Il Corvo', 'Dente', 'Mastino', 'Il Muto', 'Vipera', 'Sciacallo'];
-const NPC_KIND = { civ: ['jody', 'survivor', 'leonard'], trait: ['jody', 'survivor', 'leonard'], bandit: ['gasmask'] };
+const NPC_KIND = TOON ? { civ: ['q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun'], trait: ['q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun'], bandit: ['q_Characters_Shaun', 'q_Characters_Sam'] } : { civ: ['jody', 'survivor', 'leonard'], trait: ['jody', 'survivor', 'leonard'], bandit: ['gasmask'] };
 const VAL = { legno: 1, pietra: 1, metallo: 2, stoffa: 1, chiodi: .4, bacche: 1, cibo: 3, acqua: 3, bende: 3, medkit: 9 };
 const LINES = {
   hello: ['Calmo, calmo. Non sono uno di loro.', 'Un altro vivo! Pensavo di essere rimasto solo.', 'Abbassa l\'arma, per favore. Voglio solo parlare.', 'Ehi. Hai l\'aria di chi sa cavarsela.'],
@@ -1321,11 +1363,11 @@ const LINES = {
   clue_vague: ['Difficile capire cosa pensi.', 'Ti guarda in modo strano… o forse è solo stanco.']
 };
 const npcs = [];
-const ZK = new Set(['zgirl', 'zcop', 'yaku', 'warzombie']);
+const ZK = new Set(['zgirl', 'zcop', 'yaku', 'warzombie', 'q_Zombie_Basic', 'q_Zombie_Chubby', 'q_Zombie_Ribcage', 'q_Zombie_Arm']);
 function tintModel(c, col) { const t = new T.Color(col); c.m.traverse(o => { if (o.isMesh) { const f = m => { const n = m.clone(); n.color.multiply(t); return n; }; o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material); } }); }
 function npcModel(type, kind, r) {
   if (!ASSETS.ok) return null;
-  if (kind && ASSETS.chars[kind]) return makeMx(kind);
+  if (kind && ASSETS.chars[kind]) { const c = makeMx(kind); if (TOON && type === 'bandit') tintModel(c, '#c89090'); return c; }
   const c = makeMx('survivor');
   tintModel(c, type === 'bandit' ? '#9a7070' : ['#a8b8ff', '#ffd8a8', '#c8ffc8', '#e0c8ff'][(r() * 4) | 0]);
   return c;
@@ -1679,8 +1721,8 @@ function animate(dt, t) {
   const mv = !S.paused && (Math.hypot(S.joy.x, S.joy.y) > .15 || S.keys.w || S.keys.a || S.keys.s || S.keys.d), sw = Math.sin(S.walk) * .6;
   if (hero.kind === 'mx') {
     if (!S.dead) {
-      if (S.swing !== hero.sid) { hero.sid = S.swing; playA(hero, 'attack', .08, true, true); hero.acts.attack.timeScale = 2.4; }
-      else if (hero.cur !== 'attack' || !hero.acts.attack.isRunning()) playA(hero, S.search ? 'pick' : mv ? (S.sneak ? 'sneak' : (S.jm || 1) > .7 ? 'run' : 'walk') : 'idle', .2);
+      if (S.swing !== hero.sid) { hero.sid = S.swing; const an = !weapon() && hero.acts.punch ? 'punch' : 'attack'; playA(hero, an, .08, true, true); if (hero.acts[an]) hero.acts[an].timeScale = TOON ? 1.8 : 2.4; }
+      else if ((hero.cur !== 'attack' && hero.cur !== 'punch') || !hero.acts[hero.cur].isRunning()) { let an = S.search ? 'pick' : mv ? (S.sneak ? 'sneak' : (S.jm || 1) > .7 ? 'run' : 'walk') : 'idle'; const gw = weapon(); if (gw && gw.gun && hero.acts[an + '_gun'] && an !== 'sneak') an += '_gun'; playA(hero, an, .2); }
     }
     hero.mixer.update(dt);
   } else {
