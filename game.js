@@ -26,6 +26,7 @@ const IT = {
   ascia: { n: 'Ascia di pietra', slot: 'mano', tool: 'axe', dmg: 14, rng: 1.9, dur: 60, d: 'Taglia alberi più in fretta' },
   piccone: { n: 'Piccone di pietra', slot: 'mano', tool: 'pick', dmg: 10, rng: 1.8, dur: 60, d: 'Scava pietra più in fretta' },
   lancia: { n: 'Lancia', slot: 'mano', dmg: 20, rng: 2.7, dur: 45, d: 'Colpisce da lontano' },
+  coltello: { n: 'Coltello', slot: 'mano', dmg: 13, rng: 1.6, dur: 70, d: 'Piccolo ma meglio dei pugni' },
   mazza: { n: 'Mazza da baseball', slot: 'mano', dmg: 22, rng: 2, dur: 90, d: 'Si trova frugando' },
   asciaf: { n: 'Ascia di ferro', slot: 'mano', tool: 'axe', dmg: 24, rng: 2, dur: 150, d: 'Arma e attrezzo robusto' },
   chiodata: { n: 'Mazza chiodata', slot: 'mano', dmg: 32, rng: 2.1, dur: 110, d: 'Fa malissimo' },
@@ -41,7 +42,7 @@ const IT = {
   zaino: { n: 'Zaino', slot: 'zaino', bag: 8, d: '+8 posti' }, zainog: { n: 'Zaino grande', slot: 'zaino', bag: 16, d: '+16 posti' }
 };
 for (const k in IT) if (!IT[k].st) IT[k].st = 1;
-const FLAV = {"legno": ["Ha battuto ogni tecnologia moderna nella costruzione di capanne dal 10.000 a.C. a oggi.", "Materiale da costruzione"], "pietra": ["Non fa domande, non si lamenta e non si trasforma in zombie. L'amica ideale.", "Materiale da costruzione"], "metallo": ["Pezzi di qualcosa che una volta era importante. Adesso lo è ancora di più.", "Si lavora al banco"], "stoffa": ["Ex tende, ex magliette, ex calzini. Meglio non chiedere quali.", "Per bende, zaini e armi"], "chiodi": ["Piccoli, appuntiti e sempre finiti proprio quando servono.", "Si fanno al banco con i rottami"], "smartwatch": ["Conta ancora i passi. Peccato che l'obiettivo giornaliero ora sia «non morire».", "LEGGENDARIO · Al polso: minimappa, avvisi e 3 punti da segnare. Va a pile"], "pile": ["Energia in scatola. Leccarle per sentire se sono cariche è sconsigliato, ma comprensibile.", "Ricaricano lo smartwatch"], "bacche": ["Probabilmente commestibili. Il «probabilmente» fa parte del sapore.", ""], "cibo": ["Scaduta nel 2019. Il sapore è rimasto fedele alla linea: discutibile.", ""], "carne": ["Fresca di caccia. Mangiarla cruda è da veri duri. E da veri ricoverati.", "Cuocila al fuoco"], "carnecotta": ["Profumo di grigliata della domenica. Per un attimo dimentichi l'apocalisse.", ""], "acqua": ["L'unica cosa che nel mondo di prima costava meno di adesso.", ""], "bende": ["Rimedio universale per tagli, graffi e cuori spezzati. Più o meno.", ""], "medkit": ["Contiene tutto il necessario per rimetterti in piedi, tranne un medico.", ""], "ascia": ["Una pietra legata a un bastone. Gli uomini delle caverne sarebbero fieri di te.", "Taglia gli alberi"], "piccone": ["Per scavare la pietra. Nessuno ti giudicherà se lo usi anche per altro.", "Scava la pietra"], "lancia": ["Tiene gli zombie a distanza di sicurezza. La distanza di sicurezza è di circa due metri.", "Colpisce da lontano"], "mazza": ["Ha visto partite migliori. E crani peggiori.", ""], "asciaf": ["Ferro vero. Gli alberi tremano. Anche gli zombie, ma per altri motivi.", "Taglia gli alberi"], "chiodata": ["Una mazza da baseball con un po' di carattere in più. Parecchio carattere.", ""], "machete": ["Taglia la giungla, le corde e qualsiasi discussione.", ""], "spranga": ["Apre porte, casse e teste. Il vero passe-partout dell'apocalisse.", "Quasi non si rompe"], "cappello": ["Protegge dal sole e, in teoria, da un morso in testa. In teoria.", ""], "elmetto": ["Testato contro le schegge. Ora testato contro i denti.", ""], "giacca": ["Spalline anni '80 e tasche ovunque. Gli zombie odiano lo stile, mordono meno.", ""], "giubbotto": ["Fermava i proiettili. Ora ferma i morsi e ti fa sembrare uno importante.", ""], "jeans": ["Il denim sopravvive a tutto. Anche alla fine del mondo.", ""], "scarponi": ["Comodi, robusti e silenziosi. Gli zombie non ti sentiranno arrivare.", "Passi più silenziosi"], "picconef": ["Scava il triplo della pietra. Per chi ha ambizioni edilizie.", "Scava la pietra"], "pistola": ["Fa un rumore che si sente fino al paese vicino. E infatti arrivano tutti.", "Attira gli zombie da lontano"], "fucile": ["Ogni colpo è anche un invito a cena per tutti gli zombie nel raggio di un chilometro.", "Attira gli zombie da lontanissimo"], "munizioni": ["Rare come la gentilezza. Contale prima di sparare.", "Per pistola e fucile"], "zaino": ["Più posti per più roba: la regola d'oro del sopravvissuto.", ""], "zainog": ["Ci sta dentro mezza casa. Anche il lavandino, se ti impegni.", ""]};
+const FLAV = {"coltello": ["Piccolo, affilato e regalato di nascosto. Il più bel regalo che tu abbia mai ricevuto.", ""], "legno": ["Ha battuto ogni tecnologia moderna nella costruzione di capanne dal 10.000 a.C. a oggi.", "Materiale da costruzione"], "pietra": ["Non fa domande, non si lamenta e non si trasforma in zombie. L'amica ideale.", "Materiale da costruzione"], "metallo": ["Pezzi di qualcosa che una volta era importante. Adesso lo è ancora di più.", "Si lavora al banco"], "stoffa": ["Ex tende, ex magliette, ex calzini. Meglio non chiedere quali.", "Per bende, zaini e armi"], "chiodi": ["Piccoli, appuntiti e sempre finiti proprio quando servono.", "Si fanno al banco con i rottami"], "smartwatch": ["Conta ancora i passi. Peccato che l'obiettivo giornaliero ora sia «non morire».", "LEGGENDARIO · Al polso: minimappa, avvisi e 3 punti da segnare. Va a pile"], "pile": ["Energia in scatola. Leccarle per sentire se sono cariche è sconsigliato, ma comprensibile.", "Ricaricano lo smartwatch"], "bacche": ["Probabilmente commestibili. Il «probabilmente» fa parte del sapore.", ""], "cibo": ["Scaduta nel 2019. Il sapore è rimasto fedele alla linea: discutibile.", ""], "carne": ["Fresca di caccia. Mangiarla cruda è da veri duri. E da veri ricoverati.", "Cuocila al fuoco"], "carnecotta": ["Profumo di grigliata della domenica. Per un attimo dimentichi l'apocalisse.", ""], "acqua": ["L'unica cosa che nel mondo di prima costava meno di adesso.", ""], "bende": ["Rimedio universale per tagli, graffi e cuori spezzati. Più o meno.", ""], "medkit": ["Contiene tutto il necessario per rimetterti in piedi, tranne un medico.", ""], "ascia": ["Una pietra legata a un bastone. Gli uomini delle caverne sarebbero fieri di te.", "Taglia gli alberi"], "piccone": ["Per scavare la pietra. Nessuno ti giudicherà se lo usi anche per altro.", "Scava la pietra"], "lancia": ["Tiene gli zombie a distanza di sicurezza. La distanza di sicurezza è di circa due metri.", "Colpisce da lontano"], "mazza": ["Ha visto partite migliori. E crani peggiori.", ""], "asciaf": ["Ferro vero. Gli alberi tremano. Anche gli zombie, ma per altri motivi.", "Taglia gli alberi"], "chiodata": ["Una mazza da baseball con un po' di carattere in più. Parecchio carattere.", ""], "machete": ["Taglia la giungla, le corde e qualsiasi discussione.", ""], "spranga": ["Apre porte, casse e teste. Il vero passe-partout dell'apocalisse.", "Quasi non si rompe"], "cappello": ["Protegge dal sole e, in teoria, da un morso in testa. In teoria.", ""], "elmetto": ["Testato contro le schegge. Ora testato contro i denti.", ""], "giacca": ["Spalline anni '80 e tasche ovunque. Gli zombie odiano lo stile, mordono meno.", ""], "giubbotto": ["Fermava i proiettili. Ora ferma i morsi e ti fa sembrare uno importante.", ""], "jeans": ["Il denim sopravvive a tutto. Anche alla fine del mondo.", ""], "scarponi": ["Comodi, robusti e silenziosi. Gli zombie non ti sentiranno arrivare.", "Passi più silenziosi"], "picconef": ["Scava il triplo della pietra. Per chi ha ambizioni edilizie.", "Scava la pietra"], "pistola": ["Fa un rumore che si sente fino al paese vicino. E infatti arrivano tutti.", "Attira gli zombie da lontano"], "fucile": ["Ogni colpo è anche un invito a cena per tutti gli zombie nel raggio di un chilometro.", "Attira gli zombie da lontanissimo"], "munizioni": ["Rare come la gentilezza. Contale prima di sparare.", "Per pistola e fucile"], "zaino": ["Più posti per più roba: la regola d'oro del sopravvissuto.", ""], "zainog": ["Ci sta dentro mezza casa. Anche il lavandino, se ti impegni.", ""]};
 for (const k in FLAV) if (IT[k]) { IT[k].f = FLAV[k][0]; IT[k].x = FLAV[k][1]; }
 function statLine(id, s) { const it = IT[id], u = it.use || {}, P = [];
   if (it.x) P.push(it.x); if (u.hun) P.push('+' + u.hun + ' fame'); if (u.thi) P.push('+' + u.thi + ' sete'); if (u.hp) P.push((u.hp > 0 ? '+' : '') + u.hp + ' vita');
@@ -100,7 +101,7 @@ const S = { sneak: false, search: null, build: null, hold: false, cd: 0, sw: 0, 
 function newG(mode) {
   const g = { mode: mode || 'normale', marks: [], v: 2, seed: (Math.random() * 1e9) | 0, t: 20, bid: 1, p: { x: 6, z: 6, rot: PI, hp: 100, hun: 85, thi: 80 }, inv: [], eq: { testa: null, corpo: null, gambe: null, piedi: null, mano: null, zaino: null, polso: null }, cont: {}, taken: {}, builds: [], kills: 0, loots: 0, npcGone: {}, followers: [], xp: 0, lvl: 0, sk: {} };
   g.inv = Array(4).fill(null); g.inv[0] = { id: 'bacche', n: 3 }; g.inv[1] = { id: 'acqua', n: 1 };
-  if (g.mode === 'normale') { g.ev = [{ id: 'start', kind: 'start', x: 8.4, z: 4.2, t0: 0, reward: 1 }]; g.cont.start = [{ id: 'smartwatch', n: 1, b: 100 }, { id: 'pile', n: 2 }, { id: 'cibo', n: 2 }, { id: 'acqua', n: 1 }, { id: 'bende', n: 1 }, { id: 'stoffa', n: 2 }]; }
+  g.p.x = ROCCA.P0[0]; g.p.z = ROCCA.P0[1];
   return g;
 }
 
@@ -529,9 +530,9 @@ function weaponMesh(id) {
 const ASSETS = { ok: false, chars: {}, clips: {} };
 const HERO = () => ASSETS.chars.q_Characters_Matt ? 'q_Characters_Matt' : ASSETS.chars.alex ? 'alex' : 'survivor';
 const QSCALE = .58;
-const QP = { idle: 'Idle', walk: 'Walk', run: 'Run', sneak: 'Walk', attack: 'Slash', punch: 'Punch', pick: 'Duck', die: 'Death', talk: 'Yes', hit: 'HitReact', idle_gun: 'Idle_Gun', walk_gun: 'Walk_Gun', run_gun: 'Run_Gun', shoot: 'Idle_Gun' };
+const QP = { no: 'No', wave: 'Wave', idle: 'Idle', walk: 'Walk', run: 'Run', sneak: 'Walk', attack: 'Slash', punch: 'Punch', pick: 'Duck', die: 'Death', talk: 'Yes', hit: 'HitReact', idle_gun: 'Idle_Gun', walk_gun: 'Walk_Gun', run_gun: 'Run_Gun', shoot: 'Idle_Gun' };
 const QZ = { idle: 'Idle', walk: 'Walk', run: 'Run_Arms', attack: 'Punch', death: 'Death', crawl: 'Crawl', biting: 'Idle_Attack', scream: 'Idle_Attack', hit: 'HitReact' };
-const QWEAP = { ascia: 'Axe', asciaf: 'Axe', lancia: 'Spear', mazza: 'WoodenBat_Saw', chiodata: 'WoodenBat_Barbed', machete: 'Knife', spranga: 'WoodenBat_Saw', pistola: 'Pistol', fucile: 'Rifle', piccone: 'Axe', picconef: 'Axe' };
+const QWEAP = { coltello: 'Knife', ascia: 'Axe', asciaf: 'Axe', lancia: 'Spear', mazza: 'WoodenBat_Saw', chiodata: 'WoodenBat_Barbed', machete: 'Knife', spranga: 'WoodenBat_Saw', pistola: 'Pistol', fucile: 'Rifle', piccone: 'Axe', picconef: 'Axe' };
 const QWNAMES = ['Axe', 'Guitar', 'Knife', 'Pistol', 'Rifle', 'Shotgun', 'SMG', 'Spear', 'WoodenBat_Barbed', 'WoodenBat_Saw'];
 async function loadAssets(onp) {
   try {
@@ -611,7 +612,7 @@ async function buildIcons() {
     scarponi: () => grp(boot(-.18), boot(.18)),
     zaino: () => grp(ms(Box(.6, .75, .35), '#6a7a3a', 0, .38, 0), ms(Box(.62, .22, .38), '#5a6a30', 0, .7, .02), ms(Box(.4, .3, .1), '#5a6a30', 0, .25, .2)),
     zainog: () => grp(ms(Box(.7, .9, .4), '#5a4a2a', 0, .45, 0), ms(Box(.72, .24, .42), '#4a3a20', 0, .86, .02), ms(Cyl(.16, .16, .8, 12), '#3a6a8a', 0, 1.05, 0, 0, 0, PI / 2), ms(Box(.45, .3, .1), '#4a3a20', 0, .3, .24)),
-    ascia: () => qm('Axe'), asciaf: () => qm('Axe'), lancia: () => qm('Spear'), mazza: () => qm('WoodenBat_Saw'), chiodata: () => qm('WoodenBat_Barbed'), machete: () => qm('Knife'), pistola: () => qm('Pistol'), fucile: () => qm('Rifle'),
+    ascia: () => qm('Axe'), asciaf: () => qm('Axe'), lancia: () => qm('Spear'), mazza: () => qm('WoodenBat_Saw'), chiodata: () => qm('WoodenBat_Barbed'), machete: () => qm('Knife'), coltello: () => qm('Knife', .3), pistola: () => qm('Pistol'), fucile: () => qm('Rifle'),
     falo: () => { const g = new T.Group(); for (let i = 0; i < 8; i++) g.add(ms(new T.DodecahedronGeometry(.15, 0), '#8a887e', Math.cos(i / 8 * 6.28) * .5, .08, Math.sin(i / 8 * 6.28) * .5)); g.add(log(0, .12, 0), ms(new T.ConeGeometry(.25, .6, 8), new T.MeshBasicMaterial({ color: '#ff9a2a' }), 0, .45, 0), ms(new T.ConeGeometry(.13, .4, 8), new T.MeshBasicMaterial({ color: '#ffe07a' }), 0, .4, .02)); return g; },
     banco: () => new T.Mesh(BUILD_GEO.banco, BUILD_MAT.banco), muro: () => new T.Mesh(BUILD_GEO.muro, BUILD_MAT.muro), porta: () => new T.Mesh(BUILD_GEO.porta, BUILD_MAT.porta), pavimento: () => new T.Mesh(BUILD_GEO.pavimento, BUILD_MAT.pavimento),
     cassa: () => PROPS.q_Chest_Special ? PROPS.q_Chest_Special.clone(true) : new T.Mesh(GEO.cassa, VM), letto: () => PROPS.ar_sleeping_bag ? PROPS.ar_sleeping_bag.clone(true) : new T.Mesh(GEO.letto, VM), tavolo: () => new T.Mesh(GEO.tavolo, VM)
@@ -716,7 +717,7 @@ function settlementAt(cx, cz) {
 }
 function biomeOf(cx, cz) {
   if (settlementAt(cx, cz)) return 'town';
-  if (Math.abs(cx) + Math.abs(cz) <= 1) return 'field';
+  if (Math.abs(cx) + Math.abs(cz) <= 1 || (cx === ROCCA.cx && cz === ROCCA.cz)) return 'field';
   if (h01(cx, cz, G.seed + 13) > .87) return 'lake';
   return vn(cx * .3, cz * .3, G.seed) > .47 ? 'forest' : 'field';
 }
@@ -877,6 +878,7 @@ function genChunk(cx, cz) {
   }
   // luoghi tra un paese e l'altro, cartelli e cartelloni
   ch.ints = []; ch.hide = []; ch.smokes = []; ch.flames = []; ch.blink = []; ch.walk = [];
+  if (cx === ROCCA.cx && cz === ROCCA.cz) genRocca(ch, occ);
   ch.poi = poiAt(cx, cz); if (ch.poi) buildPOI(ch, ch.poi, ok, occ);
   roadFeat(ch, cx, cz, ok, occ, rX, rZ, rng(hi(cx, cz, G.seed + 77)));
   // case
@@ -1587,7 +1589,7 @@ function finishSearch(c) {
 /* ================= SOPRAVVISSUTI (fase 3) ================= */
 const NAMES = ['Marco', 'Giulia', 'Luca', 'Sara', 'Paolo', 'Elena', 'Davide', 'Chiara', 'Andrea', 'Francesca', 'Matteo', 'Valentina', 'Stefano', 'Martina', 'Roberto', 'Alessia', 'Giorgio', 'Federica', 'Nicola', 'Ilaria', 'Tommaso', 'Rita', 'Bruno', 'Anna'];
 const BANDIT_NAMES = ['Lo Sfregiato', 'Ratto', 'Il Corvo', 'Dente', 'Mastino', 'Il Muto', 'Vipera', 'Sciacallo'];
-const NPC_KIND = TOON ? { civ: ['q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun'], trait: ['q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun'], bandit: ['q_Characters_Shaun', 'q_Characters_Sam'] } : { civ: ['jody', 'survivor', 'leonard'], trait: ['jody', 'survivor', 'leonard'], bandit: ['gasmask'] };
+const NPC_KIND = TOON ? { guard: ['q_Characters_Shaun', 'q_Characters_Sam'], civ: ['q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun'], trait: ['q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun'], bandit: ['q_Characters_Shaun', 'q_Characters_Sam'] } : { civ: ['jody', 'survivor', 'leonard'], trait: ['jody', 'survivor', 'leonard'], bandit: ['gasmask'] };
 const VAL = { legno: 1, pietra: 1, metallo: 2, stoffa: 1, chiodi: .4, bacche: 1, cibo: 3, acqua: 3, bende: 3, medkit: 9 };
 const LINES = {
   hello: ['Calmo, calmo. Non sono uno di loro.', 'Un altro vivo! Pensavo di essere rimasto solo.', 'Abbassa l\'arma, per favore. Voglio solo parlare.', 'Ehi. Hai l\'aria di chi sa cavarsela.'],
@@ -1653,6 +1655,7 @@ function npcSees(n, d, night, hidden) {
   return d < range && (Math.abs(angDiff(Math.atan2(G.p.x - n.x, G.p.z - n.z), n.rot)) < 1.3 || d < 3);
 }
 function npcHit(n, dmg, byPlayer) {
+  if (n.type === 'guard') { if (byPlayer) floater(n.x, 2.3, n.z, 'Ehi! Giù le mani!', '#ffb48a'); return; }
   n.hp -= dmg; n.hit = .2; floater(n.x, 2.3, n.z, '-' + Math.round(dmg), '#ffb48a');
   if (byPlayer && n.type === 'bandit') npcs.forEach(q => { if (q.type === 'bandit' && Math.hypot(q.x - n.x, q.z - n.z) < 14) { q.hostile = true; q.sit = false; } });
   if (byPlayer && !n.hostile && !n.stealing) { n.hostile = true; n.follow = false; if (n.type !== 'bandit') toast(n.name + ' ora è ostile!', '#ff6a5a'); }
@@ -1752,6 +1755,7 @@ function openDialog(n, mode) {
     ]);
   }
   if (n.follow) return followerMenu(n);
+  if (n.type === 'guard') return dlgShow(n, n.id === 'roccaCapo' ? 'Sei ancora qui? Sparisci, prima che cambi idea.' : (G.mode === 'estrema' ? 'Mi dispiace, amico. Non posso aiutarti. Il Capo ci guarda.' : 'Shh! Non farti vedere con me. Le pile le trovi nei distributori, nelle ferramenta e sugli zombie.'), [{ t: 'Ciao', f: dlgClose }]);
   greet(n);
 }
 function tradeMenu(n) {
@@ -1851,7 +1855,7 @@ function step(dt) {
   if (zs.length < want && S.spawnT <= 0) {
     S.spawnT = night ? 1.5 : 4;
     const a = RND() * 6.28, d = 24 + RND() * 10, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d;
-    let safe = !houseAt(x, z); for (const f of flames) if (Math.hypot(f.x - x, f.z - z) < 10) safe = false;
+    let safe = !houseAt(x, z) && !inRocca(x, z); for (const f of flames) if (Math.hypot(f.x - x, f.z - z) < 10) safe = false;
     if (safe && !blockedAt(x, z, .5)) spawnZombie(x, z);
   }
   S.plT = (S.plT || 0) - dt;
@@ -1945,7 +1949,7 @@ function animate(dt, t) {
   hero.g.position.set(p.x, 0, p.z); hero.g.rotation.y = lerpAngle(hero.g.rotation.y, p.rot, Math.min(1, dt * 14));
   const mv = !S.paused && (Math.hypot(S.joy.x, S.joy.y) > .15 || S.keys.w || S.keys.a || S.keys.s || S.keys.d), sw = Math.sin(S.walk) * .6;
   if (hero.kind === 'mx') {
-    if (!S.dead) {
+    if (!S.dead && !S.intro) {
       if (S.swing !== hero.sid) { hero.sid = S.swing; const an = !weapon() && hero.acts.punch ? 'punch' : 'attack'; playA(hero, an, .08, true, true); if (hero.acts[an]) hero.acts[an].timeScale = TOON ? 1.8 : 2.4; }
       else if ((hero.cur !== 'attack' && hero.cur !== 'punch') || !hero.acts[hero.cur].isRunning()) { let an = S.search ? 'pick' : mv ? (S.sneak ? 'sneak' : (S.jm || 1) > .7 ? 'run' : 'walk') : 'idle'; const gw = weapon(); if (gw && gw.gun && hero.acts[an + '_gun'] && an !== 'sneak') an += '_gun'; playA(hero, an, .2); }
     }
@@ -2021,7 +2025,7 @@ function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; const t = now / 1000;
   if (G && !S.paused) step(dt);
   if (G) {
-    light(t); animate(dt, t); renderPreview(dt);
+    light(t); animate(dt, t); if (S.intro) introTick(dt); renderPreview(dt);
     S.uiT -= dt; if (S.uiT <= 0) { S.uiT = .2; bars(); hotbar(); if (S.ctx) { const k = S.ctx.k; if (bA.dataset.k !== k) { bA.dataset.k = k; bA.innerHTML = `<em>${CTXI[k]}</em><small>${LABEL[k]}</small>`; bA.classList.toggle('off', k === 'none'); } }
       const wid = G.eq.mano ? G.eq.mano.id : 'pugni', am = weapon() && weapon().gun ? count('munizioni') : -1, sig = wid + '|' + am; if (bK.dataset.s !== sig) { bK.dataset.s = sig; bK.innerHTML = (wid === 'pugni' ? '<em>👊</em>' : ico(wid)) + (am >= 0 ? `<b class="ammo${am ? '' : ' no'}">${am}</b>` : ''); } }
     S.mapT -= dt; if (S.mapT <= 0) { S.mapT = .3; drawMap(); }
@@ -2046,7 +2050,7 @@ function begin(g) {
   updateChunks(); bars(); xpBar(); hotSig = ''; hotbar(); drawMap(); applySettings();
   $('start').hidden = true; $('dead').hidden = true; S.paused = false;
   S.wOn = null; G.marks = G.marks || []; G.mode = G.mode || 'normale';
-  toast(G.t < 40 ? (G.mode === 'estrema' ? 'Modalità estrema: niente aiuti, se muori perdi il mondo.' : 'C\'è una cassa qui vicino. Aprila.') : 'Giorno ' + (Math.floor(G.t / CYC) + 1) + '.');
+  if (!G.intro && G.t < 25) startIntro(); else toast('Giorno ' + (Math.floor(G.t / CYC) + 1) + '.');
   save();
 }
 $('bNew').onclick = () => begin(newG('normale'));
@@ -2054,7 +2058,7 @@ $('bExt').onclick = () => begin(newG('estrema'));
 $('mapw').onclick = () => markMenu();
 $('bCont').onclick = () => { const s = loadSave(); begin(s || newG()); };
 $('bAgain').onclick = () => {
-  if (G && G.mode !== 'estrema' && G.p.dead) { const bed = builds.find(b => b.k === 'letto'); G.p.dead = 0; G.p.x = bed ? bed.x + 1 : 6; G.p.z = bed ? bed.z + 1 : 6; G.p.hp = 70; G.p.hun = Math.max(G.p.hun, 50); G.p.thi = Math.max(G.p.thi, 50); while (zs.length) killZombie(zs[0], false); begin(G); return; }
+  if (G && G.mode !== 'estrema' && G.p.dead) { const bed = builds.find(b => b.k === 'letto'); G.p.dead = 0; G.p.x = bed ? bed.x + 1 : ROCCA.P1[0]; G.p.z = bed ? bed.z + 1 : ROCCA.P1[1]; G.p.hp = 70; G.p.hun = Math.max(G.p.hun, 50); G.p.thi = Math.max(G.p.thi, 50); while (zs.length) killZombie(zs[0], false); begin(G); return; }
   begin(newG(G ? G.mode : 'normale'));
 };
 const sv = loadSave();
@@ -2131,7 +2135,7 @@ const POI_IC = { incidente: '!', campeggio: '⛺', pozzo: '💧', frutteto: '�
 const POI_SMOKE = { elicottero: 1, incidente: 1, autofumo: 1 };
 const POI_GRAF = { pozzo: 'ACQUA PULITA', campeggio: 'CAMPO - SCORTE', frutteto: 'FRUTTA', elicottero: 'ELICOTTERO! ARMI', torre: 'TORRE: SI VEDE TUTTO', chiesa: 'RIFUGIO IN CHIESA', antenna: 'ANTENNA', campi: 'CAMPI: NASCONDETEVI NEL MAIS', pontile: 'BARCA AL LAGO' };
 function poiAt(cx, cz) {
-  if (Math.abs(cx) + Math.abs(cz) <= 2) return null;
+  if (Math.abs(cx) + Math.abs(cz) <= 2 || (cx === ROCCA.cx && cz === ROCCA.cz)) return null;
   const b = biomeOf(cx, cz); if (b === 'town') return null;
   const rX = roadX(cx, cz), rZ = roadZ(cx, cz); if (rX && rZ) return null;
   const r = rng(hi(cx, cz, G.seed + 333)), v = r(); let k = null;
@@ -2857,6 +2861,107 @@ const partyHas = k => followers().some(n => n.down == null && bio(n).job.k === k
 function downNpc(n) { n.hp = 0; n.down = 30; n.hostile = false; playA(n.c, 'die', .15, true); toast(n.name + ' è a terra! Rialzalo con delle bende prima che sia tardi', '#ff6a5a'); SFX.hurt(); }
 function reviveNpc(n) { const k = count('bende') ? 'bende' : count('medkit') ? 'medkit' : null; if (!k) { toast('Ti servono bende o un kit medico', '#ff6a5a'); return; } take(k, 1); n.down = null; n.hp = k === 'bende' ? 30 : 70; playA(n.c, 'idle', .3); toast(n.name + ' è di nuovo in piedi', '#9fd67a'); gainXP(5, n.x, n.z); saveFollowers(); }
 /*</talk>*/
+/*<intro>*/
+/* ================= LA ROCCA: la comunità che ti caccia, e la scena iniziale ================= */
+const ROCCA = { cx: 1, cz: -2, x: 32, z: -64, gx: 32, gz: -52, P0: [32, -55.6], P1: [32, -48.4] };
+const inRocca = (x, z) => x > ROCCA.x - 12.6 && x < ROCCA.x + 12.6 && z > ROCCA.z - 12.6 && z < ROCCA.z + 12.6;
+function genRocca(ch, occ) {
+  occ.push({ x: ROCCA.x, z: ROCCA.z, hx: 15, hz: 15 });
+  const b = buckets(), X0 = ROCCA.x - 12, X1 = ROCCA.x + 12, Z0 = ROCCA.z - 12, Z1 = ROCCA.z + 12, R2 = rng(4242);
+  const logRow = (ax, a0, a1, fixed, skip) => { for (let v = a0; v <= a1; v += .46) { if (skip && v > skip[0] && v < skip[1]) continue; const h = 3.1 + R2() * .5, x = ax === 'x' ? v : fixed, z = ax === 'x' ? fixed : v; b.add('vm', part(Cy(.22, .24, h, 7), R2() < .5 ? '#7a5434' : '#6a4a2e', x, h / 2, z)); b.add('vm', part(Co(.22, .5, 7), '#c8a878', x, h + .25, z)); } };
+  logRow('x', X0, X1, Z0); logRow('z', Z0, Z1, X0); logRow('z', Z0, Z1, X1); logRow('x', X0, X1, Z1, [ROCCA.gx - 2.1, ROCCA.gx + 2.1]);
+  for (const [x0, x1, z] of [[X0, X1, Z0]]) ch.col.push({ t: 'b', x: (x0 + x1) / 2, z, hw: (x1 - x0) / 2 + .3, hd: .4 });
+  ch.col.push({ t: 'b', x: X0, z: ROCCA.z, hw: .4, hd: 12.3 }, { t: 'b', x: X1, z: ROCCA.z, hw: .4, hd: 12.3 });
+  ch.col.push({ t: 'b', x: (X0 + ROCCA.gx - 2.1) / 2, z: Z1, hw: (ROCCA.gx - 2.1 - X0) / 2, hd: .4 }, { t: 'b', x: (X1 + ROCCA.gx + 2.1) / 2, z: Z1, hw: (X1 - ROCCA.gx - 2.1) / 2, hd: .4 });
+  // traverse orizzontali e passerella interna
+  for (const [ax, fx, a0, a1] of [['x', Z0 + .35, X0, X1], ['z', X0 + .35, Z0, Z1], ['z', X1 - .35, Z0, Z1]]) for (const y of [1.2, 2.5]) b.add('planks', tpart(1.2, Bx(ax === 'x' ? a1 - a0 : .12, .14, ax === 'x' ? .12 : a1 - a0), '#ffffff', ax === 'x' ? (a0 + a1) / 2 : fx, y, ax === 'x' ? fx : (a0 + a1) / 2));
+  // torri ai lati del cancello
+  for (const sx of [-1, 1]) { const tx = ROCCA.gx + sx * 3.6, tz = Z1 - .6; for (const [a, c] of [[-.9, -.9], [.9, -.9], [-.9, .9], [.9, .9]]) b.add('planks', tpart(1.2, Bx(.22, 5.2, .22), '#ffffff', tx + a, 2.6, tz + c)); b.add('planks', tpart(1.2, Bx(2.3, .16, 2.3), '#ffffff', tx, 4.4, tz)); for (const [a, c, ry] of [[0, 1.1, 0], [0, -1.1, 0], [1.1, 0, PI / 2], [-1.1, 0, PI / 2]]) b.add('planks', tpart(1.2, Bx(2.3, .5, .08), '#ffffff', tx + a, 4.8, tz + c, 0, ry)); b.add('vm', part(Co(1.9, 1.2, 4), '#5a3a22', tx, 5.9, tz, 0, PI / 4)); ch.col.push({ t: 'c', x: tx, z: tz, r: 1.3 }); }
+  b.add('planks', tpart(1.2, Bx(6.2, .3, .3), '#ffffff', ROCCA.gx, 3.6, Z1)); // architrave
+  // dentro: tende, baracche, bandiera
+  const tent = (x, z, ry, c) => b.add('vm', part(Cy(1.3, 1.3, 2.8, 3), c, x, .66, z, 0, ry, PI / 2, 1, 1, .9));
+  tent(ROCCA.x - 6, ROCCA.z - 6, .2, '#4a6a8a'); tent(ROCCA.x + 6.5, ROCCA.z - 5, -.3, '#8a4a3a'); tent(ROCCA.x - 7, ROCCA.z + 3, 1.4, '#6a7a4a');
+  for (const [x, z] of [[ROCCA.x + 6, ROCCA.z + 3]]) { b.add('planks', tpart(1.2, Bx(4, 2.6, 3.4), '#ffffff', x, 1.3, z)); b.add('vm', part(Bx(4.4, .15, 3.8), '#5a5a58', x, 2.7, z, 0, 0, .08)); ch.col.push({ t: 'b', x, z, hw: 2, hd: 1.7 }); }
+  b.add('vm', part(Cy(.07, .07, 7, 6), '#9a9a96', ROCCA.x, 3.5, ROCCA.z)); b.add('vm', part(Bx(1.6, 1, .05), '#a82a22', ROCCA.x + .82, 6.4, ROCCA.z));
+  const g = bucketGroup(b, ch); ch.group.add(g);
+  const sg = plane(ch, textMat('rocca', 512, 128, (c, w, h) => { c.fillStyle = '#3a2614'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c8a070'; c.lineWidth = 8; c.strokeRect(8, 8, w - 16, h - 16); c.fillStyle = '#f0d8a0'; c.font = '900 70px Impact,system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('LA ROCCA', w / 2, h / 2 + 4); }), 3.6, .9, ROCCA.gx, 4.25, Z1 + .2, 0); void sg;
+  addFire(ch, ROCCA.x - 1.5, ROCCA.z + 2);
+  // ante del cancello (si chiudono alla fine della scena)
+  const doors = []; for (const sx of [-1, 1]) { const pv = new T.Group(); pv.position.set(ROCCA.gx + sx * 2.05, 0, Z1); const pb = buckets(); for (let i = 0; i < 4; i++) pb.add('planks', tpart(1.2, Bx(.48, 3, .14), '#ffffff', -sx * (.25 + i * .5), 1.5, 0)); pb.add('planks', tpart(1.2, Bx(2, .16, .18), '#ffffff', -sx * 1, .7, .08)); pb.add('planks', tpart(1.2, Bx(2, .16, .18), '#ffffff', -sx * 1, 2.3, .08)); const dm = bucketGroup(pb, ch); pv.add(dm); ch.group.add(pv); doors.push(pv); }
+  ch.rocca = { doors, gate: { t: 'b', x: ROCCA.gx, z: Z1, hw: 2.1, hd: .4 } };
+  setGate(ch, !G.intro || G.intro.done);
+  // le guardie
+  for (const [id, name, x, z, rot] of [['roccaCapo', 'Il Capo', ROCCA.x, ROCCA.z + 4, 0], ['roccaGuardia', 'Guardia Tommaso', ROCCA.gx + 1.6, Z1 - 1.6, PI]]) if (!npcs.some(q => q.id === id)) { const n = spawnNpc({ id, chunk: ch.cx + ',' + ch.cz, type: 'guard', name, x, z, hx: x, hz: z, rot, weapon: id === 'roccaGuardia' ? 'lancia' : null }); if (n) n.rot = rot; }
+}
+function setGate(ch, closed) { const R2 = ch.rocca; if (!R2) return; R2.doors.forEach((d, i) => d.rotation.y = closed ? 0 : (i ? -1 : 1) * 1.6); const k = ch.col.indexOf(R2.gate); if (closed && k < 0) ch.col.push(R2.gate); if (!closed && k >= 0) ch.col.splice(k, 1); }
+
+/* --- la scena: ti cacciano con un calcio --- */
+const CINE = [];
+function introLines(normal) {
+  return [
+    [0.4, 'Il Capo', 'Tre mesi senza pagare le tasse. Qui alla Rocca si mangia solo se si paga.'],
+    [4.2, 'Tu', 'Vi prego… datemi ancora una settimana!'],
+    [6.8, 'Il Capo', 'Le regole sono regole. Fuori dalle mura!'],
+    [9.4, 'Guardia Tommaso', normal ? 'Tieni, di nascosto: un vecchio smartwatch, senza pile, e un coltello. Non l\'hai avuto da me.' : 'Per te niente. Muoviti.'],
+    [13.4, '', ''],
+    [15.0, 'Il Capo', 'E non tornare!']
+  ];
+}
+function startIntro() {
+  G.intro = { t: 0, done: false, normal: G.mode !== 'estrema', given: false };
+  G.p.x = ROCCA.P0[0]; G.p.z = ROCCA.P0[1]; G.p.rot = PI;
+  document.body.classList.add('cine'); $('cine').hidden = false; S.paused = true; S.intro = true;
+  for (const ch of chunks.values()) setGate(ch, false);
+}
+function introNpc(id) { return npcs.find(q => q.id === id); }
+function giveGifts() { if (G.intro.given) return; G.intro.given = true; if (!G.intro.normal) return; addItem('smartwatch', 1); const w = G.inv.find(s => s && s.id === 'smartwatch'); if (w) w.b = 0; addItem('coltello', 1); floater(G.p.x, 2.4, G.p.z, '+ Smartwatch  + Coltello', '#ffd36a'); SFX.pickup(); }
+function endIntro() {
+  const I = G.intro; if (!I || I.done) return; I.done = true; giveGifts();
+  G.p.x = ROCCA.P1[0]; G.p.z = ROCCA.P1[1]; G.p.rot = 0; hero.g.position.y = 0; hero.g.rotation.x = 0; playA(hero, 'idle', .3);
+  for (const ch of chunks.values()) setGate(ch, true);
+  const cp = introNpc('roccaCapo'), gd = introNpc('roccaGuardia'); if (cp) { cp.x = ROCCA.x; cp.z = ROCCA.z + 4; cp.rot = 0; } if (gd) { gd.x = ROCCA.gx + 1.6; gd.z = ROCCA.gz - 1.6; gd.rot = PI; }
+  document.body.classList.remove('cine'); $('cine').hidden = true; S.paused = false; S.intro = false; hotSig = '';
+  toast(I.normal ? 'Sei solo. Equipaggia lo smartwatch al polso: ti servono delle pile.' : 'Modalità estrema: niente aiuti, se muori perdi il mondo.', '#ffd36a');
+  save();
+}
+const easeIO = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+function introTick(dt) {
+  const I = G.intro; if (!I || I.done) return; I.t += dt; const t = I.t, p = G.p, cp = introNpc('roccaCapo'), gd = introNpc('roccaGuardia'); if (cp) cp.d = 5; if (gd) gd.d = 5;
+  // battute
+  const L2 = introLines(I.normal); let cur = null; for (const l of L2) if (t >= l[0]) cur = l;
+  if (cur && I.line !== cur[0]) { I.line = cur[0]; $('cSp').textContent = cur[1]; $('cTx').textContent = cur[2]; $('cSub').hidden = !cur[2]; if (cur[1] === 'Il Capo' && cp) playA(cp.c, cur[0] > 6 ? 'no' : 'talk', .2, true, true); if (cur[1] === 'Tu') playA(hero, 'talk', .2, true, true); if (cur[1].startsWith('Guardia') && gd) playA(gd.c, 'talk', .2, true, true); }
+  // il Capo e la guardia
+  if (cp) { cp.x = ROCCA.gx; cp.z = ROCCA.gz - 6.4; cp.rot = 0; }
+  if (gd) {
+    if (t < 8.6) { gd.x = ROCCA.gx - 1.7; gd.z = ROCCA.gz - 4.4; gd.rot = PI / 2; }
+    else if (t < 9.4) { const k = (t - 8.6) / .8; gd.x = ROCCA.gx - 1.7 + k * .7; gd.z = ROCCA.gz - 4.4 + k * .3; gd.rot = PI * .7; playA(gd.c, 'walk', .2); }
+    else if (t < 12.2) { gd.x = ROCCA.gx - 1; gd.z = ROCCA.gz - 4.1; gd.rot = PI * .75; }
+    else if (t < 13.1) { const k = easeIO(Math.min(1, (t - 12.2) / .9)); gd.x = ROCCA.gx - 1 + k * 1; gd.z = ROCCA.gz - 4.1 - k * .95; gd.rot = 0; playA(gd.c, 'walk', .2); }
+    else { gd.x = ROCCA.gx; gd.z = ROCCA.gz - 5.05; gd.rot = 0; if (!I.kicked) playA(gd.c, 'idle', .2); }
+  }
+  if (t > 11 && !I.given) giveGifts();
+  // il giocatore: prima guarda il Capo, poi si gira verso il cancello, poi vola fuori
+  const [x0, z0] = ROCCA.P0, [x1, z1] = ROCCA.P1;
+  let y = 0, pitch = 0;
+  if (t < 12.4) { p.x = x0; p.z = z0; p.rot = PI; if (t > 9.4 && t < 11.2) p.rot = PI - .7; }
+  else if (t < 13.3) { p.x = x0; p.z = z0; p.rot = lerp(PI, 0, Math.min(1, (t - 12.4) / .5)); if (hero.cur !== 'idle') playA(hero, 'idle', .2); }
+  else if (t < 14.25) { // calcio nel sedere!
+    if (!I.kicked) { I.kicked = true; SFX.hit(true); floater(x0, 1.6, z0 - .3, 'BAM!', '#ffd36a'); if (gd) playA(gd.c, 'idle', .1); playA(hero, 'hit', .05, true, true); }
+    const k = (t - 13.3) / .95; p.x = lerp(x0, x1, k); p.z = lerp(z0, z1, k); p.rot = 0; y = Math.sin(k * PI) * 1.3; pitch = k * 1.1;
+  } else if (t < 16) { if (!I.landed) { I.landed = true; playA(hero, 'die', .08, true, true); SFX.hurt(); floater(x1, 1.5, z1, 'Ahia!', '#ff9a6a'); } p.x = x1; p.z = z1; p.rot = 0; }
+  else { if (!I.up) { I.up = true; playA(hero, 'idle', .5); } p.x = x1; p.z = z1; p.rot = 0; }
+  hero.g.position.set(p.x, y, p.z); hero.g.rotation.set(pitch, p.rot, 0);
+  // la gamba della guardia: il calcio
+  if (gd && gd.c.m) { const k = t > 12.95 && t < 13.75 ? Math.sin((t - 12.95) / .8 * PI) : 0; gd.c.m.traverse(o => { if (o.isBone && o.name === 'UpperLeg.R') o.rotation.x += -k * 1.5; if (o.isBone && o.name === 'LowerLeg.R') o.rotation.x += k * .4; }); }
+  // il cancello si chiude
+  if (t > 14.6) { const k = Math.min(1, (t - 14.6) / 1.1); for (const ch of chunks.values()) if (ch.rocca) ch.rocca.doors.forEach((d, i) => d.rotation.y = (i ? -1 : 1) * 1.6 * (1 - easeIO(k))); if (!I.slam && k >= 1) { I.slam = true; SFX.build(); } }
+  // telecamera
+  const c1 = [ROCCA.gx + 9.2 - t * .12, 4.4, ROCCA.gz - 4.6 + t * .04], l1 = [ROCCA.gx - .5, 1.1, ROCCA.gz - 5], c2 = [ROCCA.gx + 4.6, 6.2, ROCCA.gz + 9.5], l2 = [ROCCA.gx, .8, ROCCA.gz + 1.2];
+  const k = t < 12.6 ? 0 : .82 + .18 * easeIO(clamp((t - 12.6) / 3, 0, 1)); cam.position.set(lerp(c1[0], c2[0], k), lerp(c1[1], c2[1], k), lerp(c1[2], c2[2], k)); cam.lookAt(lerp(l1[0], l2[0], k), lerp(l1[1], l2[1], k), lerp(l1[2], l2[2], k));
+  if (t > 17.2) endIntro();
+}
+$('cSkip').onclick = () => endIntro();
+/*</intro>*/
 window.ZM = { joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }
