@@ -499,7 +499,7 @@ function weaponMesh(id) {
 /* --- modelli Mixamo --- */
 const ASSETS = { ok: false, chars: {}, clips: {} };
 const HERO = () => ASSETS.chars.q_Characters_Matt ? 'q_Characters_Matt' : ASSETS.chars.alex ? 'alex' : 'survivor';
-const QSCALE = .68;
+const QSCALE = .58;
 const QP = { idle: 'Idle', walk: 'Walk', run: 'Run', sneak: 'Walk', attack: 'Slash', punch: 'Punch', pick: 'Duck', die: 'Death', talk: 'Yes', hit: 'HitReact', idle_gun: 'Idle_Gun', walk_gun: 'Walk_Gun', run_gun: 'Run_Gun', shoot: 'Idle_Gun' };
 const QZ = { idle: 'Idle', walk: 'Walk', run: 'Run_Arms', attack: 'Punch', death: 'Death', crawl: 'Crawl', biting: 'Idle_Attack', scream: 'Idle_Attack', hit: 'HitReact' };
 const QWEAP = { ascia: 'Axe', asciaf: 'Axe', lancia: 'Spear', mazza: 'WoodenBat_Saw', chiodata: 'WoodenBat_Barbed', machete: 'Knife', spranga: 'WoodenBat_Saw', pistola: 'Pistol', fucile: 'Rifle', piccone: 'Axe', picconef: 'Axe' };
@@ -1670,7 +1670,10 @@ function step(dt) {
     if (z.state !== 'chase' && npcs.length) { let tn = null, td = 7; for (const q of npcs) { const qd = Math.hypot(q.x - z.x, q.z - z.z); if (qd < td) { td = qd; tn = q; } } if (tn) { ax = (tn.x - z.x) / (td || 1); az = (tn.z - z.z) / (td || 1); sp = 3; if (td < 1.4) { z.atkN = (z.atkN || 0) + dt; if (z.atkN > .8) { z.atkN = 0; npcHit(tn, 8, false); } } } }
     const am = Math.hypot(ax, az);
     if (z.scream > 0) { sp = 0; z.rot += angDiff(Math.atan2(dx, dz), z.rot) * Math.min(1, dt * 6); }
+    if (z.state === 'chase' && d < 1.05) { sp = 0; z.rot += angDiff(Math.atan2(dx, dz), z.rot) * Math.min(1, dt * 10); }
     if (am > .01 && sp > 0) { ax /= am; az /= am; z.x += ax * sp * z.sp * dt; z.z += az * sp * z.sp * dt; z.rot += angDiff(Math.atan2(ax, az), z.rot) * Math.min(1, dt * 8); z.ph += dt * sp * 2.4; }
+    { const px = z.x - p.x, pz = z.z - p.z, pd = Math.hypot(px, pz); if (pd < .9 && pd > .001) { z.x = p.x + px / pd * .9; z.z = p.z + pz / pd * .9; } }
+    for (const q of npcs) { const qx = z.x - q.x, qz = z.z - q.z, qd = Math.hypot(qx, qz); if (qd < .85 && qd > .001) { z.x = q.x + qx / qd * .85; z.z = q.z + qz / qd * .85; } }
     const hb = collide(z, .38, true);
     if (hb && z.state === 'chase' && hb.hp < 900) { hb.hp -= dt * 15; if (hb.hp <= 0) { removeBuild(hb); toast(PIECES[hb.k].n + ' distrutto!', '#ff6a5a'); } }
     if (z.state === 'chase' && d < 1.35) { z.atk += dt; if (z.atk > .75) { z.atk = 0; if (Math.hypot(p.x - z.x, p.z - z.z) < 1.7) { const dmg = Math.round((night ? 12 : 9) * takenMul()); p.hp -= dmg; S.hurt = .3; SFX.hurt(); floater(p.x, 2.2, p.z, '-' + dmg, '#ff6a5a'); cancelSearch(); } } } else z.atk = 0;
