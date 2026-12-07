@@ -306,12 +306,14 @@ function weaponMesh(id) {
 }
 /* --- modelli Mixamo --- */
 const ASSETS = { ok: false, chars: {}, clips: {} };
+const HERO = () => ASSETS.chars.alex ? 'alex' : 'survivor';
 async function loadAssets(onp) {
   try {
-    const GL = new T.GLTFLoader(), files = ['survivor', 'zgirl', 'zcop']; let done = 0;
-    const get = u => new Promise((res, rej) => GL.load(u, g => { onp(++done / 4); res(g); }, undefined, rej));
-    const [aj, ...gs] = await Promise.all([fetch('assets/anims.json').then(r => { if (!r.ok) throw new Error('anims'); return r.json(); }).then(j => { onp(++done / 4); return j; }), ...files.map(f => get('assets/' + f + '.json'))]);
-    gs.forEach((g, i) => {
+    const GL = new T.GLTFLoader(), files = ['survivor', 'zgirl', 'zcop', 'alex', 'jody']; let done = 0;
+    const get = u => new Promise((res, rej) => GL.load(u, g => { onp(++done / 6); res(g); }, undefined, rej));
+    const opt = f => ['alex', 'jody'].includes(f) ? get('assets/' + f + '.json').catch(() => null) : get('assets/' + f + '.json');
+    const [aj, ...gs] = await Promise.all([fetch('assets/anims.json').then(r => { if (!r.ok) throw new Error('anims'); return r.json(); }).then(j => { onp(++done / 6); return j; }), ...files.map(opt)]);
+    gs.forEach((g, i) => { if (!g) return;
       const sc = g.scene; sc.updateMatrixWorld(true);
       let lo = 1e9, hi2 = -1e9; const wp = new T.Vector3();
       sc.traverse(o => { if (o.isBone) { o.getWorldPosition(wp); lo = Math.min(lo, wp.y); hi2 = Math.max(hi2, wp.y); } });
@@ -372,7 +374,7 @@ function makePreview() {
   const sc = new T.Scene(); sc.add(new T.HemisphereLight(L('#fff3dc'), L('#3a4a2a'), .9));
   const dl = new T.DirectionalLight(L('#fff1d6'), 1.6); dl.position.set(2, 4, 3); sc.add(dl);
   const cm = new T.PerspectiveCamera(30, 150 / 230, .1, 20); cm.position.set(0, 1.05, 4.2); cm.lookAt(0, .9, 0);
-  const c = makeMx('survivor', sc); playA(c, 'idle');
+  const c = makeMx(HERO(), sc); playA(c, 'idle');
   PREV = { canvas, r, sc, cm, c, yaw: .4 };
   let px = null;
   canvas.addEventListener('pointerdown', e => { px = e.clientX; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
@@ -387,7 +389,7 @@ function renderPreview(dt) {
 }
 function refreshHero() {
   if (ASSETS.ok) {
-    if (!hero || hero.kind !== 'mx') { if (hero) scene.remove(hero.g); hero = makeMx('survivor'); playA(hero, 'idle'); }
+    if (!hero || hero.kind !== 'mx') { if (hero) scene.remove(hero.g); hero = makeMx(HERO()); playA(hero, 'idle'); }
     attachWeapon(hero, G.eq.mano && G.eq.mano.id);
     if (PREV) attachWeapon(PREV.c, G.eq.mano && G.eq.mano.id);
     return;
@@ -1069,7 +1071,7 @@ function finishSearch(c) {
 /* ================= SOPRAVVISSUTI (fase 3) ================= */
 const NAMES = ['Marco', 'Giulia', 'Luca', 'Sara', 'Paolo', 'Elena', 'Davide', 'Chiara', 'Andrea', 'Francesca', 'Matteo', 'Valentina', 'Stefano', 'Martina', 'Roberto', 'Alessia', 'Giorgio', 'Federica', 'Nicola', 'Ilaria', 'Tommaso', 'Rita', 'Bruno', 'Anna'];
 const BANDIT_NAMES = ['Lo Sfregiato', 'Ratto', 'Il Corvo', 'Dente', 'Mastino', 'Il Muto', 'Vipera', 'Sciacallo'];
-const NPC_KIND = { civ: ['jody', 'leonard'], trait: ['jody', 'leonard'], bandit: ['gasmask'] };
+const NPC_KIND = { civ: ['jody', 'survivor', 'leonard'], trait: ['jody', 'survivor', 'leonard'], bandit: ['gasmask'] };
 const VAL = { legno: 1, pietra: 1, metallo: 2, stoffa: 1, chiodi: .4, bacche: 1, cibo: 3, acqua: 3, bende: 3, medkit: 9 };
 const LINES = {
   hello: ['Calmo, calmo. Non sono uno di loro.', 'Un altro vivo! Pensavo di essere rimasto solo.', 'Abbassa l\'arma, per favore. Voglio solo parlare.', 'Ehi. Hai l\'aria di chi sa cavarsela.'],
