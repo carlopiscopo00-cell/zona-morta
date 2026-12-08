@@ -79,7 +79,9 @@ function clearCars() { document.body.classList.remove('driving'); for (const g o
 
 /* ================= PIÙ SODDISFAZIONE NEI COLPI ================= */
 function juiceHit(dmg, kill, big) {
-  S.shake = Math.max(S.shake || 0, Math.min(.6, .1 + dmg / 80) + (kill ? .15 : 0) + (big ? .3 : 0));
-  if (dmg >= 18 || kill) S.hitstop = Math.max(S.hitstop || 0, kill ? (big ? .16 : .075) : .045);
+  S.shake = Math.max(S.shake || 0, Math.min(.75, .18 + dmg / 55) + (kill ? .2 : 0) + (big ? .35 : 0));
+  if (dmg >= 16 || kill) S.hitstop = Math.max(S.hitstop || 0, kill ? (big ? .25 : .11) : .08);
 }
+// i corpi colpiti forte volano indietro
+function corpseFly(dt) { for (const cp of corpses) { const z = cp.z, v = z.flyV; if (!v) continue; const e = { x: z.m.g.position.x + v[0] * dt, z: z.m.g.position.z + v[1] * dt }; collide(e, .3, true); z.m.g.position.x = e.x; z.m.g.position.z = e.z; cp.c.x = cp.c.ix = e.x; cp.c.z = cp.c.iz = e.z; v[0] *= Math.pow(.02, dt); v[1] *= Math.pow(.02, dt); if (Math.hypot(v[0], v[1]) < .2) z.flyV = null; } }
 function killBurst(x, z) { for (let i = 0; i < 8; i++) floater(x + (RND() - .5) * 1.1, .8 + RND() * 1.4, z + (RND() - .5) * 1.1, RND() < .5 ? '●' : '•', RND() < .5 ? '#a8201a' : '#7a120e'); }

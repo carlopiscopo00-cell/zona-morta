@@ -47,7 +47,7 @@ function spawnTraveler() {
   const bandit = RND() < .35, n = bandit ? 2 + (RND() < .4 ? 1 : 0) : 1 + (RND() < .3 ? 1 : 0), id0 = 'tr' + Math.round(G.t);
   for (let k = 0; k < n; k++) {
     const tx = x - (along ? dir * k * 1.6 : 0), tz = z - (along ? 0 : dir * k * 1.6);
-    const nn = spawnNpc({ id: id0 + k, chunk: 'tr', type: bandit ? 'bandit' : (RND() < .75 ? 'civ' : 'trait'), name: bandit ? BANDIT_NAMES[(RND() * BANDIT_NAMES.length) | 0] : NAMES[(RND() * NAMES.length) | 0], x: tx, z: tz, hx: tx, hz: tz, weapon: bandit ? (RND() < .5 ? 'chiodata' : 'mazza') : (RND() < .4 ? 'ascia' : null), travel: { dx: along ? dir : 0, dz: along ? 0 : dir } });
+    const nn = spawnNpc({ id: id0 + k, chunk: 'tr', type: bandit ? 'bandit' : 'civ', name: bandit ? BANDIT_NAMES[(RND() * BANDIT_NAMES.length) | 0] : NAMES[(RND() * NAMES.length) | 0], x: tx, z: tz, hx: tx, hz: tz, weapon: bandit ? (RND() < .5 ? 'chiodata' : 'mazza') : (RND() < .4 ? 'ascia' : null), travel: { dx: along ? dir : 0, dz: along ? 0 : dir } });
     if (nn) nn.free = 0;
   }
   if (!bandit && !S.tipTr) { S.tipTr = 1; toast('Qualcuno cammina lungo la strada…', '#c9c0aa'); }
@@ -67,7 +67,7 @@ function houseLights() {
     if (!L) continue; if (!chunks.has(L.ch.cx + ',' + L.ch.cz)) { scene.remove(L.sp); L.sm.forEach(s2 => scene.remove(s2)); litHouses.delete(k); continue; }
     const d = Math.hypot(L.h.x - p.x, L.h.z - p.z);
     // l'abitante: compare quando ti avvicini
-    const id = 'casa' + L.h.id; if (d < 30 && !G.npcGone[id] && !npcs.some(q => q.id === id)) { const rm = L.h.rooms[0]; const R2 = rng(hi(Math.round(L.h.x), Math.round(L.h.z), 31)); spawnNpc({ id, chunk: L.ch.cx + ',' + L.ch.cz, type: R2() < .78 ? 'civ' : 'trait', name: NAMES[(R2() * NAMES.length) | 0], x: rm.x, z: rm.z, hx: rm.x, hz: rm.z, sit: true, home: L.h.id }); }
+    const id = 'casa' + L.h.id; if (d < 30 && !G.npcGone[id] && !npcs.some(q => q.id === id)) { const rm = L.h.rooms[0]; const R2 = rng(hi(Math.round(L.h.x), Math.round(L.h.z), 31)); spawnNpc({ id, chunk: L.ch.cx + ',' + L.ch.cz, type: 'civ', name: NAMES[(R2() * NAMES.length) | 0], x: rm.x, z: rm.z, hx: rm.x, hz: rm.z, sit: true, home: L.h.id }); }
   }
 }
 function houseLightAnim() {
