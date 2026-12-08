@@ -111,7 +111,7 @@ function animalTick(dt) {
   for (let i = ans.length - 1; i >= 0; i--) {
     const a = ans[i], dx = a.x - p.x, dz = a.z - p.z, d = Math.hypot(dx, dz); a.d = d; a.t -= dt; a.hit -= dt; a.cd -= dt;
     if (d > 75 || (a.k === 'cane' && !night && a.state !== 'chase' && d > 25)) { removeAnimal(a); continue; }
-    const see = a.see * (S.sneak ? .45 : 1) * wxSight();
+    const see = a.see * (S.sneak ? .45 : 1) * wxSight() * (a.k !== 'cane' && hasBook('caccia') ? .55 : 1);
     let sp = 0, tx = a.x, tz = a.z;
     if (a.k === 'corvo') {
       if (a.state === 'peck') { if (d < see || zs.some(z => Math.abs(z.x - a.x) < 3 && Math.abs(z.z - a.z) < 3)) flush(a); else if (a.t <= 0) { a.t = .5 + RND() * 2; a.rot += (RND() - .5) * 2; a.hop = .25; } a.hop = Math.max(0, (a.hop || 0) - dt); a.y = Math.sin((a.hop || 0) * 12.5) * .12; }
@@ -152,8 +152,7 @@ function animalTick(dt) {
 /* --- cucinare la carne al fuoco --- */
 function nearFlame(r) { const p = G.p; return flames.some(f => Math.hypot(f.x - p.x, f.z - p.z) < r); }
 function cookMeat() {
-  const n = count('carne'); if (!n) return;
-  take('carne', n); const left = addItem('carnecotta', n); if (left) { addItem('carne', left); toast('Zaino pieno: cotta solo una parte', '#ffd36a'); }
-  SFX.craft(); toast('Hai cotto ' + (n - (left || 0)) + ' pezzi di carne', '#9fd67a'); gainXP(2, G.p.x, G.p.z); hotSig = '';
+  let tot = 0; for (const [raw, ck] of [['carne', 'carnecotta'], ['pesce', 'pescecotto']]) { const n = count(raw); if (!n) continue; take(raw, n); const left = addItem(ck, n); if (left) { addItem(raw, left); toast('Zaino pieno: cotto solo una parte', '#ffd36a'); } tot += n - (left || 0); }
+  if (!tot) return; SFX.craft(); toast('Hai cucinato ' + tot + (tot > 1 ? ' pezzi' : ' pezzo'), '#9fd67a'); gainXP(2, G.p.x, G.p.z); hotSig = '';
 }
 function lifeTick(dt) { wxTick(dt); animalTick(dt); }

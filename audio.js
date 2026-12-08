@@ -110,6 +110,11 @@ window.SFX = (() => {
     caw(dist, pan) { if (!ready || dist > 40) return; const o = out(Math.min(.5, 6 / (dist + 4)), pan); for (let i = 0; i < 3; i++) setTimeout(() => { tone('sawtooth', 820 + Math.random() * 120, 560, .32, .16, o, .01); burst('bandpass', 1400, 3, .25, .12, o); }, i * 230 + Math.random() * 80); },
     growl(dist, pan) { if (!ready || dist > 45) return; const o = out(Math.min(.7, 8 / (dist + 4)), pan); tone('sawtooth', 92, 70, .55, .9, o, .08); burst('lowpass', 420, 1.2, .35, .8, o); },
     distantGun(rifle, pan) { if (!ready) return; const g = rifle ? 'rifle' : 'pistol'; if (!has(g)) return; const L = GRP[g].filter(n => BUF[n]), src = ctx.createBufferSource(), f = ctx.createBiquadFilter(); src.buffer = BUF[L[(Math.random() * L.length) | 0]]; src.playbackRate.value = .8 + Math.random() * .15; f.type = 'lowpass'; f.frequency.value = 900; src.connect(f).connect(out(.22 + Math.random() * .12, pan)); src.start(); },
+    engine(on, speed) {
+      if (!ready) return; const t = ctx.currentTime;
+      if (!api._eng) { const o = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 380; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g).connect(out(1)); o.start(); o2.start(); api._eng = { o, o2, g, f }; }
+      const E = api._eng; E.g.gain.setTargetAtTime(on ? .13 + Math.min(14, speed) * .006 : 0, t, .15); E.o.frequency.setTargetAtTime(36 + speed * 5.5, t, .12); E.o2.frequency.setTargetAtTime(18 + speed * 2.75, t, .12); E.f.frequency.setTargetAtTime(300 + speed * 40, t, .2);
+    },
     fell() { if (ready && has('fell')) play('fell', .8, 0, 1, .05); },
     zdie(dist, pan) { if (ready && has('zdie') && dist < 25) play('zdie', Math.min(.8, 5 / (dist + 2)), pan, .75, .1); },
     reload() { if (ready && has('reload')) play('reload', .6); },
@@ -120,6 +125,7 @@ window.SFX = (() => {
       if (LOOP.ambday) { LOOP.ambday.gain.setTargetAtTime(.45 * (1 - night), t, 3); LOOP.ambnight.gain.setTargetAtTime(.5 * night, t, 3); }
       windGain.gain.setTargetAtTime(.08 + night * .06, t, 2);
       droneGain.gain.setTargetAtTime(chase ? .16 : 0, t, chase ? .6 : 2.5);
+      api._dr = (api._dr || 0) - dt; if (chase && api._dr <= 0) { api._dr = .46; api._db = ((api._db || 0) + 1) % 4; const o = out(.4); tone('sine', 120, 42, .55, .2, o); if (api._db % 2) burst('highpass', 1600, .8, .16, .1, out(.28)); if (api._db === 3) setTimeout(() => tone('sine', 110, 40, .4, .16, out(.35)), 230); }
       heart -= dt; if ((chase || hp < 30) && heart <= 0) { heart = hp < 30 ? .7 : .9; const o = out(.5); tone('sine', 62, 45, .8, .12, o); setTimeout(() => tone('sine', 58, 42, .6, .1, o), 170); }
     }
   };

@@ -26,6 +26,20 @@ const IT = {
   ascia: { n: 'Ascia di pietra', slot: 'mano', tool: 'axe', dmg: 14, rng: 1.9, dur: 60, d: 'Taglia alberi più in fretta' },
   piccone: { n: 'Piccone di pietra', slot: 'mano', tool: 'pick', dmg: 10, rng: 1.8, dur: 60, d: 'Scava pietra più in fretta' },
   lancia: { n: 'Lancia', slot: 'mano', dmg: 20, rng: 2.7, dur: 45, d: 'Colpisce da lontano' },
+  libro_patente: { n: "La patente", book: 'patente', col: '#c83a3a', d: 'Libro di sopravvivenza' },
+  libro_scasso: { n: "Scassinare per principianti", book: 'scasso', col: '#3a3a4a', d: 'Libro di sopravvivenza' },
+  libro_soccorso: { n: "Primo soccorso", book: 'soccorso', col: '#e8e8e0', d: 'Libro di sopravvivenza' },
+  libro_trappole: { n: "Trappole fai da te", book: 'trappole', col: '#8a6a3a', d: 'Libro di sopravvivenza' },
+  libro_caccia: { n: "Il manuale del cacciatore", book: 'caccia', col: '#3a6a3a', d: 'Libro di sopravvivenza' },
+  libro_cucina: { n: "La cucina della nonna", book: 'cucina', col: '#e8b040', d: 'Libro di sopravvivenza' },
+  libro_orto: { n: "Orto sul balcone", book: 'orto', col: '#6aaa4a', d: 'Libro di sopravvivenza' },
+  libro_pesca: { n: "Pesca per tutti", book: 'pesca', col: '#3a7ab8', d: 'Libro di sopravvivenza' },
+  libro_fabbro: { n: "Il fabbro", book: 'fabbro', col: '#5a5a62', d: 'Libro di sopravvivenza' },
+  libro_furtivo: { n: "L'arte di non farsi notare", book: 'furtivo', col: '#2a2a2a', d: 'Libro di sopravvivenza' },
+  ruota: { n: 'Ruota', st: 2, d: 'Pezzo per auto' }, batteria: { n: 'Batteria d\'auto', st: 1, d: 'Pezzo per auto' }, tanica: { n: 'Tanica di benzina', st: 2, d: '+10 litri per un\'auto' },
+  stufato: { n: 'Stufato della nonna', st: 5, use: { hun: 60, hp: 15, thi: 10 }, d: '' }, canna: { n: 'Canna da pesca', st: 1, d: 'Per pescare al lago' },
+  pesce: { n: 'Pesce crudo', st: 10, use: { hun: 8, hp: -4 }, d: 'Cuocilo al fuoco' }, pescecotto: { n: 'Pesce alla brace', st: 10, use: { hun: 32 }, d: '' },
+  katana: { n: 'Katana fatta in casa', slot: 'mano', dmg: 34, rng: 2.1, dur: 170, d: '' },
   coltello: { n: 'Coltello', slot: 'mano', dmg: 13, rng: 1.6, dur: 70, d: 'Piccolo ma meglio dei pugni' },
   mazza: { n: 'Mazza da baseball', slot: 'mano', dmg: 22, rng: 2, dur: 90, d: 'Si trova frugando' },
   asciaf: { n: 'Ascia di ferro', slot: 'mano', tool: 'axe', dmg: 24, rng: 2, dur: 150, d: 'Arma e attrezzo robusto' },
@@ -53,7 +67,9 @@ const RECIPES = [
   { id: 'ascia', c: { legno: 3, pietra: 3 } }, { id: 'piccone', c: { legno: 3, pietra: 4 } }, { id: 'lancia', c: { legno: 4, pietra: 1, stoffa: 1 } },
   { id: 'bende', c: { stoffa: 2 } }, { id: 'zaino', c: { stoffa: 6, legno: 2 } },
   { id: 'chiodi', c: { metallo: 1 }, n: 5, bench: 1 }, { id: 'asciaf', c: { legno: 2, metallo: 4 }, bench: 1 }, { id: 'picconef', c: { legno: 2, metallo: 5 }, bench: 1 }, { id: 'chiodata', c: { legno: 4, chiodi: 6, stoffa: 1 }, bench: 1 },
-  { id: 'medkit', c: { bende: 2, acqua: 1 }, bench: 1 }, { id: 'zainog', c: { stoffa: 12, metallo: 2, chiodi: 4 }, bench: 1 }
+  { id: 'medkit', c: { bende: 2, acqua: 1 }, bench: 1 }, { id: 'zainog', c: { stoffa: 12, metallo: 2, chiodi: 4 }, bench: 1 },
+  { id: 'stufato', c: { carne: 1, bacche: 2, acqua: 1 }, fire: 1, book: 'cucina' }, { id: 'canna', c: { legno: 2, stoffa: 1, chiodi: 1 }, book: 'pesca' },
+  { id: 'katana', c: { metallo: 6, legno: 1, stoffa: 1 }, bench: 1, book: 'fabbro' }, { id: 'elmetto', c: { metallo: 4, stoffa: 1 }, bench: 1, book: 'fabbro' }, { id: 'giubbotto', c: { metallo: 7, stoffa: 4, chiodi: 4 }, bench: 1, book: 'fabbro' }
 ];
 const PIECES = {
   falo: { n: 'Falò', c: { legno: 5, pietra: 3 }, hp: 999, d: 'Luce, cure; gli zombie lo evitano' },
@@ -63,10 +79,13 @@ const PIECES = {
   pavimento: { n: 'Pavimento', c: { legno: 3, chiodi: 1 }, hp: 999, d: 'Per una base ordinata', bench: 1 },
   cassa: { n: 'Cassa', c: { legno: 8, chiodi: 4 }, hp: 999, d: '16 posti per conservare', bench: 1 },
   letto: { n: 'Letto', c: { legno: 6, stoffa: 4 }, hp: 999, d: 'Dormi e salta la notte', bench: 1 },
+  punte: { n: 'Trappola a punte', c: { legno: 4, chiodi: 3 }, hp: 999, d: 'Ferisce e rallenta gli zombie che ci passano', book: 'trappole' },
+  lattine: { n: 'Allarme di lattine', c: { metallo: 1, stoffa: 1, chiodi: 1 }, hp: 999, d: 'Suona quando qualcosa si avvicina', book: 'trappole' },
+  orto: { n: 'Orto', c: { legno: 4, pietra: 2, bacche: 3 }, hp: 999, d: 'Ogni giorno ti regala bacche', book: 'orto' },
   tavolo: { n: 'Tavolo del sopravvissuto', c: { legno: 8, pietra: 4, stoffa: 3, metallo: 2 }, hp: 999, d: 'Spendi i livelli per migliorare le abilità', bench: 1 }
 };
 const LOOT = {
-  auto: { n: 'Bagagliaio', empty: .25, t: [['metallo', 1, 3, .9], ['stoffa', 1, 2, .5], ['acqua', 1, 1, .35], ['cibo', 1, 1, .25], ['chiodi', 2, 6, .25], ['bende', 1, 1, .12], ['mazza', 1, 1, .05], ['scarponi', 1, 1, .04], ['munizioni', 2, 5, .06], ['pistola', 1, 1, .012], ['spranga', 1, 1, .05], ['pile', 1, 2, .14]] },
+  auto: { n: 'Bagagliaio', empty: .25, t: [['metallo', 1, 3, .9], ['stoffa', 1, 2, .5], ['acqua', 1, 1, .35], ['cibo', 1, 1, .25], ['chiodi', 2, 6, .25], ['bende', 1, 1, .12], ['mazza', 1, 1, .05], ['scarponi', 1, 1, .04], ['munizioni', 2, 5, .06], ['pistola', 1, 1, .012], ['spranga', 1, 1, .05], ['pile', 1, 2, .14], ['tanica', 1, 1, .08], ['ruota', 1, 1, .1]] },
   crate: { n: 'Cassa abbandonata', empty: .1, t: [['legno', 2, 4, .7], ['stoffa', 1, 2, .6], ['metallo', 1, 2, .45], ['chiodi', 2, 5, .35], ['cibo', 1, 1, .35]] },
   frigo: { n: 'Frigorifero', empty: .4, t: [['cibo', 1, 2, .6], ['acqua', 1, 2, .55], ['bacche', 2, 4, .2]] },
   credenza: { n: 'Credenza', empty: .35, t: [['cibo', 1, 3, .55], ['stoffa', 1, 2, .3], ['chiodi', 2, 5, .25], ['acqua', 1, 1, .2]] },
@@ -88,18 +107,18 @@ const LOOT = {
   polizia: { n: 'Armadietto della polizia', empty: .15, t: [['munizioni', 3, 10, .55], ['pistola', 1, 1, .12], ['elmetto', 1, 1, .18], ['giubbotto', 1, 1, .1], ['bende', 1, 2, .3], ['scarponi', 1, 1, .12]] },
   ferramenta: { n: 'Scaffale della ferramenta', empty: .1, t: [['pile', 1, 3, .35], ['chiodi', 5, 15, .8], ['metallo', 2, 5, .7], ['legno', 2, 5, .4], ['asciaf', 1, 1, .08], ['picconef', 1, 1, .08], ['machete', 1, 1, .1], ['spranga', 1, 1, .12]] },
   fattoria: { n: 'Dispensa della fattoria', empty: .2, t: [['cibo', 1, 3, .6], ['bacche', 3, 6, .5], ['acqua', 1, 2, .45], ['stoffa', 1, 3, .4], ['legno', 2, 4, .4], ['scarponi', 1, 1, .08]] },
-  benzina: { n: 'Scaffale del distributore', empty: .2, t: [['cibo', 1, 3, .6], ['acqua', 1, 3, .6], ['pile', 1, 2, .3], ['stoffa', 1, 2, .2], ['bende', 1, 1, .2]] },
+  benzina: { n: 'Scaffale del distributore', empty: .2, t: [['cibo', 1, 3, .6], ['acqua', 1, 3, .6], ['pile', 1, 2, .3], ['stoffa', 1, 2, .2], ['bende', 1, 1, .2], ['tanica', 1, 2, .45], ['batteria', 1, 1, .1]] },
   motel: { n: 'Armadio del motel', empty: .3, t: [['stoffa', 1, 3, .5], ['bende', 1, 2, .3], ['acqua', 1, 2, .3], ['zaino', 1, 1, .06], ['munizioni', 2, 5, .1], ['pistola', 1, 1, .03], ['giacca', 1, 1, .1]] },
-  militare: { n: 'Cassa militare', empty: .05, t: [['munizioni', 5, 15, .75], ['fucile', 1, 1, .12], ['machete', 1, 1, .15], ['pistola', 1, 1, .2], ['giubbotto', 1, 1, .2], ['elmetto', 1, 1, .25], ['medkit', 1, 2, .35], ['zainog', 1, 1, .08]] },
+  militare: { n: 'Cassa militare', empty: .05, t: [['munizioni', 5, 15, .75], ['fucile', 1, 1, .12], ['machete', 1, 1, .15], ['pistola', 1, 1, .2], ['giubbotto', 1, 1, .2], ['elmetto', 1, 1, .25], ['medkit', 1, 2, .35], ['zainog', 1, 1, .08], ['tanica', 1, 1, .2]] },
   bunker: { n: 'Scorte del bunker', empty: .05, t: [['cibo', 2, 5, .8], ['acqua', 2, 5, .8], ['medkit', 1, 2, .4], ['munizioni', 4, 10, .5], ['zainog', 1, 1, .15], ['fucile', 1, 1, .06]] },
-  garage: { n: 'Scaffale', empty: .25, t: [['metallo', 1, 3, .6], ['chiodi', 3, 8, .5], ['legno', 1, 3, .4], ['elmetto', 1, 1, .05], ['giubbotto', 1, 1, .03], ['munizioni', 2, 6, .1], ['fucile', 1, 1, .015], ['spranga', 1, 1, .08], ['machete', 1, 1, .05]] }
+  garage: { n: 'Scaffale', empty: .25, t: [['metallo', 1, 3, .6], ['chiodi', 3, 8, .5], ['legno', 1, 3, .4], ['elmetto', 1, 1, .05], ['giubbotto', 1, 1, .03], ['munizioni', 2, 6, .1], ['fucile', 1, 1, .015], ['spranga', 1, 1, .08], ['machete', 1, 1, .05], ['ruota', 1, 1, .25], ['batteria', 1, 1, .15], ['tanica', 1, 1, .2]] }
 };
 
 /* ================= STATO ================= */
 let G = null;
 const S = { sneak: false, search: null, build: null, hold: false, cd: 0, sw: 0, hurt: 0, walk: 0, noiseT: 0, paused: true, dead: false, joy: { x: 0, y: 0 }, keys: {}, uiT: 0, mapT: 0, saveT: 0, ctx: null, yaw: .75, inside: null, spawnT: 0 };
 function newG(mode) {
-  const g = { mode: mode || 'normale', marks: [], v: 2, seed: (Math.random() * 1e9) | 0, t: 20, bid: 1, p: { x: 6, z: 6, rot: PI, hp: 100, hun: 85, thi: 80 }, inv: [], eq: { testa: null, corpo: null, gambe: null, piedi: null, mano: null, zaino: null, polso: null }, cont: {}, taken: {}, builds: [], kills: 0, loots: 0, npcGone: {}, followers: [], xp: 0, lvl: 0, sk: {} };
+  const g = { mode: mode || 'libera', marks: [], v: 2, seed: (Math.random() * 1e9) | 0, t: 20, bid: 1, p: { x: 6, z: 6, rot: PI, hp: 100, hun: 85, thi: 80 }, inv: [], eq: { testa: null, corpo: null, gambe: null, piedi: null, mano: null, zaino: null, polso: null }, cont: {}, taken: {}, builds: [], kills: 0, loots: 0, npcGone: {}, followers: [], xp: 0, lvl: 0, sk: {} };
   g.inv = Array(8).fill(null); g.inv[0] = { id: 'bacche', n: 3 }; g.inv[1] = { id: 'acqua', n: 1 };
   g.p.x = ROCCA.P0[0]; g.p.z = ROCCA.P0[1];
   return g;
@@ -115,7 +134,7 @@ function addTo(arr, id, n, cap) {
   for (let i = 0; i < cap && n > 0; i++) if (!arr[i]) { const k = Math.min(n, st); arr[i] = mkItem(id, k); n -= k; }
   return n;
 }
-const addItem = (id, n) => { const left = addTo(G.inv, id, n, capacity()); if (left < n) discover(id); return left; };
+const addItem = (id, n) => { if (IT[id] && IT[id].book) { learnBook(IT[id].book); return 0; } const left = addTo(G.inv, id, n, capacity()); if (left < n) discover(id); return left; };
 // scoperte: una ricetta compare quando hai visto tutti i suoi ingredienti
 function recipeKnown(c) { G.seen = G.seen || {}; return Object.keys(c).every(k => G.seen[k]); }
 function discover(id) {
@@ -149,7 +168,7 @@ function gainXP(n, x, z) {
   xpBar();
 }
 function xpBar() { if (!G) return; const e = $('xp'); e.firstChild.style.width = Math.min(100, (G.xp || 0) / xpNeed(G.lvl || 0) * 100) + '%'; e.lastChild.textContent = G.lvl || 0; e.lastChild.hidden = !G.lvl; }
-const takenMul = () => (1 - Math.min(.6, armor() / 100)) * (1 - .07 * sk('robustezza'));
+const takenMul = () => (1 - Math.min(.6, armor() / 100)) * (1 - .07 * sk('robustezza')) * (G && G.mode === 'estrema' ? 1.25 : 1);
 function wear() { const w = G.eq.mano; if (!w) return; if (partyHas('meccanico') && RND() < .5) return; if (RND() < .15 * sk('artigiano')) return; w.d--; if (w.d <= 0) { toast(IT[w.id].n + ' si è rotta!', '#ff6a5a'); G.eq.mano = null; refreshHero(); } }
 
 /* ================= RENDERER ================= */
@@ -594,6 +613,27 @@ async function buildIcons() {
     bacche: () => { const g = new T.Group(); [[0, .15, 0], [.18, .12, .1], [-.16, .12, .1], [.05, .12, -.18], [-.1, .3, -.02], [.12, .3, .02]].forEach(([x, y, z]) => g.add(ms(Sph(.13), '#d23a3a', x, y, z))); g.add(ms(Sph(.25, 8, 4), '#4f9a3e', -.15, .35, -.15, 0, 0, .8)); g.children[g.children.length - 1].scale.set(1, .25, .6); return g; },
     carne: () => grp(ms(new T.SphereGeometry(.42, 14, 8), '#c8404a', 0, .14, 0, 0, 0, 0), ms(new T.SphereGeometry(.3, 12, 8), '#f0d8c8', .18, .2, .1), ms(Cyl(.06, .06, .6, 8), '#f2ece0', -.35, .16, 0, 0, 0, PI / 2), ms(new T.SphereGeometry(.09, 8, 6), '#f2ece0', -.66, .16, 0)),
     carnecotta: () => grp(ms(new T.SphereGeometry(.42, 14, 8), '#8a4a22', 0, .14, 0), ms(Box(.5, .03, .06), '#4a2410', 0, .4, .1, 0, .5, 0), ms(Box(.5, .03, .06), '#4a2410', 0, .4, -.1, 0, .5, 0), ms(Cyl(.06, .06, .6, 8), '#f2ece0', -.35, .16, 0, 0, 0, PI / 2), ms(new T.SphereGeometry(.09, 8, 6), '#f2ece0', -.66, .16, 0)),
+    libro_patente: () => grp(ms(Box(.62, .14, .82), '#c83a3a', 0, .07, 0), ms(Box(.56, .12, .78), '#f2ead6', .04, .07, 0), ms(Box(.4, .02, .5), '#ffffff', 0, .145, -.05)),
+    libro_scasso: () => grp(ms(Box(.62, .14, .82), '#3a3a4a', 0, .07, 0), ms(Box(.56, .12, .78), '#f2ead6', .04, .07, 0), ms(Box(.4, .02, .5), '#ffffff', 0, .145, -.05)),
+    libro_soccorso: () => grp(ms(Box(.62, .14, .82), '#e8e8e0', 0, .07, 0), ms(Box(.56, .12, .78), '#f2ead6', .04, .07, 0), ms(Box(.4, .02, .5), '#ffffff', 0, .145, -.05)),
+    libro_trappole: () => grp(ms(Box(.62, .14, .82), '#8a6a3a', 0, .07, 0), ms(Box(.56, .12, .78), '#f2ead6', .04, .07, 0), ms(Box(.4, .02, .5), '#ffffff', 0, .145, -.05)),
+    libro_caccia: () => grp(ms(Box(.62, .14, .82), '#3a6a3a', 0, .07, 0), ms(Box(.56, .12, .78), '#f2ead6', .04, .07, 0), ms(Box(.4, .02, .5), '#ffffff', 0, .145, -.05)),
+    libro_cucina: () => grp(ms(Box(.62, .14, .82), '#e8b040', 0, .07, 0), ms(Box(.56, .12, .78), '#f2ead6', .04, .07, 0), ms(Box(.4, .02, .5), '#ffffff', 0, .145, -.05)),
+    libro_orto: () => grp(ms(Box(.62, .14, .82), '#6aaa4a', 0, .07, 0), ms(Box(.56, .12, .78), '#f2ead6', .04, .07, 0), ms(Box(.4, .02, .5), '#ffffff', 0, .145, -.05)),
+    libro_pesca: () => grp(ms(Box(.62, .14, .82), '#3a7ab8', 0, .07, 0), ms(Box(.56, .12, .78), '#f2ead6', .04, .07, 0), ms(Box(.4, .02, .5), '#ffffff', 0, .145, -.05)),
+    libro_fabbro: () => grp(ms(Box(.62, .14, .82), '#5a5a62', 0, .07, 0), ms(Box(.56, .12, .78), '#f2ead6', .04, .07, 0), ms(Box(.4, .02, .5), '#ffffff', 0, .145, -.05)),
+    libro_furtivo: () => grp(ms(Box(.62, .14, .82), '#2a2a2a', 0, .07, 0), ms(Box(.56, .12, .78), '#f2ead6', .04, .07, 0), ms(Box(.4, .02, .5), '#ffffff', 0, .145, -.05)),
+    ruota: () => grp(ms(new T.TorusGeometry(.36, .15, 10, 20), '#2a2a2a', 0, .4, 0), ms(Cyl(.22, .22, .2, 14), '#b8bcc0', 0, .4, 0, PI / 2, 0, 0)),
+    batteria: () => grp(ms(Box(.7, .45, .45), '#2a2e34', 0, .22, 0), ms(Box(.72, .06, .47), '#3a7ab8', 0, .46, 0), ms(Cyl(.06, .06, .1, 8), '#d84a3a', -.22, .52, 0), ms(Cyl(.06, .06, .1, 8), '#2a2a2a', .22, .52, 0)),
+    tanica: () => grp(ms(Box(.5, .62, .3), '#c8302a', 0, .31, 0), ms(Cyl(.06, .06, .2, 8), '#2a2a2a', .15, .7, 0, 0, 0, -.5), ms(Box(.3, .08, .08), '#a8261f', -.05, .66, 0)),
+    stufato: () => grp(ms(Cyl(.36, .3, .32, 16), '#3a3a3e', 0, .16, 0), ms(Cyl(.33, .33, .04, 16), '#a8562a', 0, .31, 0), ms(Sph(.07), '#e8a040', .1, .34, .05), ms(Sph(.06), '#c8302a', -.1, .34, -.05)),
+    canna: () => grp(ms(Cyl(.025, .04, 1.6, 6), '#8a5a2e', 0, .1, 0, 0, 0, 1.2), ms(Cyl(.08, .08, .08, 10), '#3a3a3a', -.45, -.14, 0, PI / 2, 0, 0)),
+    pesce: () => grp(ms(Sph(.24, 12, 8), '#8ab0c8', 0, .2, 0), ms(Box(.04, .3, .3), '#7aa0b8', -.34, .2, 0)),
+    pescecotto: () => grp(ms(Sph(.24, 12, 8), '#b8783a', 0, .2, 0), ms(Box(.04, .3, .3), '#9a6030', -.34, .2, 0)),
+    katana: () => grp(ms(Box(.05, 1.3, .14), '#d8dce0', 0, .65, 0), ms(Box(.05, .36, .1), '#2a1a12', 0, -.18, 0), ms(Box(.08, .04, .3), '#c8a040', 0, .02, 0)),
+    punte: () => grp(ms(Box(1.4, .14, .3), '#7a5434', 0, .07, 0), ...[-.5, -.17, .17, .5].map(x => ms(new T.ConeGeometry(.07, .6, 5), '#c8a878', x, .38, 0, .4, 0, 0))),
+    lattine: () => grp(ms(Cyl(.04, .04, .9), '#7a5434', -.5, .45, 0), ms(Cyl(.04, .04, .9), '#7a5434', .5, .45, 0), ms(Box(1, .01, .01), '#d8d0c0', 0, .7, 0), ms(Cyl(.07, .07, .16, 8), '#b8bcc0', -.15, .55, 0), ms(Cyl(.07, .07, .16, 8), '#c8302a', .15, .55, 0)),
+    orto: () => grp(ms(Box(1.2, .3, .8), '#7a5434', 0, .15, 0), ms(Box(1.1, .05, .7), '#4a3020', 0, .31, 0), ms(Sph(.16), '#5aa83a', -.3, .42, 0), ms(Sph(.16), '#5aa83a', .3, .42, 0), ms(Sph(.05), '#d23a3a', .35, .52, .08)),
     cibo: () => grp(ms(Cyl(.3, .3, .5, 16), '#c8c8c0', 0, .25, 0), ms(Cyl(.305, .305, .28, 16), '#d84a2a', 0, .25, 0), ms(Cyl(.26, .26, .02, 16), '#e8e8e0', 0, .51, 0)),
     acqua: () => grp(ms(Cyl(.2, .2, .6, 14), '#7ac8f0', 0, .3, 0), ms(Cyl(.08, .2, .2, 14), '#7ac8f0', 0, .7, 0), ms(Cyl(.085, .085, .14, 12), '#2a5ab0', 0, .86, 0), ms(Cyl(.205, .205, .2, 14), '#f0f0f0', 0, .32, 0)),
     bende: () => grp(ms(Cyl(.28, .28, .34, 18), '#f2efe6', 0, .28, 0, PI / 2, 0, 0), ms(Cyl(.08, .08, .35, 10), '#d8d4c8', 0, .28, 0, PI / 2, 0, 0), ms(Box(.34, .02, .5), '#f2efe6', .1, .02, .35, 0, .3, 0)),
@@ -717,7 +757,7 @@ function settlementAt(cx, cz) {
 }
 function biomeOf(cx, cz) {
   if (settlementAt(cx, cz)) return 'town';
-  if (Math.abs(cx) + Math.abs(cz) <= 1 || (cx === ROCCA.cx && cz === ROCCA.cz)) return 'field';
+  if (Math.abs(cx) + Math.abs(cz) <= 1 || (cx === ROCCA.cx && cz === ROCCA.cz) || (cx === DEPOT.cx && cz === DEPOT.cz)) return 'field';
   if (h01(cx, cz, G.seed + 13) > .87) return 'lake';
   return vn(cx * .3, cz * .3, G.seed) > .47 ? 'forest' : 'field';
 }
@@ -879,6 +919,7 @@ function genChunk(cx, cz) {
   // luoghi tra un paese e l'altro, cartelli e cartelloni
   ch.ints = []; ch.hide = []; ch.smokes = []; ch.flames = []; ch.blink = []; ch.walk = [];
   if (cx === ROCCA.cx && cz === ROCCA.cz) genRocca(ch, occ);
+  if (cx === DEPOT.cx && cz === DEPOT.cz) genDepot(ch, occ);
   ch.poi = poiAt(cx, cz); if (ch.poi) buildPOI(ch, ch.poi, ok, occ);
   roadFeat(ch, cx, cz, ok, occ, rX, rZ, rng(hi(cx, cz, G.seed + 77)));
   // case
@@ -1045,6 +1086,7 @@ function collide(e, rad, zomb) {
     for (const c of ch.col) { if (c.res && !c.res.alive) continue; if (onPier && c.water) continue; const ext = c.t === 'c' ? c.r : Math.max(c.hw, c.hd); if (Math.abs(c.x - e.x) > ext + 1 || Math.abs(c.z - e.z) > ext + 1) continue; pushOut(e, rad, c); }
   }
   for (const b of builds) { if (!b.col || (b.k === 'porta' && !zomb)) continue; if (Math.abs(b.x - e.x) > 3 || Math.abs(b.z - e.z) > 3) continue; if (pushOut(e, rad, b.col)) hitB = b; }
+  for (const c of carCols()) if (Math.abs(c.x - e.x) < 3 && Math.abs(c.z - e.z) < 3) pushOut(e, rad, c);
   return hitB;
 }
 const blockedAt = (x, z, rad) => { const e = { x, z }; collide(e, rad, true); return Math.hypot(e.x - x, e.z - z) > .01; };
@@ -1059,9 +1101,10 @@ function pieceCol(k, x, z, rot) {
   if (k === 'banco' || k === 'tavolo') return rot % 2 ? { t: 'b', x, z, hw: .5, hd: .8 } : { t: 'b', x, z, hw: .8, hd: .5 };
   if (k === 'cassa') return rot % 2 ? { t: 'b', x, z, hw: .4, hd: .6 } : { t: 'b', x, z, hw: .6, hd: .4 };
   if (k === 'letto') return rot % 2 ? { t: 'b', x, z, hw: 1.05, hd: .55 } : { t: 'b', x, z, hw: .55, hd: 1.05 };
+  if (k === 'orto') return rot % 2 ? { t: 'b', x, z, hw: .55, hd: .9 } : { t: 'b', x, z, hw: .9, hd: .55 };
   return null;
 }
-const syncBuilds = () => { G.builds = builds.map(b => ({ id: b.id, k: b.k, x: b.x, z: b.z, rot: b.rot, hp: b.hp })); };
+const syncBuilds = () => { G.builds = builds.map(b => ({ id: b.id, k: b.k, x: b.x, z: b.z, rot: b.rot, hp: b.hp, gt: b.gt })); };
 function addBuild(b) {
   let m; const bp = BUILD_PROP[b.k], pi = bp && PROPS[bp[0]] && propInst(bp[0], bp[1]);
   if (pi) { m = new T.Group(); m.add(pi); if (b.k === 'falo') m.add(new T.Mesh(BUILD_GEO.faloLogs, BARKM)); pi.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); }
@@ -1194,6 +1237,7 @@ function killZombie(z, drop, byNpc) {
   SFX.zdie(Math.hypot(z.x - G.p.x, z.z - G.p.z), panOf(z));
   z.icon.remove(); zs.splice(zs.indexOf(z), 1);
   if (drop || byNpc) {
+    storyKill(z); killBurst(z.x, z.z);
     if (!byNpc) { G.kills++; gainXP(z.T ? z.T.xp : 8, z.x, z.z); if (z.T && z.T.boss) { toast('Hai abbattuto il Colosso!', '#ffd36a'); SFX.levelup(); } } stain(z.x, z.z); floater(z.x, 2, z.z, '✕', '#ff6a5a');
     const id = 'corpo' + (G.cid = (G.cid || 0) + 1);
     G.cont[id] = roll(z.T && (z.T.boss || z.type === 'brute') ? 'airdrop' : 'zombie');
@@ -1239,8 +1283,8 @@ function cellHtml(s, attrs, extra) {
   const bat = s.id === 'smartwatch' ? `<i><b style="width:${Math.max(3, s.b == null ? 100 : s.b)}%;background:#6ad0ff"></b></i>` : '';
   return `<button class="cell ${extra || ''}${it.leg ? ' leg' : ''}" ${attrs} aria-label="${it.n}">${ico(s.id)}${s.n > 1 ? `<em>${s.n}</em>` : ''}${dur}${bat}</button>`;
 }
-const CRAFT_CATS = [['armi', '⚔️ Armi'], ['attrezzi', '🪓 Attrezzi'], ['zaini', '🎒 Zaini'], ['cure', '🩹 Cure'], ['materiali', '🔩 Materiali']];
-const craftCat = r => { const it = IT[r.id]; return it.slot === 'mano' ? (it.tool ? 'attrezzi' : 'armi') : it.slot === 'zaino' ? 'zaini' : it.use && it.use.hp ? 'cure' : 'materiali'; };
+const CRAFT_CATS = [['armi', '⚔️ Armi'], ['attrezzi', '🪓 Attrezzi'], ['vestiti', '🦺 Protezioni'], ['zaini', '🎒 Zaini'], ['cibo', '🍲 Cibo e cure'], ['materiali', '🔩 Materiali']];
+const craftCat = r => { const it = IT[r.id]; return it.slot === 'mano' ? (it.tool ? 'attrezzi' : 'armi') : it.slot === 'zaino' ? 'zaini' : it.slot ? 'vestiti' : it.use ? 'cibo' : r.id === 'canna' ? 'attrezzi' : 'materiali'; };
 const needHtml = c => `<div class="need">${Object.entries(c).map(([k, v]) => `<span class="${count(k) < v ? 'no' : ''}">${ico(k)}${count(k)}/${v}</span>`).join('')}</div>`;
 const FIG = `<svg viewBox="0 0 100 200"><g fill="#3a4230" stroke="#5a6448" stroke-width="2"><circle cx="50" cy="26" r="17"/><path d="M28 50 h44 l8 60 h-10 l-4 -40 v52 h-32 v-52 l-4 40 h-10 z"/><path d="M34 124 h14 l-2 66 h-12 z M52 124 h14 l0 66 h-12 z"/></g></svg>`;
 let tab = 'inv', sel = null, panelMode = 'bag', openCont = null;
@@ -1269,6 +1313,7 @@ function renderPanel() {
     const w = weapon();
     h += `<div class="stats"><span>Danno <b>${w ? w.dmg : 8}</b></span><span>Armatura <b>${armor()}</b></span><span>Posti <b>${G.inv.filter(x => x).length}/${capacity()}</b></span><span>Zombie <b>${G.kills}</b></span></div>`;
     h += `<div class="sec"><span>Tasche${G.eq.zaino ? ' e zaino' : ''}</span><span>${G.eq.zaino ? '' : 'Trova o crea uno zaino'}</span></div>` + invGrid();
+  } else if (tab === 'diario') { h += diaryHtml();
   } else if (tab === 'craft') {
     const nb = nearBench();
     G.newR = 0; void nb;
@@ -1286,8 +1331,8 @@ function renderPanel() {
   $('pbody').innerHTML = h;
   const fig = $('pbody').querySelector('.fig'); if (fig && makePreview()) { fig.innerHTML = ''; fig.appendChild(PREV.canvas); }
   renderDetail();
-  function cardR(r) { const it = IT[r.id], lock = r.bench && !nearBench(), ok = hasAll(r.c) && !lock, nw = G.newIds && G.newIds[r.id]; return `<button class="card2${ok ? ' ready' : ''}" data-craft="${r.id}" ${ok ? '' : 'disabled'}>${nw ? '<i class="newb">Nuovo!</i>' : ''}<div class="ic">${ico(r.id)}</div><b>${it.n}${r.n ? ' ×' + r.n : ''}</b>${needHtml(r.c)}${r.bench ? `<div class="lockb${lock ? '' : ' okb'}">🔨 ${lock ? 'Serve il banco' : 'Banco'}</div>` : ''}</button>`; }
-  function cardP(k) { const p = PIECES[k], lock = p.bench && !nearBench(), ok = hasAll(p.c) && !lock; return `<button class="card2${ok ? ' ready' : ''}" data-build="${k}" ${ok ? '' : 'disabled'}>${G.newIds && G.newIds[k] ? '<i class="newb">Nuovo!</i>' : ''}<div class="ic">${ico(k)}</div><b>${p.n}</b>${needHtml(p.c)}${lock ? '<div class="lockb">Serve il banco</div>' : ''}</button>`; }
+  function cardR(r) { const it = IT[r.id], nob = r.book && !hasBook(r.book), nof = r.fire && !nearFlame(4), lock = (r.bench && !nearBench()) || nob || nof, ok = hasAll(r.c) && !lock, nw = G.newIds && G.newIds[r.id]; return `<button class="card2${ok ? ' ready' : ''}" data-craft="${r.id}" ${ok ? '' : 'disabled'}>${nw ? '<i class="newb">Nuovo!</i>' : ''}<div class="ic">${ico(r.id)}</div><b>${it.n}${r.n ? ' ×' + r.n : ''}</b>${needHtml(r.c)}${nob ? `<div class="lockb">📕 Serve «${BOOKS[r.book].n}»</div>` : r.bench ? `<div class="lockb${r.bench && !nearBench() ? '' : ' okb'}">🔨 ${!nearBench() ? 'Serve il banco' : 'Banco'}</div>` : r.fire ? `<div class="lockb${nof ? '' : ' okb'}">🔥 ${nof ? 'Serve un fuoco vicino' : 'Fuoco'}</div>` : ''}</button>`; }
+  function cardP(k) { const p = PIECES[k], nob = p.book && !hasBook(p.book), lock = (p.bench && !nearBench()) || nob, ok = hasAll(p.c) && !lock; return `<button class="card2${ok ? ' ready' : ''}" data-build="${k}" ${ok ? '' : 'disabled'}>${G.newIds && G.newIds[k] ? '<i class="newb">Nuovo!</i>' : ''}<div class="ic">${ico(k)}</div><b>${p.n}</b>${needHtml(p.c)}${lock ? '<div class="lockb">Serve il banco</div>' : ''}</button>`; }
 }
 function selItem() { if (!sel) return null; return sel.src === 'inv' ? G.inv[sel.i] : sel.src === 'eq' ? G.eq[sel.i] : sel.src === 'cont' && openCont ? (G.cont[openCont.id] || [])[sel.i] : null; }
 function takeFromCont(i) { const arr = G.cont[openCont.id], s = arr[i]; if (!s) return; const left = addItem(s.id, s.n); if (left === s.n) { toast('Inventario pieno', '#ff6a5a'); return; } if (left) s.n = left; else arr[i] = null; sel = null; SFX.pickup(); renderPanel(); save(); }
@@ -1305,7 +1350,8 @@ function renderDetail() {
 function useItem(s, i) {
   if (s.id === 'pile') { const w = watch() || G.inv.find(x => x && x.id === 'smartwatch'); if (!w) { toast('Non hai uno smartwatch da ricaricare'); return; } if ((w.b || 0) >= 99) { toast('Lo smartwatch è già carico'); return; } w.b = Math.min(100, (w.b || 0) + 50); s.n--; if (!s.n) { G.inv[i] = null; sel = null; } toast('⌚ Smartwatch al ' + Math.round(w.b) + '%', '#6ad0ff'); SFX.pickup(); return; }
   const u = IT[s.id].use, p = G.p;
-  p.hp = Math.min(100, p.hp + (u.hp || 0)); p.hun = Math.min(100, p.hun + (u.hun || 0)); p.thi = Math.min(100, p.thi + (u.thi || 0));
+  if (s.id === 'acqua' && G.mode === 'storia') SF().drink = 1;
+  p.hp = Math.min(100, p.hp + (u.hp > 0 && hasBook('soccorso') && (s.id === 'bende' || s.id === 'medkit') ? u.hp * 2 : (u.hp || 0))); p.hun = Math.min(100, p.hun + (u.hun || 0)); p.thi = Math.min(100, p.thi + (u.thi || 0));
   (s.id === 'acqua' ? SFX.drink : SFX.eat)(); s.n--; if (!s.n) { G.inv[i] = null; sel = null; } toast(s.id === 'acqua' ? 'Bevi' : u.hp > 0 ? 'Ti curi le ferite' : 'Mangi'); bars();
 }
 function equip(i) {
@@ -1336,7 +1382,7 @@ $('pbody').addEventListener('click', e => {
   if (b.dataset.all) { sel = null; const arr = G.cont[openCont.id]; let full = false; arr.forEach((s, i) => { if (!s) return; const left = addItem(s.id, s.n); if (left) { s.n = left; full = true; } else arr[i] = null; }); if (full) toast('Inventario pieno', '#ff6a5a'); renderPanel(); save(); return; }
   if (b.dataset.sk) { const k = b.dataset.sk, cost = sk(k) + 1; if (G.lvl < cost || sk(k) >= SKMAX) return; G.lvl -= cost; G.sk[k] = sk(k) + 1; SFX.levelup(); toast(SKILLS.find(x => x[0] === k)[1] + ' livello ' + G.sk[k], '#9fe36a'); xpBar(); renderPanel(); save(); return; }
   if (b.dataset.craft) {
-    const r = RECIPES.find(x => x.id === b.dataset.craft); if (!hasAll(r.c) || (r.bench && !nearBench())) return;
+    const r = RECIPES.find(x => x.id === b.dataset.craft); if (!hasAll(r.c) || (r.bench && !nearBench()) || (r.book && !hasBook(r.book)) || (r.fire && !nearFlame(4))) return;
     if (IT[r.id].st === 1 && G.inv.indexOf(null) < 0 && !Object.keys(r.c).some(k => count(k) === r.c[k])) { toast('Non hai spazio', '#ff6a5a'); return; }
     for (const k in r.c) take(k, r.c[k]); SFX.craft(); gainXP(2);
     const left = addItem(r.id, r.n || 1); if (left) toast('Inventario pieno: ' + IT[r.id].n + ' persa', '#ff6a5a'); else toast(IT[r.id].n + ' pronta');
@@ -1398,7 +1444,7 @@ addEventListener('pointerdown', () => SFX.init(), true); addEventListener('keydo
 document.addEventListener('click', e => { if (e.target.closest('button,.hs,.slot')) SFX.click(); }, true);
 $('bPause').onclick = () => { if (!G || S.dead) return; cancelSearch(); S.paused = true; $('pauseMenu').hidden = false; };
 $('bResume').onclick = () => { $('pauseMenu').hidden = true; S.paused = false; };
-$('bQuit').onclick = () => { save(); $('pauseMenu').hidden = true; S.paused = true; const sv2 = loadSave(); if (sv2) { $('bCont').hidden = false; $('bNew').classList.add('alt'); $('startNote').textContent = `Partita salvata: giorno ${Math.floor(sv2.t / CYC) + 1}`; } $('start').hidden = false; };
+$('bQuit').onclick = () => { if (S.drive) exitCar(); save(); $('pauseMenu').hidden = true; S.paused = true; refreshStart(); $('start').hidden = false; };
 $('bSneak').onclick = () => { S.sneak = !S.sneak; $('bSneak').setAttribute('aria-pressed', S.sneak); };
 
 /* ================= COSTRUZIONE ================= */
@@ -1423,24 +1469,25 @@ $('bPlace').onclick = () => {
   const b = S.build; if (!b) return; const P = PIECES[b.k];
   if (!b.ok) { toast(!hasAll(P.c) ? 'Materiali insufficienti' : P.bench && !nearBench() ? 'Serve un banco da lavoro vicino' : 'Non c\'è spazio qui', '#ff6a5a'); return; }
   for (const k in P.c) take(k, P.c[k]);
-  addBuild({ id: G.bid++, k: b.k, x: b.x, z: b.z, rot: b.rot, hp: P.hp }); syncBuilds(); SFX.build(); gainXP(3);
+  addBuild({ id: G.bid++, k: b.k, x: b.x, z: b.z, rot: b.rot, hp: P.hp, gt: G.t }); syncBuilds(); SFX.build(); gainXP(3);
   noise(b.x, b.z, 7, true); save();
   if (!hasAll(P.c)) { toast('Materiali finiti'); stopBuild(); }
 };
 
 /* ================= AZIONI ================= */
-const LABEL = { revive: 'Rialza', cook: 'Cuoci', climb: 'Sali', read: 'Leggi', talk: 'Parla', grab: 'Raccogli', chop: 'Taglia', mine: 'Scava', pick: 'Raccogli', search: 'Fruga', open: 'Apri', drink: 'Bevi', sleep: 'Dormi', bench: 'Banco', table: 'Abilità', none: '' };
-const CTXI = { revive: '🩹', cook: '🍖', climb: '🪜', read: '📜', talk: '💬', grab: '✋', chop: '🪓', mine: '⛏️', pick: '🫐', search: '🔍', open: '📦', drink: '💧', sleep: '🛏️', bench: '🔨', table: '📖', none: '✋' };
+const LABEL = { exit: 'Scendi', car: 'Auto', locked: 'Chiuso', harvest: 'Raccogli', grow: 'Cresce…', fish: 'Pesca', revive: 'Rialza', cook: 'Cuoci', climb: 'Sali', read: 'Leggi', talk: 'Parla', grab: 'Raccogli', chop: 'Taglia', mine: 'Scava', pick: 'Raccogli', search: 'Fruga', open: 'Apri', drink: 'Bevi', sleep: 'Dormi', bench: 'Banco', table: 'Abilità', none: '' };
+const CTXI = { exit: '🚪', car: '🚗', locked: '🔒', harvest: '🌱', grow: '🌱', fish: '🎣', revive: '🩹', cook: '🍖', climb: '🪜', read: '📜', talk: '💬', grab: '✋', chop: '🪓', mine: '⛏️', pick: '🫐', search: '🔍', open: '📦', drink: '💧', sleep: '🛏️', bench: '🔨', table: '📖', none: '✋' };
 function context() {
   const p = G.p, w = weapon(), wr = w ? (w.gun && !count('munizioni') ? 1.6 : w.rng) : 1.6;
   let best = null, bd = 1e9;
+  if (S.drive) return { k: 'exit', tg: S.drive };
   for (const n of npcs) if (n.down != null && Math.hypot(n.x - p.x, n.z - p.z) < 2.2) return { k: 'revive', tg: n };
   for (const n of npcs) { if (n.down != null || n.hostile || n.stealing || (n.type === 'bandit' && !n.paid)) continue; const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 2.2 && d < bd) { bd = d; best = { k: 'talk', tg: n }; } }
   if (best) return best;
   bd = 2.4;
   for (const ch of chunks.values()) {
     if (Math.abs(ch.ox - p.x) > CS || Math.abs(ch.oz - p.z) > CS) continue;
-    for (const c of ch.conts) { const d = Math.hypot(c.ix - p.x, c.iz - p.z) - (c.car ? .4 : 0); if (d < 1.25 && G.cont[c.id] && G.contT && G.contT[c.id] != null && G.t - G.contT[c.id] > 3 * CYC && !G.cont[c.id].some(x => x)) { delete G.cont[c.id]; delete G.contT[c.id]; } if (d < 1.25 && d < bd) { bd = d; best = { k: G.cont[c.id] ? 'open' : 'search', tg: c }; } }
+    for (const c of ch.conts) { const d = Math.hypot(c.ix - p.x, c.iz - p.z) - (c.car ? .4 : 0); if (d < 1.25 && G.cont[c.id] && G.contT && G.contT[c.id] != null && G.t - G.contT[c.id] > 3 * CYC && !G.cont[c.id].some(x => x)) { delete G.cont[c.id]; delete G.contT[c.id]; } if (d < 1.25 && d < bd) { bd = d; best = { k: G.cont[c.id] ? 'open' : isLocked(c) && !hasBook('scasso') ? 'locked' : 'search', tg: c }; } }
     if (best) continue;
     for (const R of ch.res) {
       if (Math.abs(R.x - p.x) > 4 || Math.abs(R.z - p.z) > 4) continue;
@@ -1451,7 +1498,10 @@ function context() {
     for (const it of ch.ints || []) { if (it.k === 'read' && G.poi && G.poi['d' + it.P.id]) continue; const d = Math.hypot(it.x - p.x, it.z - p.z) - (it.r || 0); if (d < 1.6 && d < bd + .4) { bd = d; best = { k: it.k, tg: it }; } }
     for (const pk of ch.picks || []) { if (pk.done) continue; const d = Math.hypot(pk.x - p.x, pk.z - p.z); if (d < 1.4 && d < bd + .3) { bd = d; best = { k: 'grab', tg: pk }; } }
   }
-  if (count('carne') && nearFlame(2.6) && bd > .8) { bd = .8; best = { k: 'cook', tg: G.p }; }
+  if ((count('carne') || count('pesce')) && nearFlame(2.6) && bd > .8) { bd = .8; best = { k: 'cook', tg: G.p }; }
+  { const car = nearCar(); if (car && bd > 1) { bd = 1; best = { k: 'car', tg: car }; } }
+  for (const b of builds) if (b.k === 'orto' && Math.hypot(b.x - p.x, b.z - p.z) < 1.8 && bd > .9) { bd = .9; best = { k: ortoReady(b) ? 'harvest' : 'grow', tg: b }; }
+  if (!best && count('canna') && fishSpot()) best = { k: 'fish', tg: p };
   for (const k in evObjs) { const c = evObjs[k].cont, d = Math.hypot(c.ix - p.x, c.iz - p.z); if (d < 2 && d < bd + .5) { bd = d; best = { k: G.cont[c.id] ? 'open' : 'search', tg: c }; } }
   for (const f of feasts) { const c = f.c, d = Math.hypot(c.x - p.x, c.z - p.z); if (d < 1.8 && d < bd + .5) { bd = d; best = { k: G.cont[c.id] ? 'open' : 'search', tg: c }; } }
   for (const cp of corpses) { const d = Math.hypot(cp.c.x - p.x, cp.c.z - p.z); if (d < 1.8 && d < bd + .5 && G.cont[cp.c.id]) { bd = d; best = { k: 'open', tg: cp.c }; } }
@@ -1489,7 +1539,7 @@ function hitFoe(z, dmg, sneaky, push) {
   floater(z.x, 2.3, z.z, String(dmg), sneaky ? '#9fd67a' : '#ffd36a'); blood(z.x, z.z);
   if (z.isNpc) { npcHit(z, dmg, true); return; }
   if (z.isAn) { animalHit(z, dmg); return; }
-  z.hp -= dmg; z.hit = .18;
+  z.hp -= dmg; z.hit = .18; juiceHit(dmg, z.hp <= 0, z.T && (z.T.boss || z.type === 'brute'));
   if (push) { const d = Math.hypot(z.x - p.x, z.z - p.z) || 1; z.x += (z.x - p.x) / d * push; z.z += (z.z - p.z) / d * push; z.stun = .35; }
   if (z.hp <= 0) killZombie(z, true); else { z.state = 'chase'; z.last = G.t; z.tx = p.x; z.tz = p.z; }
 }
@@ -1513,9 +1563,9 @@ function attack() {
   face(z.x, z.z);
   if (w && w.gun) { SFX.hit(false); hitFoe(z, 8 * fm, false, .5); noise(p.x, p.z, 7, true); return; }
   if (z.isNpc) { const sn = !z.hostile && !z.stealing; SFX.hit(sn); wear(); noise(p.x, p.z, 7, true); hitFoe(z, (w ? w.dmg : 8) * (sn ? 2 : 1) * fm, sn, 0); return; }
-  const sneaky = z.state !== 'chase', dmg = (w ? w.dmg : 8) * (sneaky ? 3 : 1) * fm;
+  const sneaky = z.state !== 'chase', dmg = (w ? w.dmg : 8) * (sneaky ? 3 * (hasBook('furtivo') ? 1.5 : 1) : 1) * fm;
   wear(); SFX.hit(sneaky); if (sneaky) floater(z.x, 2.8, z.z, 'Colpo furtivo!', '#9fd67a');
-  noise(p.x, p.z, sneaky ? 4 : 7, !sneaky); hitFoe(z, dmg, sneaky, .7);
+  noise(p.x, p.z, sneaky ? 4 : 7, !sneaky); hitFoe(z, dmg, sneaky, w && w.dmg >= 25 ? 1.1 : .7);
 }
 // effetti: arco del fendente, lampo dello sparo, cerchio della portata, segno sul bersaglio, linea di mira
 const FXM = (c, o) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: T.DoubleSide });
@@ -1549,6 +1599,12 @@ function act() {
   if (c.k === 'table') { S.hold = false; openSkills(); return; }
   if (c.k === 'sleep') { S.hold = false; sleep(); return; }
   if (c.k === 'talk') { S.hold = false; openDialog(c.tg); return; }
+  if (c.k === 'exit') { S.hold = false; S.cd = .6; exitCar(); return; }
+  if (c.k === 'car') { S.hold = false; S.cd = .5; carMenu(c.tg); return; }
+  if (c.k === 'locked') { S.hold = false; S.cd = 1; toast('🔒 È chiuso a chiave. Ti servirebbe il libro «Scassinare per principianti»', '#ffb48a'); return; }
+  if (c.k === 'grow') { S.hold = false; S.cd = 1; toast('🌱 Sta ancora crescendo', '#9fd67a'); return; }
+  if (c.k === 'harvest') { S.hold = false; S.cd = .6; c.tg.gt = G.t; syncBuilds(); gain('bacche', 3 + ((RND() * 3) | 0), c.tg.x, c.tg.z, 1.2); SFX.pickup(); save(); return; }
+  if (c.k === 'fish') { S.hold = false; goFish(); return; }
   if (c.k === 'revive') { S.hold = false; S.cd = .6; reviveNpc(c.tg); return; }
   if (c.k === 'cook') { S.hold = false; S.cd = .6; cookMeat(); return; }
   if (c.k === 'climb') { S.hold = false; S.cd = 1; towerView(c.tg.P); return; }
@@ -1561,7 +1617,7 @@ function act() {
   if (c.k === 'chop') { SFX.chop(); const ax = w && w.tool === 'axe'; if (!ax) { S.cd = .8; if (!S.tipAxe) { S.tipAxe = 1; toast('A mani nude raccogli solo qualche ramo: serve un\'ascia', '#ffd36a'); } if (RND() < .4) gain('legno', 1, R.x, R.z, 2.5); noise(p.x, p.z, 3, false); return; } gainXP(1); const n = 2; if (gain('legno', n, R.x, R.z, 2.5)) { R.hp -= n; wear(); } noise(p.x, p.z, 6, true); if (R.hp <= 0) { SFX.fell(); R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
   else if (c.k === 'mine') { SFX.stone(); const pk = w && w.tool === 'pick'; if (!pk) { S.cd = .8; if (!S.tipPick) { S.tipPick = 1; toast('A mani nude raccogli solo qualche sasso: serve un piccone', '#ffd36a'); } if (RND() < .4) gain('pietra', 1, R.x, R.z, 1.5); noise(p.x, p.z, 3, false); return; } gainXP(1); const n = G.eq.mano.id === 'picconef' ? 3 : 2; if (gain('pietra', n, R.x, R.z, 1.5)) { R.hp -= n; wear(); } noise(p.x, p.z, 7, true); if (R.hp <= 0) { R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
   else if (c.k === 'pick') { SFX.rustle(); if (gain('bacche', 2 + ((RND() * 2) | 0), R.x, R.z, 1.4)) { R.berries = false; G.taken[R.id] = G.t; setInst(R, false, true); } noise(p.x, p.z, 1.5, false); }
-  else if (c.k === 'drink') { SFX.drink(); p.thi = Math.min(100, p.thi + 22); floater(p.x, 2.2, p.z, '+sete', '#5fb0d9'); S.cd = .7; noise(p.x, p.z, 2, false); }
+  else if (c.k === 'drink') { if (G.mode === 'storia') SF().drink = 1; SFX.drink(); p.thi = Math.min(100, p.thi + 22); floater(p.x, 2.2, p.z, '+sete', '#5fb0d9'); S.cd = .7; noise(p.x, p.z, 2, false); }
 }
 function sleep() {
   if (nightW < .5) { toast('Dormi solo di notte'); return; }
@@ -1581,11 +1637,14 @@ function roll(k) {
   const T2 = LOOT[k], out = [];
   if (RND() < T2.empty * (1 - .15 * sk('saccheggio'))) return out;
   for (const [id, a, b, ch] of T2.t) if (RND() < ch) addTo(out, id, pick(a, b), 6);
+  bookDrops(k, out);
   return out;
 }
 function finishSearch(c) {
   S.search = null; bA.style.setProperty('--p', 0); S.hold = false;
-  G.cont[c.id] = c.looted && RND() < .75 ? [] : roll(c.k); G.contT = G.contT || {}; G.contT[c.id] = G.t; G.loots++; gainXP(3, c.x, c.z); if (c.looted && !G.cont[c.id].length && !S.tipLoot) { S.tipLoot = 1; toast('Qualcuno è passato prima di te…', '#c9c0aa'); }
+  G.cont[c.id] = c.looted && RND() < .75 ? [] : roll(c.k);
+  if (isLocked(c)) { for (const s2 of roll(c.k)) addTo(G.cont[c.id], s2.id, s2.n, 6); if (!G.cont[c.id].length) G.cont[c.id] = roll(c.k); }
+  if (c.depot) { G.cont[c.id] = [{ id: 'libro_fabbro', n: 1 }, { id: 'fucile', n: 1, d: 140 }, { id: 'munizioni', n: 14 }, { id: 'medkit', n: 2 }, { id: 'cibo', n: 4 }, { id: 'tanica', n: 1 }]; if (G.mode === 'storia') SF().proof = 1; } G.contT = G.contT || {}; G.contT[c.id] = G.t; G.loots++; gainXP(3, c.x, c.z); if (c.looted && !G.cont[c.id].length && !S.tipLoot) { S.tipLoot = 1; toast('Qualcuno è passato prima di te…', '#c9c0aa'); }
   if (c.mesh) c.mesh.geometry = GEO.crate[1];
   if (!G.cont[c.id].length) { toast('Vuoto. Niente di utile.'); floater(c.x, 2, c.z, 'vuoto', '#a89f8a'); save(); return; }
   openContainer(c, 6); save();
@@ -1691,6 +1750,7 @@ function updateNpcs(dt, night, hidden) {
   const p = G.p, bench = builds.find(b => b.k === 'banco');
   for (let i = npcs.length - 1; i >= 0; i--) {
     const n = npcs[i], dx = p.x - n.x, dz = p.z - n.z, d = Math.hypot(dx, dz); n.d = d; n.cd -= dt; n.hit = (n.hit || 0) - dt;
+    if (n.ride) continue;
     if (n.down != null) { n.down -= dt; if (n.down <= 0) { n.down = null; npcDie(n); } continue; }
     if (d > 60 && !n.follow) { if (n.stealing) G.npcGone[n.id] = 1; removeNpc(n); continue; }
     let tx = null, tz = null, sp = 0, st = n.sit ? 'sit' : 'idle';
@@ -1760,7 +1820,8 @@ function openDialog(n, mode) {
     ]);
   }
   if (n.follow) return followerMenu(n);
-  if (n.type === 'guard') return dlgShow(n, n.id === 'roccaCapo' ? 'Sei ancora qui? Sparisci, prima che cambi idea.' : (G.mode === 'estrema' ? 'Mi dispiace, amico. Non posso aiutarti. Il Capo ci guarda.' : 'Shh! Non farti vedere con me. Le pile le trovi nei distributori, nelle ferramenta e sugli zombie.'), [{ t: 'Ciao', f: dlgClose }]);
+  if (n.type === 'guard') return guardTalk(n);
+  if (false) return dlgShow(n, n.id === 'roccaCapo' ? 'Sei ancora qui? Sparisci, prima che cambi idea.' : (G.mode === 'estrema' ? 'Mi dispiace, amico. Non posso aiutarti. Il Capo ci guarda.' : 'Shh! Non farti vedere con me. Le pile le trovi nei distributori, nelle ferramenta e sugli zombie.'), [{ t: 'Ciao', f: dlgClose }]);
   greet(n);
 }
 function tradeMenu(n) {
@@ -1810,7 +1871,7 @@ addEventListener('keyup', e => { const k = e.key.toLowerCase(); S.keys[k] = fals
 addEventListener('blur', () => { S.keys = {}; S.hold = false; S.atk = false; });
 
 /* ================= SALVATAGGIO ================= */
-function save() { if (!G || S.dead) return; saveFollowers(); try { localStorage.setItem(SAVE, JSON.stringify(G)); } catch (_) {} }
+function save() { if (!G || S.dead) return; saveFollowers(); try { localStorage.setItem(saveKey(G.mode), JSON.stringify(G)); } catch (_) {} }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE)); return s && s.v === 2 ? s : null; } catch (_) { return null; } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
@@ -1826,18 +1887,19 @@ function step(dt) {
   let jy = S.joy.y + ((S.keys.s || S.keys.arrowdown) ? 1 : 0) - ((S.keys.w || S.keys.arrowup) ? 1 : 0);
   const jm = Math.hypot(jx, jy); if (jm > 1) { jx /= jm; jy /= jm; } S.jm = jm;
   if (S.search && jm > .4) cancelSearch('Interrotto');
-  const moving = jm > .15 && !S.search;
+  const moving = jm > .15 && !S.search && !S.drive;
   if (moving) {
     const Y = S.yaw, fx = -Math.sin(Y), fz = -Math.cos(Y), rx = Math.cos(Y), rz = -Math.sin(Y);
-    const mx = rx * jx - fx * jy, mz = rz * jx - fz * jy, sp = (S.sneak ? 2.1 : 4.6) * Math.min(1, jm) * (1 + .07 * sk('corsa'));
+    const mx = rx * jx - fx * jy, mz = rz * jx - fz * jy, sp = (S.sneak ? 2.1 * (hasBook('furtivo') ? 1.35 : 1) : 4.6) * Math.min(1, jm) * (1 + .07 * sk('corsa'));
     p.x += mx * sp * dt; p.z += mz * sp * dt; p.rot = Math.atan2(mx, mz); S.walk += dt * sp * 2.2;
     S.stepT = (S.stepT || 0) - dt * sp; if (S.stepT <= 0) { S.stepT = 1.6; SFX.step(S.inside ? 'wood' : onRoad(p.x, p.z) ? 'asphalt' : 'grass', S.sneak); }
     S.noiseT -= dt; if (S.noiseT <= 0 && !S.sneak) { S.noiseT = .5; noise(p.x, p.z, (jm > .7 ? 6 : 4) * (G.eq.piedi ? .75 : 1) * (1 - .12 * sk('furtivita')), false); }
   }
-  collide(p, .36, false);
+  if (S.drive) driveTick(dt, jx, jy); else collide(p, .36, false);
+  if (p.hp < (S.lhp ?? p.hp) - 2) S.shake = Math.max(S.shake || 0, Math.min(.5, (S.lhp - p.hp) / 40 + .12)); S.lhp = p.hp;
   S.cd -= dt; S.sw -= dt; S.hurt -= dt;
   if (S.hold && !S.build && S.ctx && S.ctx.k !== 'none') act();
-  if (S.atk && !S.build) attack();
+  if (S.atk && !S.build && !S.drive) attack();
   if (S.tgt && S.atk && S.tgt.hp > 0 && !moveDir()) face(S.tgt.x, S.tgt.z);
   if (S.search) {
     const s = S.search, c = s.c; s.t += dt; s.nt -= dt;
@@ -1856,7 +1918,8 @@ function step(dt) {
   if (S.sneak) for (const c2 of chunks.values()) for (const h of c2.hide || []) if (p.x > h.x0 && p.x < h.x1 && p.z > h.z0 && p.z < h.z1) hidden = true;
   if (S.sneak) for (const c2 of chunks.values()) { if (Math.abs(c2.ox - p.x) > CS || Math.abs(c2.oz - p.z) > CS) continue; for (const R of c2.res) if (R.k === 'bush' && Math.abs(R.x - p.x) < 1.3 && Math.abs(R.z - p.z) < 1.3 && Math.hypot(R.x - p.x, R.z - p.z) < 1.2) { hidden = true; break; } if (hidden) break; }
   const ch = chunkAt(p.x, p.z), night = nightW > .5, want = Math.min(16, (night ? 10 : 4) + (ch && ch.biome === 'town' ? 3 : 0) + Math.floor(G.t / CYC));
-  eventTick(dt); watchTick(dt); worldTick(dt); lifeTick(dt); folkTick(dt); partyTick(dt);
+  eventTick(dt); watchTick(dt); worldTick(dt); lifeTick(dt); folkTick(dt); partyTick(dt); carTick(dt); trapTick(dt);
+  S.stT = (S.stT || 0) - dt; if (S.stT <= 0) { S.stT = .5; storyTick(); pageTick(); depotTick(); questLine(); }
   S.spawnT -= dt;
   if (zs.length < want && S.spawnT <= 0) {
     S.spawnT = night ? 1.5 : 4;
@@ -1925,7 +1988,7 @@ function die() {
     const items = [...G.inv, ...Object.values(G.eq)].filter(x => x); const id = 'zaino' + (G.cid = (G.cid || 0) + 1); G.cont[id] = items; G.inv = Array(4).fill(null); for (const k in G.eq) G.eq[k] = null;
     (G.ev = G.ev || []).push({ id, kind: 'start', x: G.p.x, z: G.p.z, t0: G.t, reward: 1, bag: 1 }); G.p.dead = 1; save();
     $('dsum').textContent = `Il tuo zaino è rimasto dove sei caduto, segnato sulla mappa. Rinasci ${builds.some(b => b.k === 'letto') ? 'nel tuo letto' : 'al punto di partenza'}.`; $('bAgain').textContent = 'Rinasci';
-  } else { try { localStorage.removeItem(SAVE); } catch (_) {} $('bAgain').textContent = 'Nuovo mondo'; }
+  } else { try { localStorage.removeItem(saveKey(G.mode)); } catch (_) {} $('bAgain').textContent = 'Nuovo mondo'; }
   $('dsum').textContent = `Sei sopravvissuto fino al giorno ${Math.floor(G.t / CYC) + 1}, hai frugato ${G.loots} posti e abbattuto ${G.kills} zombie.`;
   if (hero.kind === 'mx') { playA(hero, 'die', .2, true); setTimeout(() => { if (S.dead) $('dead').hidden = false; }, 2600); } else $('dead').hidden = false;
 }
@@ -1992,7 +2055,8 @@ function animate(dt, t) {
   for (let i = fls.length - 1; i >= 0; i--) { const f = fls[i]; f.t -= dt; f.y += dt * .9; const [x, y] = toScreen(f.x, f.y, f.z); f.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; f.e.style.opacity = Math.min(1, f.t * 1.5); if (f.t <= 0) { f.e.remove(); fls.splice(i, 1); } }
   camYaw = lerpAngle(camYaw, S.yaw, Math.min(1, dt * 12));
   const el = S.inside ? 1.05 : .95, r = (innerWidth < innerHeight ? 19 : 17) * (S.zoom || 1) * (S.zoomSet || 1);
-  cam.position.set(p.x + Math.sin(camYaw) * Math.cos(el) * r, Math.sin(el) * r, p.z + Math.cos(camYaw) * Math.cos(el) * r); cam.lookAt(p.x, .8, p.z);
+  const rr = r * (S.drive ? 1.35 : 1); cam.position.set(p.x + Math.sin(camYaw) * Math.cos(el) * rr, Math.sin(el) * rr, p.z + Math.cos(camYaw) * Math.cos(el) * rr); cam.lookAt(p.x, .8, p.z);
+  if (S.shake > 0) { S.shake = Math.max(0, S.shake - dt * 2.2); const a = S.shake * S.shake * .9; cam.position.x += (Math.random() - .5) * a; cam.position.y += (Math.random() - .5) * a; cam.position.z += (Math.random() - .5) * a; }
 }
 const mctx = $('map').getContext('2d');
 function drawMap() {
@@ -2019,7 +2083,7 @@ function drawMap() {
   }
   { const edge = (x, z) => { const dx = x - p.x, dz = z - p.z; let mx = (dx * cy - dz * sy) * sc, my = (dx * sy + dz * cy) * sc; const m = Math.hypot(mx, my), lim = W / 2 - 12; if (m > lim) { mx *= lim / m; my *= lim / m; } return [W / 2 + mx, W / 2 + my]; };
     for (const ch of chunks.values()) { const P = ch.poi; if (!P || !G.poi || G.poi[P.id] !== 'f') continue; const [x, y] = edge(P.x, P.z); c.fillStyle = 'rgba(0,0,0,.6)'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.fillStyle = '#e8dcc0'; c.font = '700 11px system-ui,sans-serif'; c.fillText(POI_IC[P.k], x, y + 1); }
-    for (const sg of S.sig || []) { const [x, y] = edge(sg.x, sg.z); c.fillStyle = 'rgba(0,0,0,.7)'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.fillStyle = sg.known ? '#ffd36a' : sg.s === 'smoke' ? '#c9c0aa' : '#ff6a5a'; c.font = '800 13px system-ui,sans-serif'; c.fillText(sg.known ? '?' : sg.s === 'smoke' ? '≋' : '✦', x, y + 1); } }
+    for (const sg of S.sig || []) { const [x, y] = edge(sg.x, sg.z); c.fillStyle = 'rgba(0,0,0,.7)'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.fillStyle = sg.s === 'quest' ? '#ffcc00' : sg.s === 'animal' ? '#c9a070' : sg.known ? '#ffd36a' : sg.s === 'smoke' ? '#c9c0aa' : '#ff6a5a'; c.font = '800 13px system-ui,sans-serif'; c.fillText(sg.s === 'quest' ? '★' : sg.s === 'animal' ? '🐾' : sg.known ? '?' : sg.s === 'smoke' ? '≋' : '✦', x, y + 1); } }
   for (const mk of G.marks || []) { const dx = mk.x - p.x, dz = mk.z - p.z; let mx = (dx * cy - dz * sy) * sc, my = (dx * sy + dz * cy) * sc; const m = Math.hypot(mx, my), lim = W / 2 - 12, out = m > lim; if (out) { mx *= lim / m; my *= lim / m; } c.fillStyle = '#6ad0ff'; c.beginPath(); c.arc(W / 2 + mx, W / 2 + my, 9, 0, 7); c.fill(); c.fillStyle = '#05202c'; c.fillText(mk.n, W / 2 + mx, W / 2 + my + 1); if (out) { c.fillStyle = '#fff'; c.font = '700 10px system-ui'; c.fillText(Math.round(Math.hypot(dx, dz)) + 'm', W / 2 + mx * .78, W / 2 + my * .78); c.font = '800 13px system-ui,sans-serif'; } }
   for (const ev of G.ev || []) { if (ev.kind === 'start' || (G.cont[ev.id] && !G.cont[ev.id].some(x => x))) continue; const dx = ev.x - p.x, dz = ev.z - p.z; let mx = (dx * cy - dz * sy) * sc, my = (dx * sy + dz * cy) * sc; const m = Math.hypot(mx, my), lim = W / 2 - 12; if (m > lim) { mx *= lim / m; my *= lim / m; } const pulse = 9 + Math.sin(performance.now() / 200) * 2; c.fillStyle = 'rgba(0,0,0,.7)'; c.beginPath(); c.arc(W / 2 + mx, W / 2 + my, pulse, 0, 7); c.fill(); c.strokeStyle = '#ff5a4a'; c.lineWidth = 2.5; c.stroke(); c.fillStyle = '#ffd36a'; c.fillText(ev.kind === 'drop' ? '▼' : '✈', W / 2 + mx, W / 2 + my + 1); }
   c.save(); c.translate(W / 2, W / 2); c.rotate(PI - p.rot + camYaw); c.fillStyle = '#efe6d2'; c.beginPath(); c.moveTo(0, -9); c.lineTo(6, 6); c.lineTo(0, 3); c.lineTo(-6, 6); c.closePath(); c.fill(); c.restore();
@@ -2029,9 +2093,10 @@ addEventListener('resize', resize); resize();
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; const t = now / 1000;
-  if (G && !S.paused) step(dt);
+  const gdt = S.hitstop > 0 ? (S.hitstop -= dt, dt * .08) : dt;
+  if (G && !S.paused) step(gdt);
   if (G) {
-    light(t); animate(dt, t); if (S.intro) introTick(dt); renderPreview(dt);
+    light(t); animate(gdt, t); if (S.intro) introTick(dt); renderPreview(dt);
     S.uiT -= dt; if (S.uiT <= 0) { S.uiT = .2; bars(); hotbar(); if (S.ctx) { const k = S.ctx.k; if (bA.dataset.k !== k) { bA.dataset.k = k; bA.innerHTML = `<em>${CTXI[k]}</em><small>${LABEL[k]}</small>`; bA.classList.toggle('off', k === 'none'); } }
       const wid = G.eq.mano ? G.eq.mano.id : 'pugni', am = weapon() && weapon().gun ? count('munizioni') : -1, sig = wid + '|' + am; if (bK.dataset.s !== sig) { bK.dataset.s = sig; bK.innerHTML = (wid === 'pugni' ? '<em>👊</em>' : ico(wid)) + (am >= 0 ? `<b class="ammo${am ? '' : ' no'}">${am}</b>` : ''); } }
     S.mapT -= dt; if (S.mapT <= 0) { S.mapT = .3; drawMap(); }
@@ -2041,7 +2106,7 @@ function loop(now) {
 }
 
 /* ================= AVVIO ================= */
-function clearWorld() {
+function clearWorld() { clearCars(); if (hero && hero.g) hero.g.visible = true;
   for (const [k, ch] of chunks) dropChunk(k, ch);
   while (zs.length) killZombie(zs[0], false); while (builds.length) removeBuild(builds[0]);
   fls.forEach(f => f.e.remove()); fls.length = 0; S.inside = null; for (const k in evObjs) { scene.remove(evObjs[k].g); delete evObjs[k]; } S.horde = null; const he = $('horde'); if (he) he.hidden = true;
@@ -2055,22 +2120,21 @@ function begin(g) {
   for (const f of G.followers) spawnNpc(Object.assign({}, f, { x: G.p.x - 1.5 - RND(), z: G.p.z - 1.5 - RND(), follow: true, chunk: 'follow' }));
   updateChunks(); bars(); xpBar(); hotSig = ''; hotbar(); drawMap(); applySettings();
   $('start').hidden = true; $('dead').hidden = true; S.paused = false;
-  S.wOn = null; G.marks = G.marks || []; G.mode = G.mode || 'normale';
+  S.wOn = null; G.marks = G.marks || []; G.mode = G.mode === 'normale' || !G.mode ? 'libera' : G.mode; S.drive = null; G.books = G.books || {}; G.cars = G.cars || {}; if (G.mode === 'storia') storyStart();
   if (!G.intro && G.t < 25) startIntro(); else toast('Giorno ' + (Math.floor(G.t / CYC) + 1) + '.');
   save();
 }
-$('bNew').onclick = () => begin(newG('normale'));
-$('bExt').onclick = () => begin(newG('estrema'));
+for (const m of ['storia', 'libera', 'estrema']) { $('n_' + m).onclick = () => newMode(m); $('c_' + m).onclick = () => { const s = loadMode(m); begin(s || newG(m)); }; }
 $('mapw').onclick = () => markMenu();
-$('bCont').onclick = () => { const s = loadSave(); begin(s || newG()); };
+
 $('bAgain').onclick = () => {
   if (G && G.mode !== 'estrema' && G.p.dead) { const bed = builds.find(b => b.k === 'letto'); G.p.dead = 0; G.p.x = bed ? bed.x + 1 : ROCCA.P1[0]; G.p.z = bed ? bed.z + 1 : ROCCA.P1[1]; G.p.hp = 70; G.p.hun = Math.max(G.p.hun, 50); G.p.thi = Math.max(G.p.thi, 50); while (zs.length) killZombie(zs[0], false); begin(G); return; }
-  begin(newG(G ? G.mode : 'normale'));
+  begin(newG(G ? G.mode : 'libera'));
 };
 const sv = loadSave();
-if (sv) { $('bCont').hidden = false; $('bNew').classList.add('alt'); $('startNote').textContent = `Partita salvata: giorno ${Math.floor(sv.t / CYC) + 1}`; }
-$('bNew').disabled = $('bCont').disabled = $('bExt').disabled = true;
-loadAssets(f => { $('loadMsg').textContent = 'Carico i modelli… ' + Math.round(f * 100) + '%'; }).then(() => { $('load').remove(); $('bNew').disabled = $('bCont').disabled = $('bExt').disabled = false; });
+setTimeout(refreshStart, 0);
+const MBTN = () => document.querySelectorAll('#start .mb button'); MBTN().forEach(b => b.disabled = true);
+loadAssets(f => { $('loadMsg').textContent = 'Carico i modelli… ' + Math.round(f * 100) + '%'; }).then(() => { $('load').remove(); MBTN().forEach(b => b.disabled = false); });
 /*<world>*/
 /* ================= MONDO VIVO: nomi, cartelli, cartelloni, luoghi tra un paese e l'altro ================= */
 const TOWNS = ['Valbruna', 'Montefosco', 'Borgorotto', 'Castelvecchio', 'Pianosecco', 'Roccasalda', 'San Ferdinando', 'Villanera', 'Pontelungo', 'Fontechiara', 'Collealto', 'Poggioverde', 'Torremara', 'Pratobello', 'Acquaviva', 'Serralunga', 'Casalfreddo', 'Campodoro', 'Rivalta', 'Sassonero', 'Montecupo', 'Lagoscuro', 'Vallerana', 'Borgofranco', 'Castelnuovo', 'Pietralba', 'Malvento', 'Santa Brigida', 'San Rocco', 'Ripalta', 'Cerreto', 'Fossombra', 'Monteferro', 'Valdicorte', 'Boscorotto', 'Ventoso', 'Terranera', 'Cardeto', 'Selvapiana', 'Morrovalle'];
@@ -2141,7 +2205,7 @@ const POI_IC = { incidente: '!', campeggio: '⛺', pozzo: '💧', frutteto: '�
 const POI_SMOKE = { elicottero: 1, incidente: 1, autofumo: 1 };
 const POI_GRAF = { pozzo: 'ACQUA PULITA', campeggio: 'CAMPO - SCORTE', frutteto: 'FRUTTA', elicottero: 'ELICOTTERO! ARMI', torre: 'TORRE: SI VEDE TUTTO', chiesa: 'RIFUGIO IN CHIESA', antenna: 'ANTENNA', campi: 'CAMPI: NASCONDETEVI NEL MAIS', pontile: 'BARCA AL LAGO' };
 function poiAt(cx, cz) {
-  if (Math.abs(cx) + Math.abs(cz) <= 2 || (cx === ROCCA.cx && cz === ROCCA.cz)) return null;
+  if (Math.abs(cx) + Math.abs(cz) <= 2 || (cx === ROCCA.cx && cz === ROCCA.cz) || (cx === DEPOT.cx && cz === DEPOT.cz)) return null;
   const b = biomeOf(cx, cz); if (b === 'town') return null;
   const rX = roadX(cx, cz), rZ = roadZ(cx, cz); if (rX && rZ) return null;
   const r = rng(hi(cx, cz, G.seed + 333)), v = r(); let k = null;
@@ -2455,12 +2519,14 @@ function worldTick(dt) {
     if (G.poi[P.id] === 'k' || vis) { sig.push({ x: P.x, z: P.z, k: P.k, known: G.poi[P.id] === 'k', s }); if (vis && !S.sigSeen[P.id] && G.poi[P.id] !== 'k') { S.sigSeen[P.id] = 1; toast(s === 'smoke' ? 'Vedi una colonna di fumo in lontananza…' : 'Una luce rossa lampeggia nel buio, lontano…', '#c9c0aa'); } }
   }
   folkSignals(sig);
+  if (hasBook('caccia')) for (const a of ans) if ((a.k === 'cervo' || a.k === 'coniglio') && a.d > 6 && a.d < 50) sig.push({ x: a.x, z: a.z, k: 'animale', s: 'animal' });
+  storySig(sig);
   S.sig = sig;
 }
 function compassMarks() {
   const box = $('compass'); if (!box || box.hidden) return; const sig = S.sig || [], p = G.p, cy = Math.cos(camYaw), sy = Math.sin(camYaw);
-  while (CMP.length < Math.min(6, sig.length)) { const e = document.createElement('b'); e.className = 'cmk'; box.appendChild(e); CMP.push(e); }
-  CMP.forEach((e, i) => { const s = sig[i]; if (!s) { e.style.display = 'none'; return; } const dx = s.x - p.x, dz = s.z - p.z, mx = dx * cy - dz * sy, my = dx * sy + dz * cy, a = Math.atan2(my, mx); e.style.display = ''; e.textContent = s.known ? '?' : s.s === 'smoke' ? '≋' : '✦'; e.style.left = (30 + Math.cos(a) * 28) + 'px'; e.style.top = (30 + Math.sin(a) * 28) + 'px'; e.style.color = s.known ? '#ffd36a' : s.s === 'smoke' ? '#c9c0aa' : '#ff6a5a'; });
+  while (CMP.length < Math.min(8, sig.length)) { const e = document.createElement('b'); e.className = 'cmk'; box.appendChild(e); CMP.push(e); }
+  CMP.forEach((e, i) => { const s = sig[i]; if (!s) { e.style.display = 'none'; return; } const dx = s.x - p.x, dz = s.z - p.z, mx = dx * cy - dz * sy, my = dx * sy + dz * cy, a = Math.atan2(my, mx); e.style.display = ''; e.textContent = s.s === 'quest' ? '★' : s.s === 'animal' ? '🐾' : s.known ? '?' : s.s === 'smoke' ? '≋' : '✦'; e.style.left = (30 + Math.cos(a) * 28) + 'px'; e.style.top = (30 + Math.sin(a) * 28) + 'px'; e.style.color = s.s === 'quest' ? '#ffcc00' : s.s === 'animal' ? '#c9a070' : s.known ? '#ffd36a' : s.s === 'smoke' ? '#c9c0aa' : '#ff6a5a'; e.style.fontSize = s.s === 'quest' ? '15px' : ''; });
 }
 /*</world>*/
 /*<life>*/
@@ -2577,7 +2643,7 @@ function animalTick(dt) {
   for (let i = ans.length - 1; i >= 0; i--) {
     const a = ans[i], dx = a.x - p.x, dz = a.z - p.z, d = Math.hypot(dx, dz); a.d = d; a.t -= dt; a.hit -= dt; a.cd -= dt;
     if (d > 75 || (a.k === 'cane' && !night && a.state !== 'chase' && d > 25)) { removeAnimal(a); continue; }
-    const see = a.see * (S.sneak ? .45 : 1) * wxSight();
+    const see = a.see * (S.sneak ? .45 : 1) * wxSight() * (a.k !== 'cane' && hasBook('caccia') ? .55 : 1);
     let sp = 0, tx = a.x, tz = a.z;
     if (a.k === 'corvo') {
       if (a.state === 'peck') { if (d < see || zs.some(z => Math.abs(z.x - a.x) < 3 && Math.abs(z.z - a.z) < 3)) flush(a); else if (a.t <= 0) { a.t = .5 + RND() * 2; a.rot += (RND() - .5) * 2; a.hop = .25; } a.hop = Math.max(0, (a.hop || 0) - dt); a.y = Math.sin((a.hop || 0) * 12.5) * .12; }
@@ -2618,9 +2684,8 @@ function animalTick(dt) {
 /* --- cucinare la carne al fuoco --- */
 function nearFlame(r) { const p = G.p; return flames.some(f => Math.hypot(f.x - p.x, f.z - p.z) < r); }
 function cookMeat() {
-  const n = count('carne'); if (!n) return;
-  take('carne', n); const left = addItem('carnecotta', n); if (left) { addItem('carne', left); toast('Zaino pieno: cotta solo una parte', '#ffd36a'); }
-  SFX.craft(); toast('Hai cotto ' + (n - (left || 0)) + ' pezzi di carne', '#9fd67a'); gainXP(2, G.p.x, G.p.z); hotSig = '';
+  let tot = 0; for (const [raw, ck] of [['carne', 'carnecotta'], ['pesce', 'pescecotto']]) { const n = count(raw); if (!n) continue; take(raw, n); const left = addItem(ck, n); if (left) { addItem(raw, left); toast('Zaino pieno: cotto solo una parte', '#ffd36a'); } tot += n - (left || 0); }
+  if (!tot) return; SFX.craft(); toast('Hai cucinato ' + tot + (tot > 1 ? ' pezzi' : ' pezzo'), '#9fd67a'); gainXP(2, G.p.x, G.p.z); hotSig = '';
 }
 function lifeTick(dt) { wxTick(dt); animalTick(dt); }
 /*</life>*/
@@ -2895,7 +2960,7 @@ function genRocca(ch, occ) {
   // ante del cancello (si chiudono alla fine della scena)
   const doors = []; for (const sx of [-1, 1]) { const pv = new T.Group(); pv.position.set(ROCCA.gx + sx * 2.05, 0, Z1); const pb = buckets(); for (let i = 0; i < 4; i++) pb.add('planks', tpart(1.2, Bx(.48, 3, .14), '#ffffff', -sx * (.25 + i * .5), 1.5, 0)); pb.add('planks', tpart(1.2, Bx(2, .16, .18), '#ffffff', -sx * 1, .7, .08)); pb.add('planks', tpart(1.2, Bx(2, .16, .18), '#ffffff', -sx * 1, 2.3, .08)); const dm = bucketGroup(pb, ch); pv.add(dm); ch.group.add(pv); doors.push(pv); }
   ch.rocca = { doors, gate: { t: 'b', x: ROCCA.gx, z: Z1, hw: 2.1, hd: .4 } };
-  setGate(ch, !G.intro || G.intro.done);
+  setGate(ch, (!G.intro || G.intro.done) && !G.roccaOpen);
   // le guardie
   for (const [id, name, x, z, rot] of [['roccaCapo', 'Il Capo', ROCCA.x, ROCCA.z + 4, 0], ['roccaGuardia', 'Guardia Tommaso', ROCCA.gx + 1.6, Z1 - 1.6, PI]]) if (!npcs.some(q => q.id === id)) { const n = spawnNpc({ id, chunk: ch.cx + ',' + ch.cz, type: 'guard', name, x, z, hx: x, hz: z, rot, weapon: id === 'roccaGuardia' ? 'lancia' : null }); if (n) n.rot = rot; }
 }
@@ -2924,7 +2989,7 @@ function giveGifts() { if (G.intro.given) return; G.intro.given = true; if (!G.i
 function endIntro() {
   const I = G.intro; if (!I || I.done) return; I.done = true; giveGifts();
   G.p.x = ROCCA.P1[0]; G.p.z = ROCCA.P1[1]; G.p.rot = 0; hero.g.position.y = 0; hero.g.rotation.x = 0; playA(hero, 'idle', .3);
-  for (const ch of chunks.values()) setGate(ch, true);
+  for (const ch of chunks.values()) setGate(ch, !G.roccaOpen);
   const cp = introNpc('roccaCapo'), gd = introNpc('roccaGuardia'); if (cp) { cp.x = ROCCA.x; cp.z = ROCCA.z + 4; cp.rot = 0; } if (gd) { gd.x = ROCCA.gx + 1.6; gd.z = ROCCA.gz - 1.6; gd.rot = PI; }
   document.body.classList.remove('cine'); $('cine').hidden = true; S.paused = false; S.intro = false; hotSig = '';
   toast(I.normal ? 'Sei solo. Equipaggia lo smartwatch al polso: ti mostra la mappa finché ha batteria.' : 'Modalità estrema: niente aiuti, se muori perdi il mondo.', '#ffd36a');
@@ -2968,6 +3033,301 @@ function introTick(dt) {
 }
 $('cSkip').onclick = () => endIntro();
 /*</intro>*/
-window.ZM = { openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+/*<story>*/
+/* ================= MODALITÀ, SALVATAGGI SEPARATI ================= */
+const MODES = { storia: 'Storia', libera: 'Mondo libero', estrema: 'Una sola vita' };
+const saveKey = m => SAVE + '_' + (m || 'libera');
+function loadMode(m) { try { const s = JSON.parse(localStorage.getItem(saveKey(m))); return s && s.v === 2 ? s : null; } catch (_) { return null; } }
+// vecchio salvataggio unico → diventa "Mondo libero" (o "Una sola vita")
+(() => { try { const old = localStorage.getItem(SAVE); if (old) { const s = JSON.parse(old); const m = s.mode === 'estrema' ? 'estrema' : 'libera'; s.mode = m; if (!localStorage.getItem(saveKey(m))) localStorage.setItem(saveKey(m), JSON.stringify(s)); localStorage.removeItem(SAVE); } } catch (_) {} })();
+function refreshStart() {
+  for (const m of Object.keys(MODES)) { const sv = loadMode(m), b = $('c_' + m), n = $('n_' + m); if (b) { b.hidden = !sv; if (sv) b.textContent = 'Continua · giorno ' + (Math.floor(sv.t / CYC) + 1); } if (n) { n.textContent = sv ? 'Ricomincia' : 'Nuova partita'; n.dataset.arm = ''; } }
+}
+function newMode(m) {
+  const n = $('n_' + m);
+  if (loadMode(m) && n.dataset.arm !== '1') { n.dataset.arm = '1'; n.textContent = 'Tocca di nuovo: perdi la partita salvata'; setTimeout(() => { if (n.dataset.arm === '1') refreshStart(); }, 3500); return; }
+  begin(newG(m));
+}
+
+/* ================= LIBRI DI SOPRAVVIVENZA ================= */
+const BOOKS = {
+  patente: { n: 'La patente', d: 'Sai mettere in moto un\'auto con i cavi, se ha ruote, batteria e benzina.', hint: 'Officine, distributori, cruscotti delle auto' },
+  scasso: { n: 'Scassinare per principianti', d: 'Apri casseforti e armadietti chiusi a chiave: dentro c\'è il doppio.', hint: 'Polizia, banditi' },
+  soccorso: { n: 'Primo soccorso', d: 'Bende e kit medici curano il doppio.', hint: 'Farmacie, chiesette' },
+  trappole: { n: 'Trappole fai da te', d: 'Sblocca la trappola a punte e l\'allarme di lattine (scheda Base).', hint: 'Ferramenta, campeggi' },
+  caccia: { n: 'Il manuale del cacciatore', d: 'Gli animali ti notano molto meno e li vedi sulla bussola.', hint: 'Campeggi, librerie' },
+  cucina: { n: 'La cucina della nonna', d: 'Sblocca lo stufato: si cucina vicino al fuoco.', hint: 'Fattorie, credenze, librerie' },
+  orto: { n: 'Orto sul balcone', d: 'Sblocca l\'orto: ogni giorno ti dà bacche.', hint: 'Fattorie, frutteti' },
+  pesca: { n: 'Pesca per tutti', d: 'Sblocca la canna da pesca: peschi nei laghi.', hint: 'Barche sul lago, librerie' },
+  fabbro: { n: 'Il fabbro', d: 'Al banco forgi katana, elmetti e giubbotti di metallo.', hint: 'Bunker, depositi militari' },
+  furtivo: { n: 'L\'arte di non farsi notare', d: 'Accucciato vai più veloce e gli attacchi alle spalle fanno più male.', hint: 'Raro: ovunque' }
+};
+const BOOKLOOT = { garage: [['patente', .06]], benzina: [['patente', .05]], auto: [['patente', .015]], polizia: [['scasso', .14]], bandit: [['scasso', .06]], farmacia: [['soccorso', .12]], chiesa: [['soccorso', .1]], ferramenta: [['trappole', .12]], campeggio: [['trappole', .08], ['caccia', .08]], fattoria: [['orto', .12], ['cucina', .1]], frutteto: [['orto', .08]], credenza: [['cucina', .02]], libreria: [['cucina', .03], ['furtivo', .02], ['caccia', .02], ['orto', .02], ['pesca', .02], ['scasso', .01]], barca: [['pesca', .3]], motel: [['furtivo', .04]], militare: [['furtivo', .05], ['fabbro', .03]], bunker: [['fabbro', .1]], comodino: [['furtivo', .01]] };
+const hasBook = k => !!(G && G.books && G.books[k]);
+function learnBook(k) {
+  G.books = G.books || {}; if (G.books[k]) { toast('Questo libro l\'hai già letto: lo usi per accendere il fuoco', '#c9c0aa'); return; }
+  G.books[k] = G.t; SFX.levelup(); gainXP(15, G.p.x, G.p.z); hotSig = '';
+  sysDlg('📕 ' + BOOKS[k].n, 'Libro di sopravvivenza · ' + Object.keys(G.books).length + '/10', 'Hai imparato qualcosa di nuovo:\n' + BOOKS[k].d, [['Ottimo', dlgClose]]);
+  save();
+}
+function bookDrops(k, out) { if (!G) return; for (const [b, p] of BOOKLOOT[k] || []) if (!hasBook(b) && !out.some(s => s.id === 'libro_' + b) && RND() < p) out.push({ id: 'libro_' + b, n: 1 }); }
+// casseforti e armadietti chiusi a chiave
+const LOCKK = { armadio: .1, comodino: .08, credenza: .06, polizia: .35, militare: .25, garage: .08, motel: .1 };
+const isLocked = c => LOCKK[c.k] && !c.car && ((strHash(String(c.id)) % 1000) / 1000) < LOCKK[c.k];
+
+/* ================= STORIA: "FUORI DALLE MURA" =================
+   Il copione è qui sotto: capitoli, obiettivi, battute e premi. Si può cambiare liberamente. */
+const DEPOT = { cx: 4, cz: -22, x: 4 * 32 + 3, z: -22 * 32 + 2 };
+const SF = () => (G.sf = G.sf || {});
+const cntB = k => builds.filter(b => b.k === k).length;
+const STORY = [
+  { id: 'fuori', title: 'Capitolo 1 · Fuori dalle mura', intro: 'Ti hanno buttato fuori senza niente. Prima di tutto: restare vivi fino a domani.',
+    obj: [
+      { t: 'Bevi qualcosa', chk: () => SF().drink },
+      { t: 'Accendi un falò (scheda Base)', chk: () => cntB('falo') > 0 },
+      { t: 'Costruisci un banco da lavoro', chk: () => cntB('banco') > 0 },
+      { t: 'Costruisci un letto', chk: () => cntB('letto') > 0 },
+      { t: 'Sopravvivi alla prima notte', chk: () => Math.floor(G.t / CYC) >= 1 }],
+    reward: { xp: 40, items: [['cibo', 2]] },
+    outro: 'Frugando nelle tasche trovi un biglietto che non avevi visto: "Di notte torna al cancello della Rocca. Devo parlarti. — T."' },
+  { id: 'registro', title: 'Capitolo 2 · Il registro del Capo', intro: 'Tommaso vuole parlarti, ma solo col buio.',
+    obj: [
+      { t: 'Di notte, parla con Tommaso al cancello della Rocca', chk: () => SF().t2, tgt: () => [ROCCA.gx + 1, ROCCA.gz + 1] },
+      { t: 'Trova le 3 pagine del registro', chk: () => (G.story.pages || []).length === 3 && G.story.pages.every(p => p.got), tgt: () => { const p = (G.story.pages || []).find(q => !q.got); return p ? [p.x, p.z] : null; }, cnt: () => (G.story.pages || []).filter(p => p.got).length + '/3' },
+      { t: 'Riporta le pagine a Tommaso', chk: () => SF().t2b, tgt: () => [ROCCA.gx + 1, ROCCA.gz + 1] }],
+    reward: { xp: 70, items: [['libro_soccorso', 1], ['bende', 2]] },
+    outro: 'Tommaso stringe le pagine: "Lo sapevo. Le tasse non servivano a nessuno, solo a lui. Ma da solo non posso fare niente. Mettiti in piedi, fatti una tua gente. Poi torniamo a parlarne."' },
+  { id: 'gente', title: 'Capitolo 3 · La tua gente', intro: 'Per sfidare la Rocca ti serve una comunità tua.',
+    obj: [
+      { t: 'Recluta 2 compagni', chk: () => followers().length >= 2 || SF().recr2, cnt: () => Math.min(2, followers().length) + '/2' },
+      { t: 'Costruisci 6 muri o porte', chk: () => cntB('muro') + cntB('porta') >= 6, cnt: () => Math.min(6, cntB('muro') + cntB('porta')) + '/6' },
+      { t: 'Costruisci una cassa', chk: () => cntB('cassa') > 0 },
+      { t: 'Costruisci 2 letti', chk: () => cntB('letto') >= 2, cnt: () => Math.min(2, cntB('letto')) + '/2' }],
+    reward: { xp: 90, items: [['metallo', 4], ['chiodi', 10]] },
+    outro: 'Un altro biglietto sotto un sasso, vicino al tuo falò: "Ho scoperto dove il Capo nasconde le scorte. Vieni al cancello. — T."' },
+  { id: 'ruote', title: 'Capitolo 4 · Ruote', intro: 'Le scorte sono lontane. A piedi non ci arrivi.',
+    obj: [
+      { t: 'Parla con Tommaso al cancello', chk: () => SF().t4, tgt: () => [ROCCA.gx + 1, ROCCA.gz + 1] },
+      { t: 'Trova il pickup sulla strada', chk: () => SF().carSeen, tgt: () => { const c = G.cars && G.cars.storia; return c ? [c.x, c.z] : null; } },
+      { t: 'Riparalo: 4 ruote, batteria e benzina', chk: () => { const c = G.cars && G.cars.storia; return c && c.w >= 4 && c.bat && c.fuel > 0; }, cnt: () => { const c = G.cars && G.cars.storia; return c ? `${c.w}/4 · ${c.bat ? '🔋' : '—'} · ${Math.round(c.fuel)} L` : ''; } },
+      { t: 'Mettilo in moto', chk: () => SF().drove }],
+    reward: { xp: 90, items: [['tanica', 1]] },
+    outro: 'Il motore tossisce e poi ruggisce. Sullo smartwatch compare il punto che ti ha segnato Tommaso: il deposito militare.' },
+  { id: 'deposito', title: 'Capitolo 5 · Il deposito', intro: 'Il deposito è lontano verso nord. Tommaso dice che qualcosa lo sorveglia.',
+    obj: [
+      { t: 'Raggiungi il deposito militare', chk: () => SF().depot, tgt: () => [DEPOT.x, DEPOT.z] },
+      { t: 'Sconfiggi il Colosso', chk: () => SF().boss, tgt: () => [DEPOT.x, DEPOT.z] },
+      { t: 'Prendi le prove nel deposito', chk: () => SF().proof, tgt: () => [DEPOT.x, DEPOT.z + 4] }],
+    reward: { xp: 150, items: [['medkit', 2]] },
+    outro: 'Tra le casse trovi il registro completo: ogni scatoletta, ogni litro d\'acqua che il Capo ha tolto alla gente. E anche i nomi di chi ha cacciato. Il tuo è l\'ultimo.' },
+  { id: 'ritorno', title: 'Capitolo 6 · Ritorno alla Rocca', intro: 'È ora di tornare a casa. Come, lo decidi tu.',
+    obj: [{ t: 'Parla con il Capo al cancello della Rocca', chk: () => !!G.story.end, tgt: () => [ROCCA.gx, ROCCA.gz + 1] }],
+    reward: { xp: 250, items: [] },
+    outro: '' }
+];
+function storyOn() { return G && G.mode === 'storia' && G.story && !G.story.fin; }
+function storyCh() { return storyOn() ? STORY[G.story.ch] : null; }
+function storyStart() { G.story = G.story || { ch: 0, done: {} }; }
+function storyTick() {
+  if (!G || G.mode !== 'storia') return; storyStart(); const st = G.story; if (st.fin) return;
+  const C = STORY[st.ch]; if (!C) return;
+  if (!st.seen) { st.seen = C.id; if (G.intro && G.intro.done) toast('📖 ' + C.title + ': ' + C.intro, '#ffd36a'); }
+  if (C.obj.every(o => o.chk())) {
+    for (const [id, n] of C.reward.items) addItem(id, n); gainXP(C.reward.xp, G.p.x, G.p.z); SFX.levelup();
+    const nx = STORY[st.ch + 1];
+    sysDlg('✔ ' + C.title, 'Capitolo completato', (C.outro ? C.outro + '\n\n' : '') + (nx ? 'Prossimo: ' + nx.title : ''), [['Continua', dlgClose]]);
+    st.ch++; st.seen = null; if (!STORY[st.ch]) st.fin = true; save();
+  }
+}
+function storyObj() { const C = storyCh(); if (!C) return null; return C.obj.find(o => !o.chk()); }
+function storySig(sig) { const o = storyObj(); if (!o || !o.tgt) return; const t = o.tgt(); if (t) sig.unshift({ x: t[0], z: t[1], k: 'quest', known: true, s: 'quest' }); }
+function questLine() { const e = $('quest'); if (!e) return; const o = storyObj(); const txt = o ? '📖 ' + o.t + (o.cnt ? ' (' + o.cnt() + ')' : '') : ''; if (e.textContent !== txt) e.textContent = txt; e.hidden = !txt; }
+// pagine del registro: in tre luoghi diversi
+function pickPages() {
+  const want = ['elicottero', 'campeggio', 'antenna', 'chiesa', 'torre', 'pozzo'], got = [], used = {};
+  const pcx = Math.round(ROCCA.x / CS), pcz = Math.round(ROCCA.z / CS);
+  for (const k of want) { if (got.length >= 3) break; let best = null, bd = 1e9; for (let r = 3; r <= 22; r++) { for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const P = poiAt(pcx + i, pcz + j); if (!P || P.k !== k || used[P.id]) continue; const d = Math.hypot(P.x - ROCCA.x, P.z - ROCCA.z); if (d < bd) { bd = d; best = P; } } if (best) break; } if (best) { used[best.id] = 1; got.push({ id: best.id, k, x: best.x, z: best.z, got: 0 }); } }
+  G.story.pages = got; for (const p of got) { G.poi = G.poi || {}; if (G.poi[p.id] !== 'f') G.poi[p.id] = 'k'; }
+}
+const PAGES = ['"Razioni della settimana: 40 scatolette in magazzino. Distribuite: 12. Le altre: riserva personale."', '"Famiglia Rinaldi: non ha pagato. Cacciati. Scorte confiscate: 6 bottiglie, 9 scatolette, un fucile."', '"Il deposito militare a nord è nostro. Nessuno deve saperlo. Le chiavi le tengo io."'];
+function pageTick() {
+  if (!storyOn() || !G.story.pages) return; const p = G.p;
+  G.story.pages.forEach((pg, i) => { if (!pg.got && Math.hypot(pg.x - p.x, pg.z - p.z) < 7) { pg.got = 1; SFX.pickup(); gainXP(15, p.x, p.z); sysDlg('📜 Pagina del registro ' + G.story.pages.filter(q => q.got).length + '/3', 'Scritta a mano dal Capo', PAGES[i] || PAGES[0], [['Tienila', dlgClose]]); save(); } });
+}
+// Tommaso e il Capo parlano in base al capitolo
+function guardTalk(n) {
+  const C = storyCh(), sf = SF();
+  if (n.id === 'roccaGuardia') {
+    if (G.story && G.story.end) return dlgShow(n, G.story.end === 'rivolta' ? 'Capo, cosa ci serve oggi? Ho messo da parte qualcosa per te.' : 'Bentornato, cittadino. Ora le tasse le paghi anche tu, eh!', [{ t: '🔁 Scambiamo?', f: () => { n.inv = n.inv && n.inv.length ? n.inv : [{ id: 'munizioni', n: 6 }, { id: 'medkit', n: 1 }, { id: 'tanica', n: 1 }, { id: 'cibo', n: 3 }]; tradeMenu(n); } }, { t: 'Ciao', f: dlgClose }]);
+    if (C && C.id === 'registro' && !sf.t2) {
+      if (nightW < .4) return dlgShow(n, '(Sussurra) Non ora, ci guardano. Torna quando è buio.', [{ t: 'Ok', f: dlgClose }]);
+      return dlgShow(n, 'Sei venuto, bene. Ascolta: il Capo dice che le tasse servono a sfamare tutti. Ma il magazzino è sempre mezzo vuoto. Tiene un registro e ne ha strappato delle pagine quando ha capito che lo sospettavo. Le ha fatte sparire là fuori. Trovale.', [{ t: 'Le troverò', f: () => { sf.t2 = 1; pickPages(); dlgClose(); toast('📜 Ti ha segnato i 3 posti sulla bussola', '#ffd36a'); save(); } }]);
+    }
+    if (C && C.id === 'registro' && sf.t2 && !sf.t2b) { const n2 = (G.story.pages || []).filter(p => p.got).length; return dlgShow(n, n2 >= 3 ? 'Le hai trovate tutte! Fammi vedere…' : `Ne hai trovate ${n2} su 3. Continua a cercare, i posti sono segnati sulla tua bussola.`, n2 >= 3 ? [{ t: 'Dagli le pagine', f: () => { sf.t2b = 1; dlgClose(); } }] : [{ t: 'Ok', f: dlgClose }]); }
+    if (C && C.id === 'ruote' && !sf.t4) return dlgShow(n, 'Ho trovato dove il Capo nasconde le scorte: un deposito militare, lontano verso nord. A piedi è un suicidio. Lungo la strada qui sotto c\'è un vecchio pickup: serve un po\' di lavoro. Tieni questo, mio padre ci ha insegnato a guidare a tutti noi.', [{ t: 'Prendi il libro', f: () => { sf.t4 = 1; dlgClose(); learnBook('patente'); ensureStoryCar(); save(); } }]);
+    if (C && C.id === 'ritorno') return dlgShow(n, 'È il momento. Parla con il Capo, io sono con te. Qualunque cosa decidi.', [{ t: 'Ok', f: dlgClose }]);
+    return dlgShow(n, G.mode === 'estrema' ? 'Mi dispiace, amico. Non posso aiutarti. Il Capo ci guarda.' : 'Shh! Non farti vedere con me. Le pile le trovi nei distributori, nelle ferramenta e sugli zombie.', [{ t: 'Ciao', f: dlgClose }]);
+  }
+  // il Capo
+  if (C && C.id === 'ritorno') {
+    const can = count('cibo') >= 8 && count('acqua') >= 6;
+    return dlgShow(n, 'Guarda chi si rivede. Hai portato quello che mi devi, o sei venuto a piangere?', [
+      { t: '💰 Pago il mio debito (8 cibo e 6 acqua)', dis: !can, f: () => { take('cibo', 8); take('acqua', 6); endStory('debito', n); } },
+      { t: '📜 Mostro a tutti il registro', f: () => endStory('rivolta', n) },
+      { t: 'Non ancora', f: dlgClose }]);
+  }
+  if (G.story && G.story.end === 'debito') return dlgShow(n, 'Le regole sono regole. E tu ora le rispetti. Benvenuto alla Rocca.', [{ t: 'Ciao', f: dlgClose }]);
+  return dlgShow(n, 'Sei ancora qui? Sparisci, prima che cambi idea.', [{ t: 'Ciao', f: dlgClose }]);
+}
+function endStory(kind, capo) {
+  G.story.end = kind; G.roccaOpen = 1; for (const ch of chunks.values()) setGate(ch, false);
+  dlgClose();
+  if (kind === 'rivolta') { G.npcGone.roccaCapo = 1; if (capo) setTimeout(() => removeNpc(capo), 300); }
+  const txt = kind === 'debito' ? 'Il Capo conta le scorte, sorride e fa aprire il cancello. Sei di nuovo un cittadino della Rocca: un letto sicuro, mura alte. Ma ogni volta che passi davanti al magazzino ti chiedi quanta gente resterà fuori dopo di te.' : 'Leggi il registro ad alta voce, davanti a tutti. Uno alla volta, gli abitanti escono dalle tende. Il Capo prova a ridere, poi a urlare, poi scappa nel buio. Tommaso apre il cancello e ti guarda: "La Rocca adesso è tua. Trattala meglio di lui."';
+  setTimeout(() => sysDlg(kind === 'debito' ? 'Finale · Il cittadino' : 'Finale · La rivolta', 'Fine della storia — il mondo continua', txt, [['Continua a giocare', dlgClose]]), 400);
+  gainXP(250, G.p.x, G.p.z); SFX.levelup(); save();
+}
+
+/* --- il deposito militare (capitolo 5) --- */
+function genDepot(ch, occ) {
+  occ.push({ x: DEPOT.x, z: DEPOT.z, hx: 14, hz: 14 });
+  const b = buckets(), X0 = DEPOT.x - 13, X1 = DEPOT.x + 13, Z0 = DEPOT.z - 13, Z1 = DEPOT.z + 13;
+  for (let v = X0; v <= X1; v += 2.6) for (const z of [Z0, Z1]) { if (z === Z1 && Math.abs(v - DEPOT.x) < 3) continue; b.add('vm', part(Cy(.06, .06, 2.4, 6), '#8a8e92', v, 1.2, z)); b.add('vm', part(Bx(2.6, 1.9, .03), '#9aa0a4', v + 1.3, 1.25, z)); }
+  for (let v = Z0; v <= Z1; v += 2.6) for (const x of [X0, X1]) { b.add('vm', part(Cy(.06, .06, 2.4, 6), '#8a8e92', x, 1.2, v)); b.add('vm', part(Bx(.03, 1.9, 2.6), '#9aa0a4', x, 1.25, v + 1.3)); }
+  ch.col.push({ t: 'b', x: DEPOT.x, z: Z0, hw: 13, hd: .3 }, { t: 'b', x: X0, z: DEPOT.z, hw: .3, hd: 13 }, { t: 'b', x: X1, z: DEPOT.z, hw: .3, hd: 13 }, { t: 'b', x: (X0 + DEPOT.x - 3) / 2, z: Z1, hw: (DEPOT.x - 3 - X0) / 2, hd: .3 }, { t: 'b', x: (X1 + DEPOT.x + 3) / 2, z: Z1, hw: (X1 - DEPOT.x - 3) / 2, hd: .3 });
+  // capannone con tetto a botte
+  b.add('vm', part(Bx(12, 4, 8), '#5a6a4a', DEPOT.x, 2, DEPOT.z - 4)); b.add('vm', part(new T.CylinderGeometry(4.2, 4.2, 12.2, 16, 1, false, 0, PI), '#4a5a3c', DEPOT.x, 4, DEPOT.z - 4, 0, 0, PI / 2));
+  b.add('vm', part(Bx(4, 3.2, .1), '#2a2e24', DEPOT.x, 1.6, DEPOT.z + .02)); ch.col.push({ t: 'b', x: DEPOT.x, z: DEPOT.z - 4, hw: 6, hd: 4 });
+  for (const [x, z] of [[-7, 6], [-5, 7], [6, 5], [8, 7], [-9, -10]]) { b.add('vm', part(Bx(1.4, 1, 1), '#4a5a3a', DEPOT.x + x, .5, DEPOT.z + z)); ch.col.push({ t: 'c', x: DEPOT.x + x, z: DEPOT.z + z, r: .8 }); }
+  b.add('vm', part(Bx(2.4, .1, 2.4), '#e8e0c0', DEPOT.x + 8, .02, DEPOT.z - 9));
+  ch.group.add(bucketGroup(b, ch));
+  ch.conts.push({ id: 'deposito', k: 'militare', x: DEPOT.x, z: DEPOT.z + 3, ix: DEPOT.x, iz: DEPOT.z + 4, depot: 1 });
+  const pc = propInst('q_Chest_Special', 1.4); if (pc) { pc.position.set(DEPOT.x, 0, DEPOT.z + 2.6); ch.group.add(pc); }
+}
+function depotTick() {
+  if (!storyOn()) return; const C = storyCh(), sf = SF(); if (!C || C.id !== 'deposito') return;
+  const d = Math.hypot(DEPOT.x - G.p.x, DEPOT.z - G.p.z);
+  if (d < 22 && !sf.depot) { sf.depot = 1; toast('Il deposito. Silenzio… troppo silenzio.', '#ff9a6a'); }
+  if (d < 40 && !sf.boss && !zs.some(z => z.colosso)) { const bz = spawnZombie(DEPOT.x + 6, DEPOT.z + 6, 'wander', 'boss'); if (bz) { bz.colosso = 1; bz.horde = 1; } for (let i = 0; i < 4; i++) { const z2 = spawnZombie(DEPOT.x + (RND() - .5) * 18, DEPOT.z + (RND() - .5) * 14, 'wander'); if (z2) z2.horde = 1; } }
+}
+function storyKill(z) { if (z.colosso && G.story) { SF().boss = 1; toast('Il Colosso è a terra!', '#ffd36a'); S.shake = 1; save(); } }
+
+/* --- trappole, orto, pesca --- */
+function trapTick(dt) {
+  for (const b of builds) {
+    if (b.k === 'punte') { for (const z of zs) if (Math.abs(z.x - b.x) < 1.1 && Math.abs(z.z - b.z) < 1.1) { z.hp -= 22 * dt; z.stun = Math.max(z.stun || 0, .2); b.wear = (b.wear || 0) + dt; if (z.hp <= 0) killZombie(z, false); if (RND() < dt * 2) floater(z.x, 2, z.z, '•', '#a8201a'); } if ((b.wear || 0) > 40) { toast('Una trappola a punte si è rotta', '#c9c0aa'); removeBuild(b); break; } }
+    else if (b.k === 'lattine') { b.cd = (b.cd || 0) - dt; if (b.cd <= 0 && zs.some(z => Math.hypot(z.x - b.x, z.z - b.z) < 4)) { b.cd = 15; const d = Math.hypot(b.x - G.p.x, b.z - G.p.z); if (d < 90) { SFX.hit(false); setTimeout(() => SFX.pickup(), 120); toast('🔔 Le lattine suonano: qualcosa si avvicina alla base!', '#ffb48a'); } } }
+  }
+}
+const ortoReady = b => b.k === 'orto' && G.t - (b.gt || 0) > CYC * .5;
+function fishSpot() { const p = G.p; for (const ch of chunks.values()) { if (ch.water && Math.hypot(ch.water.x - p.x, ch.water.z - p.z) - ch.water.r < 2.2) return true; for (const w of ch.walk || []) if (p.x > w.x0 && p.x < w.x1 && p.z > w.z0 && p.z < w.z1) return true; } return false; }
+function goFish() { S.cd = 2.6; SFX.swing(); if (RND() < .55) { setTimeout(() => { gain('pesce', 1, G.p.x, G.p.z, 1.6); SFX.drink(); }, 1200); } else setTimeout(() => floater(G.p.x, 2.2, G.p.z, 'niente…', '#a89f8a'), 1200); noise(G.p.x, G.p.z, 2, false); }
+
+/* --- il diario --- */
+function diaryHtml() {
+  let h = '';
+  if (G.mode === 'storia' && G.story) {
+    const C = STORY[G.story.ch];
+    if (C) { h += `<div class="sec"><span>${C.title}</span></div><div class="qbox"><p>${C.intro}</p>` + C.obj.map(o => { const ok = o.chk(); return `<div class="qo ${ok ? 'ok' : ''}">${ok ? '✔' : '○'} ${o.t}${o.cnt && !ok ? ` <b>${o.cnt()}</b>` : ''}</div>`; }).join('') + '</div>'; }
+    else h += `<div class="sec"><span>Storia completata</span></div><div class="qbox"><p>${G.story.end === 'rivolta' ? 'Finale: La rivolta. La Rocca è tua.' : 'Finale: Il cittadino. Sei tornato alla Rocca.'}</p></div>`;
+    const done = STORY.slice(0, G.story.ch).map(c => `<div class="qo ok">✔ ${c.title}</div>`).join(''); if (done) h += `<div class="qbox dim">${done}</div>`;
+  } else if (G.mode !== 'storia') h += '<div class="empty" style="padding:6px 0">In questa modalità non c\'è una storia: solo tu e il mondo.</div>';
+  const nb = Object.keys(G.books || {}).length;
+  h += `<div class="sec"><span>📕 Libri di sopravvivenza</span><span>${nb}/10</span></div><div class="books">` + Object.entries(BOOKS).map(([k, B]) => hasBook(k) ? `<div class="bk ok"><div class="bi">${ico('libro_' + k)}</div><b>${B.n}</b><small>${B.d}</small></div>` : `<div class="bk"><div class="bi">?</div><b>???</b><small>Dove cercare: ${B.hint}</small></div>`).join('') + '</div>';
+  return h;
+}
+// forme delle nuove costruzioni
+GEO.punte = merge([part(Bx(1.8, .16, .35), '#6a4a2e', 0, .08, 0), part(Bx(.35, .16, 1.8), '#6a4a2e', 0, .1, 0), ...[-.7, -.35, 0, .35, .7].flatMap(a => [part(Co(.07, .7, 5), '#d8c098', a, .38, (a * 7 % 2 - 1) * .1, .35, 0, 0), part(Co(.07, .7, 5), '#d8c098', (a * 5 % 2 - 1) * .1, .38, a, 0, 0, -.35)])]);
+GEO.lattine = merge([part(Cy(.05, .05, 1.1, 6), '#6a4a2e', -.9, .55, 0), part(Cy(.05, .05, 1.1, 6), '#6a4a2e', .9, .55, 0), part(Bx(1.8, .015, .015), '#e8e0cc', 0, .8, 0), ...[-.5, -.15, .2, .55].map((a, i) => part(Cy(.07, .07, .16, 8), i % 2 ? '#c8302a' : '#b8bcc0', a, .66, 0))]);
+GEO.orto = merge([part(Bx(1.8, .35, 1.1), '#7a5434', 0, .17, 0), part(Bx(1.65, .06, .95), '#4a3020', 0, .36, 0), ...[-.55, 0, .55].flatMap(a => [part(Ic(.2), '#5aa83a', a, .5, -.2), part(Ic(.18), '#6ab84a', a + .1, .48, .25), part(Ic(.05), '#d23a3a', a + .12, .62, -.1)])]);
+/*</story>*/
+/*<car>*/
+/* ================= VEICOLI: auto da riparare e guidare ================= */
+const CARM_ = new Map(); // id -> mesh
+const CAR_Q = ['q_Vehicle_Pickup', 'q_Vehicle_Sports', 'q_Vehicle_Truck'];
+let carColList = [];
+function carSpot(cx, cz) {
+  const rX = roadX(cx, cz), rZ = roadZ(cx, cz); if (!(rX ^ rZ) || settlementAt(cx, cz)) return null; if (Math.abs(cx) + Math.abs(cz) <= 1) return null;
+  const r = rng(hi(cx, cz, G.seed + 909)); if (r() > .11) return null;
+  const side = r() < .5 ? -1 : 1, a = (r() - .5) * 18, ox = cx * CS, oz = cz * CS;
+  const x = rX ? ox + a : ox + side * 4.2, z = rX ? oz + side * 4.2 : oz + a, rot = (rX ? PI / 2 : 0) + (r() < .5 ? PI : 0) + (r() - .5) * .3;
+  return { id: 'car' + cx + ',' + cz, x, z, rot, q: CAR_Q[(r() * 3) | 0], w: Math.max(0, 4 - ((r() * 4.5) | 0)), bat: r() < .3 ? 1 : 0, fuel: r() < .4 ? (r() * 8) | 0 : 0, hp: 60 + ((r() * 40) | 0) };
+}
+function ensureStoryCar() { G.cars = G.cars || {}; if (!G.cars.storia) G.cars.storia = { id: 'storia', x: 41, z: -49.6, rot: PI / 2, q: 'q_Vehicle_Pickup', w: 2, bat: 0, fuel: 0, hp: 80 }; }
+function carMesh(c) {
+  let m = CARM_.get(c.id); if (m) return m;
+  const g = new T.Group(), pm = PROPS[c.q] && propInst(c.q, 2.1, c.q.includes('Truck') ? 5.2 : 4.6);
+  if (pm) { pm.rotation.y = PI / 2; pm.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); g.add(pm); } else g.add(new T.Mesh(GEO.car[0], CARM));
+  scene.add(g); CARM_.set(c.id, g); return g;
+}
+function placeCarMesh(c) { const g = carMesh(c), miss = 4 - (c.w || 0); g.position.set(c.x, -.06 * miss, c.z); g.rotation.set(miss ? .03 * miss : 0, c.rot - PI / 2, miss > 2 ? .05 : 0); if (c.hp <= 0 && !c.smk) c.smk = 1; }
+const carReady = c => c.w >= 4 && c.bat && c.fuel > 0 && c.hp > 0;
+function carMissing(c) { const m = []; if (c.w < 4) m.push((4 - c.w) + (4 - c.w > 1 ? ' ruote' : ' ruota')); if (!c.bat) m.push('la batteria'); if (c.fuel <= 0) m.push('benzina'); if (c.hp <= 0) m.push('un motore funzionante'); return m; }
+function carMenu(c) {
+  const cs = [`Ruote ${c.w}/4`, `Batteria ${c.bat ? '✔' : '✗'}`, `Benzina ${Math.round(c.fuel)}/30 L`, `Motore ${Math.max(0, Math.round(c.hp))}%`].join(' · ');
+  const miss = carMissing(c), lic = hasBook('patente');
+  const ops = [];
+  if (c.w < 4 && count('ruota')) ops.push(['🛞 Monta una ruota', () => { take('ruota', 1); c.w++; SFX.craft(); placeCarMesh(c); save(); carMenu(c); }]);
+  if (!c.bat && count('batteria')) ops.push(['🔋 Monta la batteria', () => { take('batteria', 1); c.bat = 1; SFX.craft(); save(); carMenu(c); }]);
+  if (c.fuel < 29 && count('tanica')) ops.push(['⛽ Versa una tanica (+10 L)', () => { take('tanica', 1); c.fuel = Math.min(30, c.fuel + 10); SFX.drink(); save(); carMenu(c); }]);
+  if (c.hp < 100 && count('metallo') >= 3) ops.push(['🔧 Ripara il motore (3 rottami)', () => { take('metallo', 3); c.hp = Math.min(100, Math.max(0, c.hp) + 40); SFX.craft(); save(); carMenu(c); }]);
+  ops.push(['🧰 Bagagliaio', () => { dlgClose(); G.cont['trunk' + c.id] = G.cont['trunk' + c.id] || []; openContainer({ id: 'trunk' + c.id, k: 'auto', x: c.x, z: c.z, title: 'Bagagliaio' }, 10); }]);
+  const why = !lic ? 'Ti serve il libro «La patente»' : miss.length ? 'Mancano: ' + miss.join(', ') : '';
+  ops.push([why ? '🔑 ' + why : '🔑 Mettila in moto', () => { if (why) return; dlgClose(); startDrive(c); }, why ? 'dim' : '']);
+  ops.push(['Chiudi', dlgClose]);
+  sysDlg('🚗 Auto', c.id === 'storia' ? 'Il pickup di cui parlava Tommaso' : 'Abbandonata sul bordo della strada', cs, ops);
+}
+function startDrive(c) {
+  S.drive = c; c.v = 0; hero.g.visible = false; document.body.classList.add('driving'); SFX.engine && SFX.engine(true, 0); toast('In marcia! Joystick su/giù per accelerare e frenare, a destra/sinistra per sterzare', '#9fd67a');
+  if (G.mode === 'storia') SF().drove = 1; S.engT = 0;
+}
+function exitCar() {
+  const c = S.drive; if (!c) return; S.drive = null; c.v = 0; hero.g.visible = true; document.body.classList.remove('driving'); SFX.engine && SFX.engine(false, 0);
+  const sx = Math.cos(c.rot), sz = -Math.sin(c.rot); let px = c.x + sx * 2.1, pz = c.z + sz * 2.1; if (blockedAt(px, pz, .4)) { px = c.x - sx * 2.1; pz = c.z - sz * 2.1; }
+  G.p.x = px; G.p.z = pz; for (const n of followers()) { n.ride = 0; n.c.g.visible = true; n.x = px + (RND() - .5) * 2; n.z = pz + (RND() - .5) * 2; }
+  save();
+}
+function driveTick(dt, jx, jy) {
+  const c = S.drive, p = G.p, road = onRoad(c.x, c.z), vmax = road ? 15 : 8.5;
+  let acc = -jy; if (c.fuel <= 0 || c.hp <= 0) { acc = 0; if (!S.tipFuel) { S.tipFuel = 1; toast(c.hp <= 0 ? 'Il motore è morto' : 'Benzina finita!', '#ff6a5a'); } } else S.tipFuel = 0;
+  c.v += acc * (acc * c.v < 0 ? 22 : 9) * dt; c.v -= c.v * (Math.abs(acc) < .1 ? 1.4 : .25) * dt; c.v = clamp(c.v, -5, vmax);
+  if (Math.abs(c.v) < .05 && Math.abs(acc) < .1) c.v = 0;
+  c.rot -= jx * dt * 2.3 * clamp(Math.abs(c.v) / 5, 0, 1) * Math.sign(c.v || 1);
+  const ox = c.x, oz = c.z; c.x += Math.sin(c.rot) * c.v * dt; c.z += Math.cos(c.rot) * c.v * dt;
+  const e = { x: c.x, z: c.z }; collide(e, 1.25, false); const push = Math.hypot(e.x - c.x, e.z - c.z);
+  if (push > .02) { c.x = e.x; c.z = e.z; if (Math.abs(c.v) > 4) { c.hp -= Math.abs(c.v) * 1.2; S.shake = Math.min(1, .25 + Math.abs(c.v) * .04); SFX.hit(true); floater(c.x, 2, c.z, 'CRASH', '#ff6a5a'); } c.v *= -.25; }
+  c.fuel = Math.max(0, c.fuel - Math.hypot(c.x - ox, c.z - oz) * .018);
+  // investire gli zombie
+  if (Math.abs(c.v) > 3.5) for (const z of zs.slice()) { const d = Math.hypot(z.x - c.x, z.z - c.z); if (d < 1.9) { const dmg = Math.abs(c.v) * 7; z.hp -= dmg; floater(z.x, 2.3, z.z, String(Math.round(dmg)), '#ffd36a'); blood(z.x, z.z); const ux = (z.x - c.x) / (d || 1), uz = (z.z - c.z) / (d || 1); z.x += ux * 1.6; z.z += uz * 1.6; c.v *= .8; c.hp -= 1.5; S.shake = Math.max(S.shake || 0, .35); S.hitstop = .05; SFX.hit(true); if (z.hp <= 0) killZombie(z, true); else { z.state = 'chase'; z.stun = .8; } } }
+  p.x = c.x; p.z = c.z; p.rot = c.rot;
+  if (Math.abs(c.v) > 1) S.yaw = lerpAngle(S.yaw, c.rot + PI, Math.min(1, dt * 1.6));
+  S.engT -= dt; if (S.engT <= 0) { S.engT = .7; noise(c.x, c.z, (6 + Math.abs(c.v)) * 1.1, false); }
+  SFX.engine && SFX.engine(true, Math.abs(c.v));
+  for (const n of followers()) { n.ride = 1; n.c.g.visible = false; n.x = c.x; n.z = c.z; }
+}
+function carTick(dt) {
+  if (!G) return; G.cars = G.cars || {}; if (G.mode === 'storia' && G.story && G.story.ch >= 3) ensureStoryCar();
+  S.carT = (S.carT || 0) - dt;
+  if (S.carT <= 0) {
+    S.carT = 1; const pcx = Math.round(G.p.x / CS), pcz = Math.round(G.p.z / CS);
+    for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const sp = carSpot(pcx + i, pcz + j); if (sp && !G.cars[sp.id]) G.cars[sp.id] = sp; }
+    carColList = [];
+    for (const c of Object.values(G.cars)) { const d = Math.hypot(c.x - G.p.x, c.z - G.p.z); if (d < 95) { placeCarMesh(c); if (S.drive !== c) { const fx = Math.sin(c.rot), fz = Math.cos(c.rot); carColList.push({ t: 'c', x: c.x + fx * 1.05, z: c.z + fz * 1.05, r: 1.05, car: c }, { t: 'c', x: c.x - fx * 1.05, z: c.z - fz * 1.05, r: 1.05, car: c }); } } else if (CARM_.has(c.id)) { scene.remove(CARM_.get(c.id)); CARM_.delete(c.id); } }
+    const sc = G.cars.storia; if (sc && Math.hypot(sc.x - G.p.x, sc.z - G.p.z) < 9 && G.mode === 'storia') SF().carSeen = 1;
+  }
+  if (S.drive) placeCarMesh(S.drive);
+}
+const carCols = () => carColList;
+function nearCar() { let best = null, bd = 3.2; for (const c of Object.values(G.cars || {})) { const d = Math.hypot(c.x - G.p.x, c.z - G.p.z); if (d < bd) { bd = d; best = c; } } return best; }
+function clearCars() { document.body.classList.remove('driving'); for (const g of CARM_.values()) scene.remove(g); CARM_.clear(); carColList = []; }
+
+/* ================= PIÙ SODDISFAZIONE NEI COLPI ================= */
+function juiceHit(dmg, kill, big) {
+  S.shake = Math.max(S.shake || 0, Math.min(.6, .1 + dmg / 80) + (kill ? .15 : 0) + (big ? .3 : 0));
+  if (dmg >= 18 || kill) S.hitstop = Math.max(S.hitstop || 0, kill ? (big ? .16 : .075) : .045);
+}
+function killBurst(x, z) { for (let i = 0; i < 8; i++) floater(x + (RND() - .5) * 1.1, .8 + RND() * 1.4, z + (RND() - .5) * 1.1, RND() < .5 ? '●' : '•', RND() < .5 ? '#a8201a' : '#7a120e'); }
+/*</car>*/
+window.ZM = { ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }

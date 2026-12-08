@@ -25,7 +25,7 @@ function genRocca(ch, occ) {
   // ante del cancello (si chiudono alla fine della scena)
   const doors = []; for (const sx of [-1, 1]) { const pv = new T.Group(); pv.position.set(ROCCA.gx + sx * 2.05, 0, Z1); const pb = buckets(); for (let i = 0; i < 4; i++) pb.add('planks', tpart(1.2, Bx(.48, 3, .14), '#ffffff', -sx * (.25 + i * .5), 1.5, 0)); pb.add('planks', tpart(1.2, Bx(2, .16, .18), '#ffffff', -sx * 1, .7, .08)); pb.add('planks', tpart(1.2, Bx(2, .16, .18), '#ffffff', -sx * 1, 2.3, .08)); const dm = bucketGroup(pb, ch); pv.add(dm); ch.group.add(pv); doors.push(pv); }
   ch.rocca = { doors, gate: { t: 'b', x: ROCCA.gx, z: Z1, hw: 2.1, hd: .4 } };
-  setGate(ch, !G.intro || G.intro.done);
+  setGate(ch, (!G.intro || G.intro.done) && !G.roccaOpen);
   // le guardie
   for (const [id, name, x, z, rot] of [['roccaCapo', 'Il Capo', ROCCA.x, ROCCA.z + 4, 0], ['roccaGuardia', 'Guardia Tommaso', ROCCA.gx + 1.6, Z1 - 1.6, PI]]) if (!npcs.some(q => q.id === id)) { const n = spawnNpc({ id, chunk: ch.cx + ',' + ch.cz, type: 'guard', name, x, z, hx: x, hz: z, rot, weapon: id === 'roccaGuardia' ? 'lancia' : null }); if (n) n.rot = rot; }
 }
@@ -54,7 +54,7 @@ function giveGifts() { if (G.intro.given) return; G.intro.given = true; if (!G.i
 function endIntro() {
   const I = G.intro; if (!I || I.done) return; I.done = true; giveGifts();
   G.p.x = ROCCA.P1[0]; G.p.z = ROCCA.P1[1]; G.p.rot = 0; hero.g.position.y = 0; hero.g.rotation.x = 0; playA(hero, 'idle', .3);
-  for (const ch of chunks.values()) setGate(ch, true);
+  for (const ch of chunks.values()) setGate(ch, !G.roccaOpen);
   const cp = introNpc('roccaCapo'), gd = introNpc('roccaGuardia'); if (cp) { cp.x = ROCCA.x; cp.z = ROCCA.z + 4; cp.rot = 0; } if (gd) { gd.x = ROCCA.gx + 1.6; gd.z = ROCCA.gz - 1.6; gd.rot = PI; }
   document.body.classList.remove('cine'); $('cine').hidden = true; S.paused = false; S.intro = false; hotSig = '';
   toast(I.normal ? 'Sei solo. Equipaggia lo smartwatch al polso: ti mostra la mappa finché ha batteria.' : 'Modalità estrema: niente aiuti, se muori perdi il mondo.', '#ffd36a');

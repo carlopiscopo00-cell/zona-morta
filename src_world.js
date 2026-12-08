@@ -67,7 +67,7 @@ const POI_IC = { incidente: '!', campeggio: '⛺', pozzo: '💧', frutteto: '�
 const POI_SMOKE = { elicottero: 1, incidente: 1, autofumo: 1 };
 const POI_GRAF = { pozzo: 'ACQUA PULITA', campeggio: 'CAMPO - SCORTE', frutteto: 'FRUTTA', elicottero: 'ELICOTTERO! ARMI', torre: 'TORRE: SI VEDE TUTTO', chiesa: 'RIFUGIO IN CHIESA', antenna: 'ANTENNA', campi: 'CAMPI: NASCONDETEVI NEL MAIS', pontile: 'BARCA AL LAGO' };
 function poiAt(cx, cz) {
-  if (Math.abs(cx) + Math.abs(cz) <= 2 || (cx === ROCCA.cx && cz === ROCCA.cz)) return null;
+  if (Math.abs(cx) + Math.abs(cz) <= 2 || (cx === ROCCA.cx && cz === ROCCA.cz) || (cx === DEPOT.cx && cz === DEPOT.cz)) return null;
   const b = biomeOf(cx, cz); if (b === 'town') return null;
   const rX = roadX(cx, cz), rZ = roadZ(cx, cz); if (rX && rZ) return null;
   const r = rng(hi(cx, cz, G.seed + 333)), v = r(); let k = null;
@@ -381,10 +381,12 @@ function worldTick(dt) {
     if (G.poi[P.id] === 'k' || vis) { sig.push({ x: P.x, z: P.z, k: P.k, known: G.poi[P.id] === 'k', s }); if (vis && !S.sigSeen[P.id] && G.poi[P.id] !== 'k') { S.sigSeen[P.id] = 1; toast(s === 'smoke' ? 'Vedi una colonna di fumo in lontananza…' : 'Una luce rossa lampeggia nel buio, lontano…', '#c9c0aa'); } }
   }
   folkSignals(sig);
+  if (hasBook('caccia')) for (const a of ans) if ((a.k === 'cervo' || a.k === 'coniglio') && a.d > 6 && a.d < 50) sig.push({ x: a.x, z: a.z, k: 'animale', s: 'animal' });
+  storySig(sig);
   S.sig = sig;
 }
 function compassMarks() {
   const box = $('compass'); if (!box || box.hidden) return; const sig = S.sig || [], p = G.p, cy = Math.cos(camYaw), sy = Math.sin(camYaw);
-  while (CMP.length < Math.min(6, sig.length)) { const e = document.createElement('b'); e.className = 'cmk'; box.appendChild(e); CMP.push(e); }
-  CMP.forEach((e, i) => { const s = sig[i]; if (!s) { e.style.display = 'none'; return; } const dx = s.x - p.x, dz = s.z - p.z, mx = dx * cy - dz * sy, my = dx * sy + dz * cy, a = Math.atan2(my, mx); e.style.display = ''; e.textContent = s.known ? '?' : s.s === 'smoke' ? '≋' : '✦'; e.style.left = (30 + Math.cos(a) * 28) + 'px'; e.style.top = (30 + Math.sin(a) * 28) + 'px'; e.style.color = s.known ? '#ffd36a' : s.s === 'smoke' ? '#c9c0aa' : '#ff6a5a'; });
+  while (CMP.length < Math.min(8, sig.length)) { const e = document.createElement('b'); e.className = 'cmk'; box.appendChild(e); CMP.push(e); }
+  CMP.forEach((e, i) => { const s = sig[i]; if (!s) { e.style.display = 'none'; return; } const dx = s.x - p.x, dz = s.z - p.z, mx = dx * cy - dz * sy, my = dx * sy + dz * cy, a = Math.atan2(my, mx); e.style.display = ''; e.textContent = s.s === 'quest' ? '★' : s.s === 'animal' ? '🐾' : s.known ? '?' : s.s === 'smoke' ? '≋' : '✦'; e.style.left = (30 + Math.cos(a) * 28) + 'px'; e.style.top = (30 + Math.sin(a) * 28) + 'px'; e.style.color = s.s === 'quest' ? '#ffcc00' : s.s === 'animal' ? '#c9a070' : s.known ? '#ffd36a' : s.s === 'smoke' ? '#c9c0aa' : '#ff6a5a'; e.style.fontSize = s.s === 'quest' ? '15px' : ''; });
 }

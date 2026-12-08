@@ -63,6 +63,15 @@ body.cine .hud,body.cine #acts,body.cine #hotbar,body.cine .pause,body.cine #xp,
 .tri{position:relative;width:46px;height:46px;border-radius:10px;background:rgba(0,0,0,.35);border:1px solid rgba(239,230,210,.18);display:grid;place-items:center;font-size:24px}
 .tri img,.tri svg{width:38px;height:38px}.tri b{position:absolute;right:2px;bottom:0;font:800 12px system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000,0 0 2px #000}.tri.none{color:#8a8470}
 .dob.trade small{font-weight:600;font-size:13px;color:#cfc6b0}
+.modes{display:grid;gap:9px;margin:10px 0 4px}.mode{text-align:left;background:rgba(0,0,0,.28);border:1px solid rgba(239,230,210,.16);border-radius:14px;padding:10px 12px}
+.mode b{display:block;font:20px "Black Ops One",sans-serif;letter-spacing:.5px}.mode small{display:block;color:#cfc6b0;font-size:13px;line-height:1.35;margin:3px 0 8px}
+.mode.m1{border-color:rgba(255,211,106,.45)}.mode.m3{border-color:rgba(255,106,90,.4)}.mode .mb{display:flex;gap:8px}.mode .mb .go2{flex:1;min-height:44px;font-size:15px;margin:0}
+.chip.quest{max-width:min(60vw,260px);white-space:normal;line-height:1.25;background:rgba(40,32,10,.82);border-color:rgba(255,211,106,.5);color:#ffe7a8;font-size:12.5px}
+.qbox{background:rgba(0,0,0,.25);border:1px solid rgba(239,230,210,.14);border-radius:12px;padding:10px 12px;margin-bottom:8px}.qbox p{margin:0 0 6px;color:#cfc6b0;font-size:13.5px;font-style:italic}
+.qo{font-size:14.5px;padding:3px 0;color:#efe6d2}.qo.ok{color:#9fd67a}.qo b{color:#ffd36a}.qbox.dim .qo{font-size:13px}
+.books{display:grid;grid-template-columns:1fr 1fr;gap:7px}.bk{background:rgba(0,0,0,.25);border:1px solid rgba(239,230,210,.12);border-radius:10px;padding:7px 8px;display:grid;grid-template-columns:38px 1fr;column-gap:7px;align-items:start}
+.bk .bi{grid-row:span 2;width:38px;height:38px;border-radius:8px;background:rgba(0,0,0,.35);display:grid;place-items:center;font:800 18px system-ui;color:#6a6458}.bk .bi img{width:34px;height:34px}.bk b{font-size:12.5px;line-height:1.2}.bk small{font-size:11px;color:#a89f8a;line-height:1.25}.bk.ok{border-color:rgba(159,214,122,.4)}.bk.ok small{color:#cfe8b8}
+body.driving #bAtk,body.driving #bSneak{display:none!important}
 .cmk{position:absolute;z-index:2;width:14px;height:14px;margin:-7px 0 0 -7px;font:800 12px system-ui,sans-serif;text-align:center;line-height:14px;text-shadow:0 0 3px #000,0 0 2px #000;pointer-events:none;font-style:normal}
 
 .cell.ghost{visibility:hidden}
@@ -87,6 +96,7 @@ body.cine .hud,body.cine #acts,body.cine #hotbar,body.cine .pause,body.cine #xp,
         <div class="bar" id="bTh" aria-label="Sete"><b class="ic"><svg viewBox="0 0 24 24"><path d="M12 2.5S5 10.2 5 14.6A7 7 0 0019 14.6C19 10.2 12 2.5 12 2.5z"/></svg></b><div class="tr"><i></i></div><em>100</em></div>
       </div>
       <span class="chip" id="stealth">Visibile</span>
+      <span class="chip quest" id="quest" hidden></span>
     </div>
     <div class="right">
       <div class="clock"><b id="day">Giorno 1</b><small><span id="wxi">☀️</span> <span id="hour">07:00</span></small></div>
@@ -258,21 +268,16 @@ body.cine .hud,body.cine #acts,body.cine #hotbar,body.cine .pause,body.cine #xp,
 <div class="ov" id="start"><div class="card">
   <h1>Zona<br><span>Morta</span></h1>
   <p>Il mondo è finito. Tu no, per ora.</p>
-  <ul class="tips">
-    <li>Joystick a sinistra per muoverti, trascina a destra per girare la visuale</li>
-    <li>Entra nelle case e fruga i mobili: non sempre trovi qualcosa</li>
-    <li><b>Furtivo</b>: ti muovi piano e fai meno rumore; nei cespugli sparisci</li>
-    <li>Fruga auto, case e casse, ma il rumore attira gli zombie</li>
-    <li>Gli zombie con <b style="color:#f0c14a">?</b> ti cercano, con <b style="color:#ff6a5a">!</b> ti hanno visto</li>
-    <li>Costruisci muri e falò: il fuoco li tiene lontani</li>
-  </ul>
-  <button class="go2" id="bCont" hidden>Continua</button>
-  <button class="go2" id="bNew">Nuova partita</button>
-  <button class="go2 alt" id="bExt">Modalità estrema</button>
+
+  <div class="modes">
+    <div class="mode m1"><b>📖 Storia</b><small>«Fuori dalle mura»: cacciato dalla Rocca, scopri la verità sul Capo. Capitoli, missioni e due finali.</small><div class="mb"><button class="go2" id="c_storia" hidden>Continua</button><button class="go2 alt" id="n_storia" disabled>Nuova partita</button></div></div>
+    <div class="mode m2"><b>🌲 Mondo libero</b><small>Niente storia: solo tu, il mondo e la sopravvivenza. Se muori riparti dal letto.</small><div class="mb"><button class="go2" id="c_libera" hidden>Continua</button><button class="go2 alt" id="n_libera" disabled>Nuova partita</button></div></div>
+    <div class="mode m3"><b>💀 Una sola vita</b><small>Nessun aiuto, zombie più cattivi. Se muori, il mondo è perso per sempre.</small><div class="mb"><button class="go2" id="c_estrema" hidden>Continua</button><button class="go2 alt" id="n_estrema" disabled>Nuova partita</button></div></div>
+  </div>
   <div class="note" id="startNote"></div>
 </div></div>
 <div class="ov" id="bag" hidden><div class="panel">
-  <div class="ph"><div class="tabs" id="tabs" role="tablist"><button class="tab" data-t="inv" role="tab">Zaino</button><button class="tab" data-t="craft" role="tab">Crea</button><button class="tab" data-t="build" role="tab">Base</button></div><b class="ptitle" id="ptitle" hidden></b><button class="x" id="bClose" aria-label="Chiudi">×</button></div>
+  <div class="ph"><div class="tabs" id="tabs" role="tablist"><button class="tab" data-t="inv" role="tab">Zaino</button><button class="tab" data-t="craft" role="tab">Crea</button><button class="tab" data-t="build" role="tab">Base</button><button class="tab" data-t="diario" role="tab">Diario</button></div><b class="ptitle" id="ptitle" hidden></b><button class="x" id="bClose" aria-label="Chiudi">×</button></div>
   <div class="pb" id="pbody"></div>
   <div class="detail" id="detail" hidden></div>
 </div></div>
@@ -282,8 +287,8 @@ body.cine .hud,body.cine #acts,body.cine #hotbar,body.cine .pause,body.cine #xp,
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/SkeletonUtils.js"></script>
-<script src="icons.js?v=v654152"></script>
-<script src="audio.js?v=v654152"></script>
-<script src="game.js?v=v654152"></script>
+<script src="icons.js?v=v769751"></script>
+<script src="audio.js?v=v769751"></script>
+<script src="game.js?v=v769751"></script>
 </body>
 </html>
