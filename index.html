@@ -72,6 +72,7 @@ body.cine .hud,body.cine #acts,body.cine #hotbar,body.cine .pause,body.cine #xp,
 .books{display:grid;grid-template-columns:1fr 1fr;gap:7px}.bk{background:rgba(0,0,0,.25);border:1px solid rgba(239,230,210,.12);border-radius:10px;padding:7px 8px;display:grid;grid-template-columns:38px 1fr;column-gap:7px;align-items:start}
 .bk .bi{grid-row:span 2;width:38px;height:38px;border-radius:8px;background:rgba(0,0,0,.35);display:grid;place-items:center;font:800 18px system-ui;color:#6a6458}.bk .bi img{width:34px;height:34px}.bk b{font-size:12.5px;line-height:1.2}.bk small{font-size:11px;color:#a89f8a;line-height:1.25}.bk.ok{border-color:rgba(159,214,122,.4)}.bk.ok small{color:#cfe8b8}
 body.driving #bAtk,body.driving #bSneak{display:none!important}
+#sndFx{position:fixed;inset:0;pointer-events:none;z-index:3}.snd{position:fixed;left:0;top:0;width:46px;height:46px;display:grid;place-items:center;transition:opacity .15s}.snd i{font-style:normal;font-size:24px;filter:drop-shadow(0 0 3px var(--c)) drop-shadow(0 2px 2px #000)}.snd b{position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(from 80deg,transparent 0 0,var(--c) 0 20deg,transparent 20deg);-webkit-mask:radial-gradient(circle,transparent 60%,#000 62%);mask:radial-gradient(circle,transparent 60%,#000 62%);opacity:.9}
 #hurtFx{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:4;background:radial-gradient(ellipse at 50% 50%,rgba(200,20,10,.15) 30%,rgba(190,10,0,.7) 100%)}
 .cmk{position:absolute;z-index:2;width:14px;height:14px;margin:-7px 0 0 -7px;font:800 12px system-ui,sans-serif;text-align:center;line-height:14px;text-shadow:0 0 3px #000,0 0 2px #000;pointer-events:none;font-style:normal}
 
@@ -180,6 +181,7 @@ body.driving #bAtk,body.driving #bSneak{display:none!important}
     <label>Qualità grafica<div class="seg" id="segQ"><button data-q="bassa">Bassa</button><button data-q="media">Media</button><button data-q="alta">Alta</button></div></label>
     <label>Sensibilità telecamera<input type="range" id="rSens" min="0.4" max="2" step="0.1"></label>
     <label>Visuale preferita<div class="seg" id="segV"><button data-v="spalla">Dietro le spalle</button><button data-v="alto">Dall'alto</button></div></label>
+    <label>Visualizza effetti sonori<div class="seg" id="segS"><button data-s="1">Sì</button><button data-s="0">No</button></div></label>
     <label>Distanza visuale<input type="range" id="rDist" min="0.6" max="1.4" step="0.05"></label>
     <label>Volume effetti<input type="range" id="rVol" min="0" max="1" step="0.05"></label>
     <label>Volume musica<input type="range" id="rMus" min="0" max="1" step="0.05"></label>
@@ -290,8 +292,8 @@ body.driving #bAtk,body.driving #bSneak{display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/SkeletonUtils.js"></script>
-<script src="icons.js?v=cam74413"></script>
-<script src="audio.js?v=cam74413"></script>
-<script src="game.js?v=cam74413"></script>
+<script src="icons.js?v=snd75348"></script>
+<script src="audio.js?v=snd75348"></script>
+<script src="game.js?v=snd75348"></script>
 </body>
 </html>

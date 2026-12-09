@@ -31,7 +31,7 @@ function trapZombies(P) {
 function releaseTrapped(z) {
   const tc = z.trap; z.trap = null; const fx = Math.cos(tc.rot + PI / 2), fz = -Math.sin(tc.rot + PI / 2);
   z.x = tc.x + fx * 1.7; z.z = tc.z + fz * 1.7; z.state = 'chase'; z.tx = G.p.x; z.tz = G.p.z; z.last = G.t; if (tc.g) tc.g.rotation.z = 0;
-  floater(z.x, 2.6, z.z, 'CRASH!', '#ff6a5a'); SFX.hit(true); SFX.scream(z.d || 5, panOf(z)); noise(z.x, z.z, 12, false);
+  floater(z.x, 2.6, z.z, 'CRASH!', '#ff6a5a'); SENSE.ping(z.x, z.z, 'colpi', 2); SFX.hit(true); SFX.scream(z.d || 5, panOf(z)); noise(z.x, z.z, 12, false);
 }
 function nearestRoad(x, z) {
   let best = null, bd = 1e9; const cx0 = Math.round(x / CS), cz0 = Math.round(z / CS);
@@ -50,7 +50,7 @@ function spawnTraveler() {
     const nn = spawnNpc({ id: id0 + k, chunk: 'tr', type: bandit ? 'bandit' : 'civ', name: bandit ? BANDIT_NAMES[(RND() * BANDIT_NAMES.length) | 0] : NAMES[(RND() * NAMES.length) | 0], x: tx, z: tz, hx: tx, hz: tz, weapon: bandit ? (RND() < .5 ? 'chiodata' : 'mazza') : (RND() < .4 ? 'ascia' : null), travel: { dx: along ? dir : 0, dz: along ? 0 : dir } });
     if (nn) nn.free = 0;
   }
-  if (!bandit && !S.tipTr) { S.tipTr = 1; toast('Qualcuno cammina lungo la strada…', '#c9c0aa'); }
+  
 }
 // case con la luce accesa: ci vive qualcuno
 const litHouses = new Map(), GLOW_TEX = FIRE_TEX;
@@ -83,7 +83,7 @@ function folkTick(dt) {
   const p = G.p; houseLightAnim();
   // auto che sobbalzano: dentro c'è qualcuno che batte
   for (const z of zs) if (z.state === 'trap' && z.trap) { const tc = z.trap; z.x = tc.x; z.z = tc.z; z.bang = (z.bang || 0) - dt; if (tc.g) tc.g.rotation.z = Math.sin(G.t * 26) * .02 * (z.bang > 1.4 ? 1 : 0);
-    if (z.bang <= 0) { z.bang = 2 + RND() * 2.5; if ((z.d || 99) < 22) { SFX.hit(false); setTimeout(() => SFX.hit(false), 160); if (RND() < .5) SFX.groan(z.d || 10, panOf(z)); } }
+    if (z.bang <= 0) { z.bang = 2 + RND() * 2.5; if ((z.d || 99) < 22) { SENSE.ping(z.x, z.z, 'colpi', 1.5); SFX.hit(false); setTimeout(() => SFX.hit(false), 160); if (RND() < .5) SFX.groan(z.d || 10, panOf(z)); } }
     if ((z.d || 99) < 2.8 || z.hit > 0) releaseTrapped(z); }
   // zombie che mangiano: masticano rumorosamente
   for (let i = feasts.length - 1; i >= 0; i--) { const f = feasts[i], d = Math.hypot(f.x - p.x, f.z - p.z); f.t += dt;
@@ -100,7 +100,7 @@ function folkTick(dt) {
   if (G.migrD[day] === 1 && nightW < .6 && RND() < .02 && !zs.some(z => z.migr)) { G.migrD[day] = 2; spawnMigration(); }
   if (!npcs.some(n => n.travel) && RND() < .06) spawnTraveler();
   // spari lontani: qualcuno, da qualche parte, sta combattendo
-  S.shotT = (S.shotT || 60 + RND() * 90) - 2; if (S.shotT <= 0) { S.shotT = 70 + RND() * 160; const pan = (RND() - .5) * 1.6, n = 1 + ((RND() * 5) | 0), rifle = RND() < .3; for (let k = 0; k < n; k++) setTimeout(() => SFX.distantGun && SFX.distantGun(rifle, pan), k * (250 + RND() * 600)); if (!S.tipShot) { S.tipShot = 1; setTimeout(() => toast('Spari in lontananza… non sei solo', '#c9c0aa'), 900); } }
+  S.shotT = (S.shotT || 60 + RND() * 90) - 2; if (S.shotT <= 0) { S.shotT = 70 + RND() * 160; const ga = RND() * 6.283, gx = G.p.x + Math.cos(ga) * 150, gz = G.p.z + Math.sin(ga) * 150, pan = panOf({ x: gx, z: gz }) * 1.6, n = 1 + ((RND() * 5) | 0), rifle = RND() < .3; for (let k = 0; k < n; k++) setTimeout(() => { SFX.distantGun && SFX.distantGun(rifle, pan); SENSE.ping(gx, gz, 'spari', 1.6, 'gun'); }, k * (250 + RND() * 600)); }
   // i luoghi saccheggiati, col tempo, tornano a riempirsi (e gli zombie tornano)
   G.guard = G.guard || {}; for (const k in G.guard) if (G.guard[k] > 1 && G.t - G.guard[k] > 2 * CYC) delete G.guard[k];
 }

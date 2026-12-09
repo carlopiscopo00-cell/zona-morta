@@ -378,7 +378,7 @@ function worldTick(dt) {
   for (const P of poiNear(6)) {
     if (G.poi[P.id] === 'f') continue; const d = Math.hypot(P.x - p.x, P.z - p.z); if (d < 11) continue;
     const s = poiSig(P), vis = (s === 'smoke' && d < 190 && nightW < .7) || (s === 'light' && d < 210 && nightW > .4);
-    if (G.poi[P.id] === 'k' || vis) { sig.push({ x: P.x, z: P.z, k: P.k, known: G.poi[P.id] === 'k', s }); if (vis && !S.sigSeen[P.id] && G.poi[P.id] !== 'k') { S.sigSeen[P.id] = 1; toast(s === 'smoke' ? 'Vedi una colonna di fumo in lontananza…' : 'Una luce rossa lampeggia nel buio, lontano…', '#c9c0aa'); } }
+    if (G.poi[P.id] === 'k' || vis) { sig.push({ x: P.x, z: P.z, k: P.k, known: G.poi[P.id] === 'k', s }); if (vis && !S.sigSeen[P.id] && G.poi[P.id] !== 'k') { S.sigSeen[P.id] = 1;  } }
   }
   folkSignals(sig);
   if (hasBook('caccia')) for (const a of ans) if ((a.k === 'cervo' || a.k === 'coniglio') && a.d > 6 && a.d < 50) sig.push({ x: a.x, z: a.z, k: 'animale', s: 'animal' });
