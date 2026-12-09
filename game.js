@@ -1720,7 +1720,9 @@ function gain(id, n, x, z, y = 1.8) { const left = addItem(id, n); if (left === 
 function act() {
   if (S.cd > 0 || S.search || S.dead || S.paused) return;
   const c = S.ctx || context(), p = G.p, w = weapon();
-  if ((c.k === 'search' || c.k === 'open' || c.k === 'locked') && c.tg && c.tg.ix != null && !c.tg.corpse && Math.hypot(c.tg.ix - p.x, c.tg.iz - p.z) > .8 + (c.tg.car ? .4 : 0)) { S.auto = { x: c.tg.ix, z: c.tg.iz, fx: c.tg.x, fz: c.tg.z, tg: c.tg, t: 4 }; S.hold = false; return; }
+  if (!S.noAuto && (c.k === 'search' || c.k === 'open' || c.k === 'locked') && c.tg && c.tg.ix != null && !c.tg.corpse && Math.hypot(c.tg.ix - c.tg.x, c.tg.iz - c.tg.z) > .4 && Math.hypot(c.tg.ix - p.x, c.tg.iz - p.z) > .8 + (c.tg.car ? .4 : 0)) { const T2 = c.tg; S.auto = { x: T2.ix, z: T2.iz, fx: T2.x, fz: T2.z, tg: T2, t: 5 };
+    if (T2.car) { const bx = T2.x - T2.ix, bz = T2.z - T2.iz, bl = Math.hypot(bx, bz) || 1, fx = bx / bl, fz = bz / bl, px = p.x - T2.x, pz = p.z - T2.z, along = px * fx + pz * fz, side = -px * fz + pz * fx; if (along > -1.8) { const sg = side >= 0 ? 1 : -1; S.auto.wp = { x: T2.x - fx * 1.6 - fz * sg * 2, z: T2.z - fz * 1.6 + fx * sg * 2 }; } }
+    S.hold = false; return; }
   if (c.k === 'force') { S.hold = false; if (!count('spranga') && !(G.eq.mano && G.eq.mano.id === 'spranga')) { toast('Porta sbarrata. Serve una spranga per forzare le assi', '#ffb48a'); S.cd = .8; return; } startSearch(c.tg); return; }
   if (c.k === 'search') { startSearch(c.tg); return; }
   if (c.k === 'open') { S.hold = false; if (!G.cont[c.tg.id]) G.cont[c.tg.id] = []; openContainer(c.tg, c.cap || 6); return; }
@@ -2025,9 +2027,10 @@ function step(dt) {
   let jm = Math.hypot(jx, jy); if (jm > 1) { jx /= jm; jy /= jm; }
   if (S.auto) { // va da solo nel punto giusto per frugare
     if (jm > .2 || S.drive || S.search || S.paused) S.auto = null;
-    else { const A = S.auto, dx = A.x - p.x, dz = A.z - p.z, d = Math.hypot(dx, dz); A.t -= dt;
-      if (d < .3 || A.t <= 0) { S.auto = null; face(A.fx, A.fz); S.ctx = context(); if (S.ctx && S.ctx.tg === A.tg && Math.hypot(A.x - p.x, A.z - p.z) < 1.3) act(); }
-      else { const Y = S.yaw, fx = -Math.sin(Y), fz = -Math.cos(Y), rx = Math.cos(Y), rz = -Math.sin(Y), k = Math.min(.85, .35 + d) / d; jx = (dx * rx + dz * rz) * k; jy = -(dx * fx + dz * fz) * k; jm = Math.hypot(jx, jy); } }
+    else { const A = S.auto; if (A.wp && Math.hypot(A.wp.x - p.x, A.wp.z - p.z) < .5) A.wp = null; const tx2 = A.wp ? A.wp.x : A.x, tz2 = A.wp ? A.wp.z : A.z, dx = tx2 - p.x, dz = tz2 - p.z, d = Math.hypot(dx, dz) + (A.wp ? 5 : 0); A.t -= dt;
+      const stuck = A.ld != null && A.ld - d < dt * .6; A.sk = stuck ? (A.sk || 0) + dt : 0; A.ld = d;
+      if (d < .45 || A.t <= 0 || A.sk > .35) { S.auto = null; face(A.fx, A.fz); S.ctx = context(); if (S.ctx && S.ctx.tg === A.tg) { S.cd = 0; S.noAuto = 1; act(); S.noAuto = 0; } }
+      else { const Y = S.yaw, fx = -Math.sin(Y), fz = -Math.cos(Y), rx = Math.cos(Y), rz = -Math.sin(Y), dr = Math.hypot(dx, dz) || 1, k = Math.min(.85, .35 + dr) / dr; jx = (dx * rx + dz * rz) * k; jy = -(dx * fx + dz * fz) * k; jm = Math.hypot(jx, jy); } }
   }
   S.jm = jm;
   if (S.search && jm > .4) cancelSearch('Interrotto');
