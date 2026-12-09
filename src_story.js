@@ -53,7 +53,7 @@ const STORY = [
       { t: 'Costruisci un letto', chk: () => cntB('letto') > 0 },
       { t: 'Sopravvivi alla prima notte', chk: () => Math.floor(G.t / CYC) >= 1 }],
     reward: { xp: 40, items: [['cibo', 2]] },
-    outro: 'Frugando nelle tasche trovi un biglietto che non avevi visto: "Di notte torna al cancello della Rocca. Devo parlarti. — T."' },
+    outro: 'Tra le cose di Lia trovi un biglietto con la scrittura di Tommaso: "Di notte torna al cancello della Rocca. Devo parlarti. — T."' },
   { id: 'registro', title: 'Capitolo 2 · Il registro del Capo', intro: 'Tommaso vuole parlarti, ma solo col buio.',
     obj: [
       { t: 'Di notte, parla con Tommaso al cancello della Rocca', chk: () => SF().t2, tgt: () => [ROCCA.gx + 1, ROCCA.gz + 1] },
@@ -97,6 +97,7 @@ function storyTick() {
   const C = STORY[st.ch]; if (!C) return;
   if (!st.seen) { st.seen = C.id; if (G.intro && G.intro.done) toast('📖 ' + C.title + ': ' + C.intro, '#ffd36a'); }
   if (C.obj.every(o => o.chk())) {
+    if (C.id === 'fuori' && SF().liaMet && !SF().liaDead) { if (!S.liaEv && !S.cineL) liaDeath(); return; }
     for (const [id, n] of C.reward.items) addItem(id, n); gainXP(C.reward.xp, G.p.x, G.p.z); SFX.levelup();
     const nx = STORY[st.ch + 1];
     sysDlg('✔ ' + C.title, 'Capitolo completato', (C.outro ? C.outro + '\n\n' : '') + (nx ? 'Prossimo: ' + nx.title : ''), [['Continua', dlgClose]]);
