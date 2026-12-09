@@ -116,6 +116,7 @@ body.driving #bAtk,body.driving #bSneak{display:none!important}
 <div id="fx"></div>
 <div id="toast"></div>
 <div id="hurtFx"></div>
+<div id="xhair" hidden><i></i><i></i><i></i><i></i><b></b></div>
 <div id="cine" hidden><div class="lb lt"></div><div class="lb lbm"></div><div class="csub" id="cSub" hidden><b id="cSp"></b><span id="cTx"></span></div><button id="cSkip">Salta ▸</button></div>
 
 <style>
@@ -181,6 +182,7 @@ body.driving #bAtk,body.driving #bSneak{display:none!important}
     <label>Qualità grafica<div class="seg" id="segQ"><button data-q="bassa">Bassa</button><button data-q="media">Media</button><button data-q="alta">Alta</button></div></label>
     <label>Sensibilità telecamera<input type="range" id="rSens" min="0.4" max="2" step="0.1"></label>
     <label>Visuale preferita<div class="seg" id="segV"><button data-v="spalla">Dietro le spalle</button><button data-v="alto">Dall'alto</button></div></label>
+    <label>Mira con le armi da fuoco<div class="seg" id="segA"><button data-a="libera">Libera</button><button data-a="assistita">Assistita</button></div></label>
     <label>Visualizza effetti sonori<div class="seg" id="segS"><button data-s="1">Sì</button><button data-s="0">No</button></div></label>
     <label>Distanza visuale<input type="range" id="rDist" min="0.6" max="1.4" step="0.05"></label>
     <label>Volume effetti<input type="range" id="rVol" min="0" max="1" step="0.05"></label>
@@ -397,12 +399,19 @@ b,strong,.dob,.tab,.rb,.bb,.mini,.chip,.row button,.detail .btns button,.set lab
 .set{border-radius:12px!important}.set label{font-weight:800!important;text-shadow:0 2px 0 var(--edge)}
 .nl{font-family:"ZM";font-weight:900;text-shadow:var(--out)!important}
 .zi{text-shadow:var(--out)!important}
+/* mirino */
+#xhair{position:fixed;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;pointer-events:none;z-index:3}#xhair[hidden]{display:none}
+#xhair i{position:absolute;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.75);border-radius:2px;transition:transform .08s}
+#xhair i:nth-child(1){left:17px;top:0;width:4px;height:11px}#xhair i:nth-child(2){left:17px;bottom:0;width:4px;height:11px}#xhair i:nth-child(3){top:17px;left:0;width:11px;height:4px}#xhair i:nth-child(4){top:17px;right:0;width:11px;height:4px}
+#xhair b{position:absolute;left:17px;top:17px;width:4px;height:4px;background:#fff;border-radius:50%;box-shadow:0 0 0 1.5px rgba(0,0,0,.75)}
+#xhair.near i,#xhair.near b{background:#ffb04a}
+#xhair.on i,#xhair.on b{background:#ff3a2a}#xhair.on i:nth-child(1){transform:translateY(3px)}#xhair.on i:nth-child(2){transform:translateY(-3px)}#xhair.on i:nth-child(3){transform:translateX(3px)}#xhair.on i:nth-child(4){transform:translateX(-3px)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/SkeletonUtils.js"></script>
-<script src="icons.js?v=vt92364"></script>
-<script src="audio.js?v=vt92364"></script>
-<script src="game.js?v=vt92364"></script>
+<script src="icons.js?v=aim94016"></script>
+<script src="audio.js?v=aim94016"></script>
+<script src="game.js?v=aim94016"></script>
 </body>
 </html>

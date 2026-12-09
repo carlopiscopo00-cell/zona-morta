@@ -1546,7 +1546,7 @@ $('hotbar').addEventListener('click', e => {
   hotSig = ''; hotbar(); save();
 });
 /* --- pausa e impostazioni --- */
-const SET = Object.assign({ q: 'media', sens: 1, dist: 1, vol: .8, mus: .6, view: 'spalla', sndfx: true }, (() => { try { return JSON.parse(localStorage.getItem('zm_settings')) || {}; } catch (_) { return {}; } })());
+const SET = Object.assign({ q: 'media', sens: 1, dist: 1, vol: .8, mus: .6, view: 'spalla', sndfx: true, aim: 'libera' }, (() => { try { return JSON.parse(localStorage.getItem('zm_settings')) || {}; } catch (_) { return {}; } })());
 S.pitch = SET.view === 'alto' ? 1 : 0;
 function applySettings() {
   const dpr = devicePixelRatio || 1;
@@ -1554,11 +1554,12 @@ function applySettings() {
   sun.castShadow = SET.q !== 'bassa'; const ms = SET.q === 'alta' ? 2048 : 1024;
   if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   document.querySelectorAll('#segQ button').forEach(b => b.setAttribute('aria-pressed', b.dataset.q === SET.q));
-  $('rSens').value = SET.sens; $('rDist').value = SET.dist; $('rVol').value = SET.vol; $('rMus').value = SET.mus; SFX.setVolume(SET.vol, SET.mus); S.zoomSet = SET.dist; VR = SET.q === 'bassa' ? 1 : 2; document.querySelectorAll('#segV button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === SET.view)); document.querySelectorAll('#segS button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.s === '1') === (SET.sndfx !== false))); resize();
+  $('rSens').value = SET.sens; $('rDist').value = SET.dist; $('rVol').value = SET.vol; $('rMus').value = SET.mus; SFX.setVolume(SET.vol, SET.mus); S.zoomSet = SET.dist; VR = SET.q === 'bassa' ? 1 : 2; document.querySelectorAll('#segV button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === SET.view)); document.querySelectorAll('#segA button').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === (SET.aim || 'libera'))); document.querySelectorAll('#segS button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.s === '1') === (SET.sndfx !== false))); resize();
   try { localStorage.setItem('zm_settings', JSON.stringify(SET)); } catch (_) {}
 }
 $('segQ').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { SET.q = b.dataset.q; applySettings(); } });
 $('segV').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { SET.view = b.dataset.v; S.pitch = SET.view === 'alto' ? 1 : 0; applySettings(); } });
+$('segA').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { SET.aim = b.dataset.a; applySettings(); } });
 $('segS').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { SET.sndfx = b.dataset.s === '1'; applySettings(); } });
 cv.addEventListener('wheel', e => { S.pitch = Math.max(0, Math.min(1, (S.pitch ?? 0) + Math.sign(e.deltaY) * .12)); }, { passive: true });
 $('rSens').addEventListener('input', e => { SET.sens = +e.target.value; applySettings(); });
@@ -1693,10 +1694,40 @@ function dodge() {
   const p = G.p; let d = S.mdir || S.lastDir; let dx, dz; if (d) { const l = Math.hypot(d.x, d.z) || 1; dx = d.x / l; dz = d.z / l; } else { dx = -Math.sin(p.rot); dz = -Math.cos(p.rot); }
   S.dodge = { dx, dz, t: .26 }; S.dodgeCd = 1.8; S.inv = .42; SFX.swing && SFX.swing(); floater(p.x, 1.2, p.z, '💨', '#efe6d2'); cancelSearch();
 }
+/* ===== MIRA LIBERA con le armi da fuoco (come Fortnite): spari dove punta il mirino ===== */
+const freeAim = () => { const w = weapon(); return !!(G && w && w.gun && SET.aim !== 'assistita' && !S.drive && !S.inside && !S.build); };
+const AV = new T.Vector3(), AO = new T.Vector3();
+function aimRay(spread) { cam.updateMatrixWorld(); cam.getWorldDirection(AV); if (spread) { AV.x += (RND() - .5) * spread; AV.y += (RND() - .5) * spread; AV.z += (RND() - .5) * spread; AV.normalize(); } AO.copy(cam.position); return [AO, AV]; }
+function rayVert(o, d, x, z, h, rad) { // il raggio colpisce un "cilindro" verticale alto h?
+  const wx = o.x - x, wy = o.y, wz = o.z - z, b = d.y, dd = d.x * wx + d.y * wy + d.z * wz, den = 1 - b * b; if (den < 1e-4) return null;
+  let u = (wy - b * dd) / den; u = clamp(u, 0, h); let s = (x - o.x) * d.x + (u - o.y) * d.y + (z - o.z) * d.z; if (s < 0) return null;
+  const px = o.x + d.x * s - x, py = o.y + d.y * s - u, pz = o.z + d.z * s - z; return Math.hypot(px, py, pz) < rad ? { s, y: u, h } : null;
+}
+const aimTargets = () => { const L2 = []; for (const z of zs) if (z.hp > 0) L2.push([z, z.T && z.T.boss ? 2.6 : 1.75]); for (const n of npcs) if (isFoe(n)) L2.push([n, 1.8]); for (const a of ans) if (a.hp > 0 && a.k !== 'corvo') L2.push([a, a.k === 'cane' ? .85 : a.k === 'coniglio' ? .45 : 1.55]); return L2; };
+function aimPick(range, spread) {
+  const [o, d] = aimRay(spread), p = G.p; let best = null, bs = 1e9;
+  for (const [e, h] of aimTargets()) { if (Math.hypot(e.x - p.x, e.z - p.z) > range + 1) continue; const r = rayVert(o, d, e.x, e.z, h, .42); if (r && r.s < bs) { bs = r.s; best = { e, head: r.y > h * .8 && h > 1.2, s: r.s }; } }
+  if (best) return best;
+  // piccolo aiuto alla mira: entro 4 gradi dal mirino
+  for (const [e, h] of aimTargets()) { const dd2 = Math.hypot(e.x - p.x, e.z - p.z); if (dd2 > range) continue; const r = rayVert(o, d, e.x, e.z, h, .42 + Math.hypot(e.x - o.x, e.z - o.z) * .055); if (r && r.s < bs) { bs = r.s; best = { e, head: false, s: r.s, assist: 1 }; } }
+  return best;
+}
+const tracer = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3(0, 0, 1)]), new T.LineBasicMaterial({ color: '#ffe6a0', transparent: true, opacity: 0 })); tracer.frustumCulled = false; scene.add(tracer); let tracerT = 0;
+function shootFree(w, fm) {
+  const p = G.p, mv = !!moveDir(), spread = (mv ? .05 : .012) * (G.eq.mano.id === 'fucile' ? .6 : 1) * (S.sneak && !mv ? .5 : 1);
+  const hit = aimPick(w.rng, spread); cam.getWorldDirection(AV); p.rot = Math.atan2(AV.x, AV.z);
+  S.sw = .3; S.swing = (S.swing || 0) + 1; S.cd = w.cd; take('munizioni', 1); SFX.gun(G.eq.mano.id); muzzle(); noise(p.x, p.z, G.eq.mano.id === 'fucile' ? 55 : 40, true); wear(); hotSig = '';
+  const sx = p.x + Math.sin(p.rot) * .8, sz = p.z + Math.cos(p.rot) * .8, end = hit ? new T.Vector3(hit.e.x, hit.head ? 1.6 : 1.1, hit.e.z) : AO.clone().addScaledVector(AV, w.rng + 4);
+  tracer.geometry.setFromPoints([new T.Vector3(sx, 1.25, sz), end]); tracer.material.opacity = .9; tracerT = .08;
+  if (!hit) return;
+  const e = hit.e; if (hit.head) { floater(e.x, 2.6, e.z, 'TESTA!', '#ffd36a'); FX.burst(e.x, 1.6, e.z, '#8a0e0a', 10, 3, 2.5); }
+  hitFoe(e, w.dmg * fm * (hit.head ? 2 : 1), false, .4);
+}
 function attack() {
   if (S.cd > 0 || S.search || S.dead || S.paused || S.build) return;
   cancelSearch();
   const p = G.p, w = weapon(), fm = 1 + .12 * sk('forza'), gun = w && w.gun && count('munizioni');
+  if (gun && freeAim()) { shootFree(w, fm); return; }
   const z = pickTarget(gun ? w.rng : wRange()); S.tgt = z;
   if (gun) {
     if (!z) return;
@@ -1733,8 +1764,10 @@ function combatFx(dt) {
   const show = S.atk && !S.paused;
   rangeM.material.opacity += ((show ? .35 : 0) - rangeM.material.opacity) * Math.min(1, dt * 10); rangeM.scale.setScalar(r); rangeM.position.set(p.x, .06, p.z);
   const z = S.paused ? null : pickTarget(r); S.tgtShow = z;
-  tgtM.material.opacity = z ? .85 : 0; if (z) { tgtM.position.set(z.x, .07, z.z); tgtM.scale.setScalar(1 + Math.sin(performance.now() / 120) * .08); }
-  aimM.material.opacity = show && gun && z ? .55 : 0;
+  tgtM.material.opacity = z && !freeAim() ? .85 : 0; if (z) { tgtM.position.set(z.x, .07, z.z); tgtM.scale.setScalar(1 + Math.sin(performance.now() / 120) * .08); }
+  aimM.material.opacity = show && gun && z && !freeAim() ? .55 : 0;
+  tracerT -= dt; tracer.material.opacity = Math.max(0, tracerT / .08) * .9;
+  const xh = $('xhair'), fa = freeAim() && !S.paused; if (xh) { xh.hidden = !fa; if (fa) { S.xhT = (S.xhT || 0) - dt; if (S.xhT <= 0) { S.xhT = .1; const h2 = aimPick(w.rng, 0); xh.classList.toggle('on', !!h2 && !h2.assist); xh.classList.toggle('near', !!h2 && !!h2.assist); } } }
   if (show && gun && z) { const d = Math.hypot(z.x - p.x, z.z - p.z); aimG.position.set(p.x, 1.1, p.z); aimG.rotation.y = Math.atan2(z.x - p.x, z.z - p.z); aimM.scale.y = d; aimM.position.set(0, 0, d / 2); }
 }
 function face(x, z) { const p = G.p; p.rot = Math.atan2(x - p.x, z - p.z); }
@@ -2260,7 +2293,7 @@ function camOcc(px, pz, cp) {
 const TGM = new T.Mesh(new T.RingGeometry(.55, .78, 28), new T.MeshBasicMaterial({ color: '#ff4a2e', transparent: true, opacity: .85, depthWrite: false, fog: false })); TGM.rotation.x = -PI / 2; TGM.renderOrder = 3; TGM.visible = false; scene.add(TGM);
 let tgmT = 0, tgmO = null;
 function tgtMark(dt, t) {
-  if (!G || S.dead || S.drive || S.intro || S.build) { TGM.visible = false; return; }
+  if (!G || S.dead || S.drive || S.intro || S.build || freeAim()) { TGM.visible = false; return; }
   if ((tgmT -= dt) <= 0) { tgmT = .12; const w = weapon(), gun = w && w.gun && count('munizioni'); tgmO = pickTarget(gun ? w.rng : wRange()); }
   const o = tgmO; if (!o || o.hp <= 0 || o.dead) { TGM.visible = false; return; }
   TGM.visible = true; TGM.position.set(o.x, .06, o.z); const sc = 1 + Math.sin(t * 7) * .08; TGM.scale.set(sc, sc, sc); TGM.rotation.z = t * 1.2;
@@ -2307,7 +2340,7 @@ function animate(dt, t) {
   if (!S.dead) combatFx(dt);
   for (let i = fls.length - 1; i >= 0; i--) { const f = fls[i]; f.t -= dt; f.y += dt * .9; const [x, y] = toScreen(f.x, f.y, f.z); f.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; f.e.style.opacity = Math.min(1, f.t * 1.5); if (f.t <= 0) { f.e.remove(); fls.splice(i, 1); } }
   camYaw = lerpAngle(camYaw, S.yaw, Math.min(1, dt * 12));
-  const pt = S.drive ? Math.max(S.pitch ?? 0, .42) : S.inside ? Math.max(S.pitch ?? 0, .8) : (S.pitch ?? 0);
+  const pt = S.drive ? Math.max(S.pitch ?? 0, .42) : S.inside ? Math.max(S.pitch ?? 0, .8) : freeAim() ? 0 : (S.pitch ?? 0);
   camP = lerp(camP, pt, Math.min(1, dt * 5)); const k = sstep(0, 1, camP), port = innerWidth < innerHeight;
   const el = lerp(.3, S.inside ? 1.05 : .95, k), r = lerp(port ? 9 : 8, port ? 19 : 17, k) * (S.zoom || 1) * (S.zoomSet || 1) * (S.drive ? 1.35 : 1) * (1 - .18 * camIn);
   if (S.inside) { camHx = S.inside.x; camHz = S.inside.z; } camIn = lerp(camIn, S.inside && !S.drive ? 1 : 0, Math.min(1, dt * 4));
@@ -3945,6 +3978,6 @@ const FX = (() => {
   return { tick, burst };
 })();
 /*</fx>*/
-window.ZM = { dodge, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }
