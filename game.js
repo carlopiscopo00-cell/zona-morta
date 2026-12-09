@@ -1520,7 +1520,7 @@ $('detail').addEventListener('click', e => {
 });
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; sel = null; renderPanel(); }));
 function openPanel(t) { if (S.dead) return; cancelSearch(); panelMode = 'bag'; tab = t; sel = null; S.paused = true; renderPanel(); $('bag').hidden = false; }
-function openContainer(c, cap) { panelMode = 'cont'; openCont = Object.assign({}, c, { cap }); sel = null; S.paused = true; renderPanel(); $('bag').hidden = false; }
+function openContainer(c, cap) { panelMode = 'cont'; cap = Math.max(cap || 6, (G.cont[c.id] || []).length); openCont = Object.assign({}, c, { cap }); sel = null; S.paused = true; renderPanel(); $('bag').hidden = false; }
 function openSkills() { cancelSearch(); panelMode = 'skills'; sel = null; S.paused = true; renderPanel(); $('bag').hidden = false; }
 function closePanel() { $('bag').hidden = true; S.paused = false; sel = null; hotSig = ''; }
 $('bClose').onclick = closePanel; $('bag').addEventListener('click', e => { if (e.target.id === 'bag') closePanel(); });
@@ -1914,7 +1914,15 @@ function updateNpcs(dt, night, hidden) {
       n.sit = false;
       const goal = n.mode === 'base' && bench ? { x: bench.x + 1.5, z: bench.z + 1.5 } : n.mode === 'wait' ? { x: n.wx, z: n.wz } : null;
       if (goal) { const gd = Math.hypot(goal.x - n.x, goal.z - n.z); if (gd > 1) { tx = goal.x; tz = goal.z; sp = gd > 6 ? 4.4 : 2.4; st = sp > 3 ? 'run' : 'walk'; } }
-      else if (d > 2.8) { tx = p.x - dx / d * 2; tz = p.z - dz / d * 2; sp = d > 7 ? 4.6 : 2.8; st = sp > 3 ? 'run' : 'walk'; if (d > 30) { n.x = p.x - 2; n.z = p.z - 2; } }
+      else if (d > 2.8) { tx = p.x - dx / d * 2; tz = p.z - dz / d * 2; sp = d > 7 ? 4.6 : 2.8; st = sp > 3 ? 'run' : 'walk'; if (d > 30) { n.x = p.x - 2; n.z = p.z - 2; }
+        // entra ed esce dalle case passando dalla porta, non attraverso i muri
+        const hP = S.inside || houseAt(p.x, p.z), hN = houseAt(n.x, n.z);
+        if (hP !== hN) { const H = hN || hP, inN = hN === H; let bd2 = 1e9, dr = null; for (const q of H.doors || []) { const qq = Math.hypot((inN ? q.ix : q.ox) - n.x, (inN ? q.iz : q.oz) - n.z); if (qq < bd2) { bd2 = qq; dr = q; } }
+          if (dr) { const ax = inN ? dr.ix : dr.ox, az = inN ? dr.iz : dr.oz, bx = inN ? dr.ox : dr.ix, bz = inN ? dr.oz : dr.iz; if (Math.hypot(ax - n.x, az - n.z) > .7 && !n.thru) { tx = ax; tz = az; } else { n.thru = 1; tx = bx; tz = bz; } } } else n.thru = 0;
+        // bloccato da qualche parte: ti raggiunge alle spalle
+        n.stk = (n.pd != null && n.pd - d < dt * .5) ? (n.stk || 0) + dt : Math.max(0, (n.stk || 0) - dt); n.pd = d;
+        if (n.stk > 2.5) { n.stk = 0; n.thru = 0; const bx2 = p.x - Math.sin(p.rot) * 1.6, bz2 = p.z - Math.cos(p.rot) * 1.6; if (!blockedAt(bx2, bz2, .35) && houseAt(bx2, bz2) === hP) { n.x = bx2; n.z = bz2; } else { n.x = p.x + .8; n.z = p.z + .8; } } }
+      else { n.pd = null; n.stk = 0; n.thru = 0; }
       if (n.betrayT != null) { n.betrayT -= dt; if (n.betrayT <= 0 || (p.hp < 40 && zs.some(z => z.state === 'chase'))) betray(n); }
     } else {
       if (d < 7) { n.rot += angDiff(Math.atan2(dx, dz), n.rot) * Math.min(1, dt * 3); if (n.sit && d < 4) n.sit = false; }
