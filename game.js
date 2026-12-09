@@ -1546,7 +1546,8 @@ $('hotbar').addEventListener('click', e => {
   hotSig = ''; hotbar(); save();
 });
 /* --- pausa e impostazioni --- */
-const SET = Object.assign({ q: 'media', sens: 1, dist: 1, vol: .8, mus: .6, view: 'spalla', sndfx: true, aim: 'libera' }, (() => { try { return JSON.parse(localStorage.getItem('zm_settings')) || {}; } catch (_) { return {}; } })());
+const SET = Object.assign({ q: 'media', sens: 1, dist: 1, vol: .8, mus: .6, view: 'spalla', sndfx: true, aim: 'assistita' }, (() => { try { return JSON.parse(localStorage.getItem('zm_settings')) || {}; } catch (_) { return {}; } })());
+if (SET.aimV !== 2) { SET.aim = 'assistita'; SET.aimV = 2; } // si torna alla mira automatica sul più vicino
 S.pitch = SET.view === 'alto' ? 1 : 0;
 function applySettings() {
   const dpr = devicePixelRatio || 1;
@@ -1554,7 +1555,7 @@ function applySettings() {
   sun.castShadow = SET.q !== 'bassa'; const ms = SET.q === 'alta' ? 2048 : 1024;
   if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   document.querySelectorAll('#segQ button').forEach(b => b.setAttribute('aria-pressed', b.dataset.q === SET.q));
-  $('rSens').value = SET.sens; $('rDist').value = SET.dist; $('rVol').value = SET.vol; $('rMus').value = SET.mus; SFX.setVolume(SET.vol, SET.mus); S.zoomSet = SET.dist; VR = SET.q === 'bassa' ? 1 : 2; document.querySelectorAll('#segV button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === SET.view)); document.querySelectorAll('#segA button').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === (SET.aim || 'libera'))); document.querySelectorAll('#segS button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.s === '1') === (SET.sndfx !== false))); resize();
+  $('rSens').value = SET.sens; $('rDist').value = SET.dist; $('rVol').value = SET.vol; $('rMus').value = SET.mus; SFX.setVolume(SET.vol, SET.mus); S.zoomSet = SET.dist; VR = SET.q === 'bassa' ? 1 : 2; document.querySelectorAll('#segV button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === SET.view)); document.querySelectorAll('#segA button').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === (SET.aim || 'assistita'))); document.querySelectorAll('#segS button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.s === '1') === (SET.sndfx !== false))); resize();
   try { localStorage.setItem('zm_settings', JSON.stringify(SET)); } catch (_) {}
 }
 $('segQ').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { SET.q = b.dataset.q; applySettings(); } });
@@ -1608,7 +1609,7 @@ function context() {
   let best = null, bd = 1e9;
   if (S.drive) return { k: 'exit', tg: S.drive };
   for (const n of npcs) if (n.down != null && Math.hypot(n.x - p.x, n.z - p.z) < 2.2) return { k: 'revive', tg: n };
-  for (const n of npcs) { if (n.down != null || n.hostile || n.stealing || (n.type === 'bandit' && !n.paid)) continue; const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 2.2 && d < bd) { bd = d; best = { k: 'talk', tg: n }; } }
+  for (const n of npcs) { if (n.follow || n.down != null || n.hostile || n.stealing || (n.type === 'bandit' && !n.paid)) continue; const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 2.2 && d < bd) { bd = d; best = { k: 'talk', tg: n }; } } // ai compagni si parla dal loro ritratto
   if (best) return best;
   bd = 2.4;
   for (const ch of chunks.values()) {
@@ -1973,10 +1974,14 @@ function updateNpcs(dt, night, hidden) {
       else if (d > 2.8) { tx = p.x - dx / d * 2; tz = p.z - dz / d * 2; sp = d > 7 ? 4.6 : 2.8; st = sp > 3 ? 'run' : 'walk'; if (d > 30) { n.x = p.x - 2; n.z = p.z - 2; }
         // entra ed esce dalle case passando dalla porta, non attraverso i muri
         const hP = S.inside || houseAt(p.x, p.z), hN = houseAt(n.x, n.z);
-        if (hP !== hN) { const H = hN || hP, inN = hN === H; let bd2 = 1e9, dr = null; for (const q of H.doors || []) { const qq = Math.hypot((inN ? q.ix : q.ox) - n.x, (inN ? q.iz : q.oz) - n.z); if (qq < bd2) { bd2 = qq; dr = q; } }
+        if (hP && hP !== hN && !n.lia || (hP && hP !== hN && n.lia && !n.thru)) { // tu sei in casa: fanno la guardia fuori dalla porta
+          let bd3 = 1e9, dr3 = null; for (const q of hP.doors || []) { const qq = Math.hypot(q.ox - n.x, q.oz - n.z); if (qq < bd3) { bd3 = qq; dr3 = q; } }
+          if (dr3) { const ox2 = dr3.ox + (dr3.ox - dr3.ix) * .8, oz2 = dr3.oz + (dr3.oz - dr3.ix * 0 - dr3.iz) * .8, k2 = followers().indexOf(n); tx = ox2 + (k2 % 2 ? 1.2 : -1.2) * (Math.abs(dr3.oz - dr3.iz) > .5 ? 1 : 0); tz = oz2 + (k2 % 2 ? 1.2 : -1.2) * (Math.abs(dr3.ox - dr3.ix) > .5 ? 1 : 0); if (Math.hypot(tx - n.x, tz - n.z) < .6) { sp = 0; st = 'idle'; } n.stk = 0; n.guardDoor = 1; }
+        } else if (hP !== hN) { const H = hN || hP, inN = hN === H; let bd2 = 1e9, dr = null; for (const q of H.doors || []) { const qq = Math.hypot((inN ? q.ix : q.ox) - n.x, (inN ? q.iz : q.oz) - n.z); if (qq < bd2) { bd2 = qq; dr = q; } }
           if (dr) { const ax = inN ? dr.ix : dr.ox, az = inN ? dr.iz : dr.oz, bx = inN ? dr.ox : dr.ix, bz = inN ? dr.oz : dr.iz; if (Math.hypot(ax - n.x, az - n.z) > .7 && !n.thru) { tx = ax; tz = az; } else { n.thru = 1; tx = bx; tz = bz; } } } else n.thru = 0;
         // bloccato da qualche parte: ti raggiunge alle spalle
-        n.stk = (n.pd != null && n.pd - d < dt * .5) ? (n.stk || 0) + dt : Math.max(0, (n.stk || 0) - dt); n.pd = d;
+        if (n.guardDoor && !(hP && hP !== hN)) n.guardDoor = 0;
+        n.stk = n.guardDoor ? 0 : (n.pd != null && n.pd - d < dt * .5) ? (n.stk || 0) + dt : Math.max(0, (n.stk || 0) - dt); n.pd = d;
         if (n.stk > 2.5) { n.stk = 0; n.thru = 0; const bx2 = p.x - Math.sin(p.rot) * 1.6, bz2 = p.z - Math.cos(p.rot) * 1.6; if (!blockedAt(bx2, bz2, .35) && houseAt(bx2, bz2) === hP) { n.x = bx2; n.z = bz2; } else { n.x = p.x + .8; n.z = p.z + .8; } } }
       else { n.pd = null; n.stk = 0; n.thru = 0; }
       if (n.betrayT != null) { n.betrayT -= dt; if (n.betrayT <= 0 || (p.hp < 40 && zs.some(z => z.state === 'chase'))) betray(n); }
@@ -2006,19 +2011,54 @@ function animNpcs(dt) {
 }
 /* --- dialoghi --- */
 let DLG = null;
+/* ===== DIALOGHI DA GIOCO: inquadratura, ritratto 3D, testo che si scrive, risposte con icone ===== */
+const OPT_ICON = t2 => /recluta|unisciti|vieni con me|seguimi|con noi/i.test(t2) ? '🤝' : /scambi|baratt|compra|vendi|zaino|commerci/i.test(t2) ? '🎒' : /ciao|arrivederci|chiudi|addio|niente|annulla|lascia|basta|^ok$|^…$|grazie/i.test(t2) ? '👋' : /attacc|minacc|ruba|uccid/i.test(t2) ? '⚔️' : /monta|smonta|versa|travasa|guida|bagagliaio/i.test(t2) ? '🔧' : /\?\s*$/.test(t2) ? '💬' : '▸';
+let PORT = null;
+function portModel(n) {
+  if (!n || !n.kind || !ASSETS.chars[n.kind]) return false;
+  if (!PORT) { const canvas = $('dCv'), r = new T.WebGLRenderer({ canvas, antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.setSize(96, 112, false); r.outputEncoding = T.sRGBEncoding; r.toneMapping = T.ACESFilmicToneMapping;
+    const sc = new T.Scene(); sc.add(new T.HemisphereLight(L('#fff3dc'), L('#3a4a2a'), 1)); const dl = new T.DirectionalLight(L('#fff1d6'), 1.5); dl.position.set(1.5, 3, 3); sc.add(dl);
+    const cm = new T.PerspectiveCamera(26, 96 / 112, .1, 20); PORT = { r, sc, cm, c: null, id: null }; }
+  if (PORT.id !== n.id) { if (PORT.c) PORT.sc.remove(PORT.c.g); PORT.c = makeMx(n.kind, PORT.sc); playA(PORT.c, PORT.c.acts.talk ? 'talk' : 'idle'); PORT.id = n.id; if (n.lia) liaScarf({ c: PORT.c }); attachWeapon && n.weapon && attachWeapon(PORT.c, n.weapon);
+    PORT.c.m.updateMatrixWorld(true); const b = new T.Box3().setFromObject(PORT.c.m), hgt = b.max.y; PORT.cm.position.set(.3, hgt * .8, 1.75); PORT.cm.lookAt(0, hgt * .74, 0); PORT.c.g.rotation.y = .35; }
+  return true;
+}
+function dlgFrame(n, text, opts, title, tag, emo) {
+  const fresh = !DLG; DLG = { n, opts, a: fresh ? null : DLG.a, tw: { s: text, i: 0 } };
+  $('dName').textContent = title; $('dTag').textContent = tag;
+  const hasP = n && portModel(n); $('dCv').hidden = !hasP; $('dEmo').hidden = !!hasP; $('dEmo').textContent = emo || '❔';
+  let tr = ''; if (n && n.lia) tr = '❤'.repeat(Math.min(5, 1 + (SF().liaTalk || 0))); else if (n && n.follow) tr = '❤'.repeat(Math.max(1, Math.round((n.mor ?? 70) / 20))); else if (n) { const m = Math.max(1, Math.min(5, (mem(n).talks || 0) + (mem(n).fed ? 2 : 0))); tr = '●'.repeat(m) + '○'.repeat(5 - m); }
+  $('dTrust').textContent = tr; $('dTrust').title = n && n.follow ? 'Morale' : 'Fiducia'; $('dTrust').className = 'dtrust' + (n && (n.follow || n.lia) ? ' love' : '');
+  $('dText').textContent = ''; $('dlg').classList.remove('done');
+  $('dOpts').innerHTML = opts.map((o, i) => { const m = /^(\p{Extended_Pictographic}\uFE0F?)\s*/u.exec(o.t), ic = m ? m[1] : OPT_ICON(o.t), tx = m ? o.t.slice(m[0].length) : o.t; return `<button class="dob ${o.cls || ''}" data-i="${i}" ${o.dis ? 'disabled' : ''}><i>${ic}</i><span>${tx}</span></button>`; }).join('');
+  $('dlg').hidden = false; S.paused = true; if (n && n.c) document.body.classList.add('cine');
+}
 function dlgShow(n, text, opts) {
-  DLG = { n, opts };
-  $('dName').textContent = n.name; $('dTag').textContent = n.follow ? 'Nel tuo gruppo' : n.type === 'bandit' ? 'Bandito' : 'Sopravvissuto';
-  $('dText').textContent = text;
-  $('dOpts').innerHTML = opts.map((o, i) => `<button class="dob ${o.cls || ''}" data-i="${i}" ${o.dis ? 'disabled' : ''}>${o.t}</button>`).join('');
-  $('dlg').hidden = false; S.paused = true;
+  const jk = n.follow && !n.lia ? bio(n).job.k : ''; dlgFrame(n, text, opts, n.name, n.follow ? (n.lia ? 'Compagna' : 'Nel tuo gruppo' + (jk ? ' · ' + jk[0].toUpperCase() + jk.slice(1) : '')) : n.type === 'bandit' ? 'Bandito' : FEM.has(n.name) ? 'Sopravvissuta' : 'Sopravvissuto');
   if (n.c.acts.talk && !n.hostile) playA(n.c, 'talk', .2);
 }
-function sysDlg(title, tag, text, opts) { DLG = { opts: opts.map(([t, f2, cls]) => ({ t, f: f2, cls })) }; $('dName').textContent = title; $('dTag').textContent = tag; $('dText').textContent = text; $('dOpts').innerHTML = DLG.opts.map((o, i) => `<button class="dob ${o.cls || ''}" data-i="${i}">${o.t}</button>`).join(''); $('dlg').hidden = false; S.paused = true; }
-function dlgClose() { $('dlg').hidden = true; S.paused = false; DLG = null; hotSig = ''; save(); }
+function sysDlg(title, tag, text, opts) { const m = /^(\p{Extended_Pictographic}️?)\s*/u.exec(title); dlgFrame(null, text, opts.map(([t2, f2, cls]) => ({ t: t2, f: f2, cls })), m ? title.slice(m[0].length) : title, tag, m ? m[1] : '📜'); }
+function dlgClose() { $('dlg').hidden = true; S.paused = false; DLG = null; hotSig = ''; if (!S.cineL) document.body.classList.remove('cine'); save(); }
+function dlgTick(dt) {
+  if (!DLG || !DLG.tw) return; const T2 = DLG.tw;
+  if (T2.i < T2.s.length) { const k0 = T2.i | 0; T2.i = Math.min(T2.s.length, T2.i + dt * 55); const k1 = T2.i | 0; if (k1 !== k0) { $('dText').textContent = T2.s.slice(0, k1); if (((k1 / 4) | 0) !== ((k0 / 4) | 0) && SFX.tick) SFX.tick(); } if (T2.i >= T2.s.length) $('dlg').classList.add('done'); }
+  if (PORT && DLG.n && !$('dCv').hidden) { PORT.c.mixer.update(dt); PORT.r.render(PORT.sc, PORT.cm); }
+}
+$('dlg').addEventListener('pointerdown', e => { if (e.target.closest('button') || !DLG || !DLG.tw) return; DLG.tw.i = DLG.tw.s.length; $('dText').textContent = DLG.tw.s; $('dlg').classList.add('done'); });
 $('dOpts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !DLG) return; DLG.opts[+b.dataset.i].f(); });
 const pickLine = a => a[(RND() * a.length) | 0];
+/* ===== RITRATTI DEI COMPAGNI: tocchi il ritratto per parlarci ===== */
+let partySig = '';
+function partyHUD() {
+  const el = $('party'); if (!el || !G) return; const fs = followers();
+  const sig = fs.map(n => n.id + ':' + Math.round(n.hp / (n.max || 80) * 20) + ':' + (n.down != null ? 1 : 0) + ':' + Math.round((n.mor ?? 70) / 20)).join('|');
+  if (sig === partySig) return; partySig = sig;
+  el.innerHTML = fs.map(n => { const hp = Math.max(0, n.hp / (n.max || 80)), down = n.down != null, col = n.lia ? '#ff8fb5' : '#7ad04a';
+    return `<button class="pp${down ? ' down' : ''}" data-id="${n.id}" style="--hp:${(hp * 100).toFixed(0)}%;--c:${col}" aria-label="${n.name}"><b>${down ? '🩹' : n.name[0]}</b><small>${n.name}</small></button>`; }).join('');
+}
+$('party').addEventListener('click', e => { const b = e.target.closest('.pp'); if (!b || !G || S.paused) return; const n = npcs.find(q => q.id === b.dataset.id); if (!n) return; if (n.down != null) { toast(Math.hypot(n.x - G.p.x, n.z - G.p.z) < 2.5 ? 'Usa il tasto azione per rialzarlo' : n.name + ' è a terra: raggiungilo e rialzalo con le bende!', '#ff6a5a'); return; } SFX.click && SFX.click(); openDialog(n); });
 function openDialog(n, mode) {
+  if (n && !n.follow) { const M2 = mem(n); M2.talks = Math.min(5, (M2.talks || 0) + 1); }
   n.rot = Math.atan2(G.p.x - n.x, G.p.z - n.z);
   if (mode === 'demand') {
     return dlgShow(n, 'Fermo lì. Metà del tuo cibo e della tua acqua, e nessuno si fa male.', [
@@ -2353,6 +2393,9 @@ function animate(dt, t) {
   const fv = port ? lerp(64, 50, k) : lerp(58, 38, k); if (Math.abs(cam.fov - fv) > .05) { cam.fov = fv; cam.updateProjectionMatrix(); }
   tgtMark(dt, t);
   if (S.cineL && S.cineL.fn) { const C = S.cineL, n = C.fn, mx = (n.x + p.x) / 2, mz = (n.z + p.z) / 2; C.a += dt * .06; cam.position.set(mx + Math.sin(C.a) * 6.5, 3.4, mz + Math.cos(C.a) * 6.5); cam.lookAt(mx, 1, mz); if (Math.abs(cam.fov - 45) > .05) { cam.fov = 45; cam.updateProjectionMatrix(); } return; }
+  if (DLG && DLG.n && DLG.n.c && !S.inside) { const n = DLG.n, dd = Math.hypot(n.x - p.x, n.z - p.z), near = dd < 8, mx = near ? (n.x + p.x) / 2 : n.x, mz = near ? (n.z + p.z) / 2 : n.z;
+    if (DLG.a == null) { const base = Math.atan2(n.x - p.x, n.z - p.z) + PI / 2, alt = base + PI, dA = a2 => Math.abs(Math.atan2(Math.sin(a2 - camYaw), Math.cos(a2 - camYaw))); DLG.a = dA(base) < dA(alt) ? base : alt; }
+    DLG.a += dt * .03; const R2 = Math.max(4.2, dd * .9 + 2.6); cam.position.lerp(AV.set(mx + Math.sin(DLG.a) * R2, 2.1, mz + Math.cos(DLG.a) * R2), Math.min(1, dt * 4)); cam.lookAt(mx, .35, mz); if (Math.abs(cam.fov - 42) > .05) { cam.fov = 42; cam.updateProjectionMatrix(); } return; }
   const ah = (1 - k) * 7; cam.lookAt(fx - sy0 * ah + cy0 * side, lerp(1.7, .8, k), fz - cy0 * ah - sy0 * side);
   if (S.shake > 0) { S.shake = Math.max(0, S.shake - dt * 2.4); const a = S.shake * 1.5; cam.position.x += (Math.random() - .5) * a; cam.position.y += (Math.random() - .5) * a; cam.position.z += (Math.random() - .5) * a; }
 }
@@ -2395,7 +2438,7 @@ function loop(now) {
   const gdt = S.hitstop > 0 ? (S.hitstop -= dt, dt * .08) : dt;
   if (G && !S.paused) step(gdt);
   if (G) {
-    light(t); animate(gdt, t); if (S.intro) introTick(dt); if (S.cineL) cineTick(dt); FX.tick(dt); SKY.tick(dt, G.t % CYC); SENSE.tick(dt); SENSE.houseView(dt); renderPreview(dt);
+    light(t); animate(gdt, t); if (S.intro) introTick(dt); if (S.cineL) cineTick(dt); dlgTick(dt); FX.tick(dt); S.ppT = (S.ppT || 0) - dt; if (S.ppT <= 0) { S.ppT = .3; partyHUD(); } SKY.tick(dt, G.t % CYC); SENSE.tick(dt); SENSE.houseView(dt); renderPreview(dt);
     S.uiT -= dt; if (S.uiT <= 0) { S.uiT = .2; bars(); hotbar(); if (S.ctx) { const k = S.ctx.k; if (bA.dataset.k !== k) { bA.dataset.k = k; bA.innerHTML = `<em>${CTXI[k]}</em><small>${LABEL[k]}</small>`; bA.classList.toggle('off', k === 'none'); } }
       const wid = G.eq.mano ? G.eq.mano.id : 'pugni', am = weapon() && weapon().gun ? count('munizioni') : -1, sig = wid + '|' + am; if (bK.dataset.s !== sig) { bK.dataset.s = sig; bK.innerHTML = (wid === 'pugni' ? '<em>👊</em>' : ico(wid)) + (am >= 0 ? `<b class="ammo${am ? '' : ' no'}">${am}</b>` : ''); } }
     S.mapT -= dt; if (S.mapT <= 0) { S.mapT = .3; drawMap(); }
@@ -3979,6 +4022,6 @@ const FX = (() => {
   return { tick, burst };
 })();
 /*</fx>*/
-window.ZM = { dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }

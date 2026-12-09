@@ -99,6 +99,7 @@ body.driving #bAtk,body.driving #bSneak{display:none!important}
       </div>
       <span class="chip" id="stealth">Visibile</span>
       <span class="chip quest" id="quest" hidden></span>
+      <div class="party" id="party"></div>
     </div>
     <div class="right">
       <div class="clock"><b id="day">Giorno 1</b><small><span id="wxi">☀️</span> <span id="hour">07:00</span></small></div>
@@ -200,7 +201,7 @@ body.driving #bAtk,body.driving #bSneak{display:none!important}
 .dob{min-height:46px;border-radius:10px;background:#3a3f2e;font-weight:700;font-size:17px;text-align:left;padding:8px 14px}
 .dob:disabled{opacity:.45}.dob.red{background:#5a2a22}
 </style>
-<div class="ov" id="dlg" hidden><div class="dlg"><div class="dh"><b id="dName"></b><small id="dTag"></small></div><p id="dText"></p><div class="dopts" id="dOpts"></div></div></div>
+<div class="ov" id="dlg" hidden><div class="dlg"><div class="dport"><canvas id="dCv" width="192" height="224"></canvas><span id="dEmo" hidden></span></div><div class="dh"><b id="dName"></b><small id="dTag"></small><span class="dtrust" id="dTrust"></span></div><p id="dText"></p><div class="dopts" id="dOpts"></div></div></div>
 <div class="buildbar" id="buildbar" hidden><b id="bName">Muro</b><button class="bb" id="bRot">Ruota</button><button class="bb go" id="bPlace">Piazza</button><button class="bb" id="bStop">Fine</button></div>
 
 <style>
@@ -406,12 +407,37 @@ b,strong,.dob,.tab,.rb,.bb,.mini,.chip,.row button,.detail .btns button,.set lab
 #xhair b{position:absolute;left:17px;top:17px;width:4px;height:4px;background:#fff;border-radius:50%;box-shadow:0 0 0 1.5px rgba(0,0,0,.75)}
 #xhair.near i,#xhair.near b{background:#ffb04a}
 #xhair.on i,#xhair.on b{background:#ff3a2a}#xhair.on i:nth-child(1){transform:translateY(3px)}#xhair.on i:nth-child(2){transform:translateY(-3px)}#xhair.on i:nth-child(3){transform:translateX(3px)}#xhair.on i:nth-child(4){transform:translateX(-3px)}
+/* ritratti dei compagni */
+.party{display:flex;flex-direction:column;gap:7px;margin-top:8px;pointer-events:auto;width:max-content}
+.pp{display:flex;align-items:center;gap:7px;background:none;border:0;padding:0;cursor:pointer}
+.pp b{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:20px "ZM Title",sans-serif;color:#fff;text-shadow:0 2px 0 var(--edge);
+  background:radial-gradient(circle at 40% 35%,#6d5438,#2a1d12 70%);box-shadow:0 0 0 3px var(--edge),0 0 0 6px #1a120a,0 3px 0 6px var(--edge);
+  -webkit-mask:none;position:relative}
+.pp b::before{content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(var(--c) var(--hp),rgba(0,0,0,.55) 0);-webkit-mask:radial-gradient(circle,transparent 24px,#000 25px);mask:radial-gradient(circle,transparent 24px,#000 25px)}
+.pp small{font:800 12px "ZM";color:var(--bone);text-shadow:var(--out);max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp.down b{background:radial-gradient(circle,#8a2418,#3e0e08);animation:ppd 1s infinite}
+@keyframes ppd{50%{transform:scale(1.08)}}
+/* dialoghi da gioco */
+#dlg{background:linear-gradient(transparent 35%,rgba(8,5,2,.82) 70%)!important;align-items:flex-end}
+.dlg{margin-top:70px!important;padding:30px 14px 14px!important}
+.dport{position:absolute;left:12px;top:-74px;width:96px;height:112px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 30%,#6d5438,#24180e 75%);box-shadow:0 0 0 3px var(--edge),inset 0 0 0 2px #8a6440,0 6px 0 var(--edge),0 8px 18px rgba(0,0,0,.5);display:grid;place-items:center}
+.dport canvas{width:96px;height:112px;display:block}.dport canvas[hidden]{display:none}
+#dEmo{font-size:52px;filter:drop-shadow(0 3px 0 var(--edge))}#dEmo[hidden]{display:none}
+.dh{left:118px!important;top:-26px!important;flex-wrap:wrap;row-gap:4px;max-width:calc(100% - 128px)!important}
+.dtrust{font:900 13px "ZM";color:#bfe6ff;text-shadow:0 2px 0 var(--edge);letter-spacing:1px;width:100%}
+.dtrust.love{color:#ff8fb5}
+.dlg p{min-height:3.2em;margin-top:30px!important}
+.dlg .dopts{transition:opacity .2s;opacity:.35}
+#dlg.done .dopts{opacity:1}
+.dob{display:flex!important;align-items:center;gap:10px}
+.dob i{font-style:normal;font-size:18px;width:30px;height:30px;flex-shrink:0;display:grid;place-items:center;background:rgba(0,0,0,.3);border-radius:8px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.35)}
+.dob span{flex:1}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/SkeletonUtils.js"></script>
-<script src="icons.js?v=jp53223"></script>
-<script src="audio.js?v=jp53223"></script>
-<script src="game.js?v=jp53223"></script>
+<script src="icons.js?v=dl53867"></script>
+<script src="audio.js?v=dl53867"></script>
+<script src="game.js?v=dl53867"></script>
 </body>
 </html>

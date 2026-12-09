@@ -94,6 +94,7 @@ window.SFX = (() => {
     },
     scream(dist, pan) { if (!ready) return; if (has('scream')) return void play('scream', Math.min(1, 7 / (dist + 3)), pan, .9); const o = out(Math.min(.7, 6 / (dist + 2)), pan); tone('sawtooth', 260, 640, .55, .9, o, .08); burst('bandpass', 1500, 2, .35, .8, o); },
     alarm() { if (!ready) return; const o = out(.35); for (let i = 0; i < 12; i++) setTimeout(() => tone('square', i % 2 ? 620 : 860, i % 2 ? 620 : 860, .4, .45, o), i * 500); },
+    tick() { if (!ready) return; tone('triangle', 520 + Math.random() * 120, 480, .035, .025, out(.25)); },
     click() { if (!ready) return; if (has('click')) return void play('click', .5, 0, 1, .04); tone('sine', 1200, 900, .15, .03, out(.3)); },
     levelup() { if (!ready) return; if (has('level')) return void play('level', .8, 0, 1, 0); const o = out(.45); [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone('triangle', f, f, .5, .25, o), i * 110)); },
     gun(kind) { if (!ready) return; const g = kind === 'fucile' ? 'rifle' : 'pistol'; if (has(g)) return void play(g, 1, 0, 1, .05); const o = out(1); burst('lowpass', 2500, .5, 1, .35, o); tone('sine', 120, 40, 1, .3, o); },
