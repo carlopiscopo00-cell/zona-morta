@@ -1,7 +1,7 @@
 /* ================= MODALITÀ, SALVATAGGI SEPARATI ================= */
 const MODES = { storia: 'Storia', libera: 'Mondo libero', estrema: 'Una sola vita' };
 const saveKey = m => SAVE + '_' + (m || 'libera');
-function loadMode(m) { try { const s = JSON.parse(localStorage.getItem(saveKey(m))); return s && s.v === 2 ? s : null; } catch (_) { return null; } }
+function loadMode(m) { try { const s = JSON.parse(localStorage.getItem(saveKey(m))); if (s && s.v === 2 && s.cyc !== CYC) { const k = CYC / (s.cyc || 480); s.t = (s.t || 0) * k; for (const o of [s.taken || {}, s.contT || {}]) for (const q in o) if (typeof o[q] === 'number') o[q] *= k; s.cyc = CYC; } return s && s.v === 2 ? s : null; } catch (_) { return null; } }
 // vecchio salvataggio unico → diventa "Mondo libero" (o "Una sola vita")
 (() => { try { const old = localStorage.getItem(SAVE); if (old) { const s = JSON.parse(old); const m = s.mode === 'estrema' ? 'estrema' : 'libera'; s.mode = m; if (!localStorage.getItem(saveKey(m))) localStorage.setItem(saveKey(m), JSON.stringify(s)); localStorage.removeItem(SAVE); } } catch (_) {} })();
 function refreshStart() {

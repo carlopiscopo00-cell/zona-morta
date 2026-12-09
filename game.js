@@ -2,7 +2,7 @@
 /* Zona Morta — mondo infinito, case esplorabili, furtività, inventario a slot, equipaggiamento, crafting, base. */
 {
 const T = THREE, $ = id => document.getElementById(id), PI = Math.PI;
-const CS = 32, CYC = 480, SAVE = 'zm3d_save2', RESPAWN = 600;
+const CS = 32, CYC = 1200, DK = CYC / 480, SAVE = 'zm3d_save2', RESPAWN = 600;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 const sstep = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const mod = (a, n) => ((a % n) + n) % n;
@@ -78,7 +78,8 @@ const PIECES = {
   porta: { n: 'Porta', c: { legno: 5, chiodi: 4, metallo: 1 }, hp: 170, d: 'Tu passi, loro no', bench: 1 },
   pavimento: { n: 'Pavimento', c: { legno: 3, chiodi: 1 }, hp: 999, d: 'Per una base ordinata', bench: 1 },
   cassa: { n: 'Cassa', c: { legno: 8, chiodi: 4 }, hp: 999, d: '16 posti per conservare', bench: 1 },
-  letto: { n: 'Letto', c: { legno: 6, stoffa: 4 }, hp: 999, d: 'Dormi e salta la notte', bench: 1 },
+  letto: { n: 'Letto', c: { legno: 6, stoffa: 4 }, hp: 999, d: 'Dormi, salta la notte e rinasci qui', bench: 1 },
+  sacco: { n: 'Sacco a pelo', c: { stoffa: 5 }, hp: 999, d: 'Dormi anche lontano da casa e rinasci qui' },
   punte: { n: 'Trappola a punte', c: { legno: 4, chiodi: 3 }, hp: 999, d: 'Ferisce e rallenta gli zombie che ci passano', book: 'trappole' },
   lattine: { n: 'Allarme di lattine', c: { metallo: 1, stoffa: 1, chiodi: 1 }, hp: 999, d: 'Suona quando qualcosa si avvicina', book: 'trappole' },
   orto: { n: 'Orto', c: { legno: 4, pietra: 2, bacche: 3 }, hp: 999, d: 'Ogni giorno ti regala bacche', book: 'orto' },
@@ -119,7 +120,7 @@ let G = null;
 let VR = 1; // raggio di chunk visibili (1 = 3x3, 2 = 5x5)
 const S = { sneak: false, search: null, build: null, hold: false, cd: 0, sw: 0, hurt: 0, walk: 0, noiseT: 0, paused: true, dead: false, joy: { x: 0, y: 0 }, keys: {}, uiT: 0, mapT: 0, saveT: 0, ctx: null, yaw: .75, inside: null, spawnT: 0 };
 function newG(mode) {
-  const g = { mode: mode || 'libera', marks: [], v: 2, seed: (Math.random() * 1e9) | 0, t: 20, bid: 1, p: { x: 6, z: 6, rot: PI, hp: 100, hun: 85, thi: 80 }, inv: [], eq: { testa: null, corpo: null, gambe: null, piedi: null, mano: null, zaino: null, polso: null }, cont: {}, taken: {}, builds: [], kills: 0, loots: 0, npcGone: {}, followers: [], xp: 0, lvl: 0, sk: {} };
+  const g = { mode: mode || 'libera', marks: [], v: 2, cyc: CYC, seed: (Math.random() * 1e9) | 0, t: 20, bid: 1, p: { x: 6, z: 6, rot: PI, hp: 100, hun: 85, thi: 80 }, inv: [], eq: { testa: null, corpo: null, gambe: null, piedi: null, mano: null, zaino: null, polso: null }, cont: {}, taken: {}, builds: [], kills: 0, loots: 0, npcGone: {}, followers: [], xp: 0, lvl: 0, sk: {} };
   g.inv = Array(8).fill(null); g.inv[0] = { id: 'bacche', n: 3 }; g.inv[1] = { id: 'acqua', n: 1 };
   g.p.x = ROCCA.P0[0]; g.p.z = ROCCA.P0[1];
   return g;
@@ -449,7 +450,7 @@ const BUILD_GEO = {
   faloLogs: (() => { const L4 = []; for (let i = 0; i < 4; i++) logs(L4, Math.cos(i * PI / 2) * .2, .25, -Math.sin(i * PI / 2) * .2, .09, 1.1, PI / 2.6, i * PI / 2); return mergeG([L4]); })(),
 };
 const BUILD_MAT = { muro: [BARKM, PLANKM], porta: [BARKM, PLANKM, CARM], pavimento: PLANKM, banco: [BARKM, PLANKM, CARM] };
-const BUILD_PROP = TOON ? { cassa: ['q_Chest_Special', 1.2], letto: ['ar_sleeping_bag', 1.1] } : { falo: ['stone_fire_pit', 1.7], cassa: ['wooden_crate_02', 1.1], letto: ['ar_sleeping_bag', 1.1] };
+const BUILD_PROP = TOON ? { cassa: ['q_Chest_Special', 1.2], sacco: ['ar_sleeping_bag', 1.1] } : { falo: ['stone_fire_pit', 1.7], cassa: ['wooden_crate_02', 1.1], sacco: ['ar_sleeping_bag', 1.1] };
 const GROUNDT = new T.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: GRAD });
 const INST_MAT = k => TOON ? (k === 'berry' ? VM : k === 'bush' ? LEAFT : k.startsWith('oak') || k.startsWith('pine') ? [TRUNKT, LEAFT] : k.startsWith('rock') ? ROCKM : VM) : k === 'berry' ? VM : k === 'bush' ? [COREM, FOLM] : k.startsWith('oak1') ? [BARKM, COREA, AUTM] : k.startsWith('oak') ? [BARKM, COREM, FOLM] : k.startsWith('pine') ? [BARKM, PINEM] : k.startsWith('rock') ? ROCKM : VM;
 
@@ -707,7 +708,7 @@ async function buildIcons() {
     ascia: () => qm('Axe'), asciaf: () => qm('Axe'), lancia: () => qm('Spear'), mazza: () => qm('WoodenBat_Saw'), chiodata: () => qm('WoodenBat_Barbed'), machete: () => qm('Knife'), coltello: () => qm('Knife', .3), pistola: () => qm('Pistol'), fucile: () => qm('Rifle'),
     falo: () => { const g = new T.Group(); for (let i = 0; i < 8; i++) g.add(ms(new T.DodecahedronGeometry(.15, 0), '#8a887e', Math.cos(i / 8 * 6.28) * .5, .08, Math.sin(i / 8 * 6.28) * .5)); g.add(log(0, .12, 0), ms(new T.ConeGeometry(.25, .6, 8), new T.MeshBasicMaterial({ color: '#ff9a2a' }), 0, .45, 0), ms(new T.ConeGeometry(.13, .4, 8), new T.MeshBasicMaterial({ color: '#ffe07a' }), 0, .4, .02)); return g; },
     banco: () => new T.Mesh(BUILD_GEO.banco, BUILD_MAT.banco), muro: () => new T.Mesh(BUILD_GEO.muro, BUILD_MAT.muro), porta: () => new T.Mesh(BUILD_GEO.porta, BUILD_MAT.porta), pavimento: () => new T.Mesh(BUILD_GEO.pavimento, BUILD_MAT.pavimento),
-    cassa: () => PROPS.q_Chest_Special ? PROPS.q_Chest_Special.clone(true) : new T.Mesh(GEO.cassa, VM), letto: () => PROPS.ar_sleeping_bag ? PROPS.ar_sleeping_bag.clone(true) : new T.Mesh(GEO.letto, VM), tavolo: () => new T.Mesh(GEO.tavolo, VM)
+    cassa: () => PROPS.q_Chest_Special ? PROPS.q_Chest_Special.clone(true) : new T.Mesh(GEO.cassa, VM), letto: () => new T.Mesh(BUILD_GEO.letto, VM), sacco: () => PROPS.ar_sleeping_bag ? PROPS.ar_sleeping_bag.clone(true) : new T.Mesh(BUILD_GEO.letto, VM), tavolo: () => new T.Mesh(GEO.tavolo, VM)
   };
   for (const id in D) {
     let o; try { o = D[id](); } catch (e) { o = null; } if (!o) continue;
@@ -902,7 +903,7 @@ function genHouse(ch, r, hx, hz, rot, id, garage, spec, zroad, kind) {
     if (!SP && !garage) { full.add('vm', part(Bx(.16, .22, .12), '#2a2a28', g.x + g.w / 2 + .35, 2.1, g.z + sg * .16)); full.add('vm', part(Bx(.1, .12, .06), '#f0e0a0', g.x + g.w / 2 + .35, 2.06, g.z + sg * .24)); }
   }
   // mobili
-  const placed = [], conts = [];
+  const placed = [], conts = [], hbeds = [];
   const gapPts = gaps.map(g => ({ x: g.x, z: g.z }));
   const rectPt = (rc, p) => Math.hypot(Math.max(0, Math.abs(p.x - rc.x) - rc.hx), Math.max(0, Math.abs(p.z - rc.z) - rc.hz));
   for (const rm of rooms) {
@@ -926,6 +927,7 @@ function genHouse(ch, r, hx, hz, rot, id, garage, spec, zroad, kind) {
         const pn = propFor(k, spec, rng(hi((x * 10) | 0, (z * 10) | 0, 5))), pi = pn && propInst(pn, F.w, F.d);
         if (pi) { pi.position.set(x, 0, z); pi.rotation.y = ry + (PROPS[pn].userData.ry || 0); propsIn.push(pi); }
         else for (const pp of F.p) { const g = part(pp[0], pp[1], pp[2], pp[3], pp[4]); g.applyMatrix4(mtx); floor.add('vm', g); }
+        if (k === 'letto') hbeds.push({ x: wx(x), z: wz(z), hbed: 1 });
         const chx = F.center ? F.w / 2 : hx, chz = F.center ? F.d / 2 : hzz;
         cols.push({ t: 'b', x: wx(x), z: wz(z), hw: chx, hd: chz });
         if (F.c) { const fx = Math.sin(ry), fz = Math.cos(ry), ix = x + fx * (F.d / 2 + .55), iz = z + fz * (F.d / 2 + .55); conts.push({ id: id + '/' + conts.length, k: (SP && SP.loot) || F.c, looted: looted, x: wx(x), z: wz(z), ix: wx(ix), iz: wz(iz) }); }
@@ -947,9 +949,27 @@ function genHouse(ch, r, hx, hz, rot, id, garage, spec, zroad, kind) {
   for (const pi of propsIn) { pi.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); mFl.add(pi); }
   grp.add(mF, mC, mFl); if (!ruin) grp.add(mR); mC.visible = false; ch.group.add(grp);
   for (const g of gaps) if (g.ext) { const s = Math.sign(g.z); doors.push({ ox: wx(g.x), oz: wz(g.z + s * 1.1), ix: wx(g.x), iz: wz(g.z - s * 1.1) }); }
-  const house = { id, spec, kind, ruin, x: hx, z: hz, hw: W / 2, hd: D / 2, full: mF, cut: mC, roof: mR, doors, wins: wins.map((w, i) => { const sg = w.ax === 'x' ? Math.sign(w.lz) : Math.sign(w.lx); return { id: id + '/w' + i, x: wx(w.lx), z: wz(w.lz), ax: w.ax, ww: w.ww, pre: w.pre, ix: wx(w.ax === 'x' ? w.lx : w.lx - sg * .9), iz: wz(w.ax === 'x' ? w.lz - sg * .9 : w.lz), ox: wx(w.ax === 'x' ? w.lx : w.lx + sg * .9), oz: wz(w.ax === 'x' ? w.lz + sg * .9 : w.lz) }; }), rooms: rooms.map(rm => ({ x: wx((rm.x0 + rm.x1) / 2), z: wz((rm.z0 + rm.z1) / 2) })) };
+  const house = { id, beds: hbeds, spec, kind, ruin, x: hx, z: hz, hw: W / 2, hd: D / 2, full: mF, cut: mC, roof: mR, doors, wins: wins.map((w, i) => { const sg = w.ax === 'x' ? Math.sign(w.lz) : Math.sign(w.lx); return { id: id + '/w' + i, x: wx(w.lx), z: wz(w.lz), ax: w.ax, ww: w.ww, pre: w.pre, ix: wx(w.ax === 'x' ? w.lx : w.lx - sg * .9), iz: wz(w.ax === 'x' ? w.lz - sg * .9 : w.lz), ox: wx(w.ax === 'x' ? w.lx : w.lx + sg * .9), oz: wz(w.ax === 'x' ? w.lz + sg * .9 : w.lz) }; }), rooms: rooms.map(rm => ({ x: wx((rm.x0 + rm.x1) / 2), z: wz((rm.z0 + rm.z1) / 2) })) };
+  // CASE SBARRATE: solo alcune si aprono; le altre vanno forzate con la spranga (rumore, ma dentro nessuno ha rubato)
+  const sealable = kind && !garage && !ruin && Math.hypot(hx - 6, hz - 6) > 40 && Math.hypot(hx - ROCCA.x, hz - ROCCA.z) > 45;
+  if (sealable && h01((hx * 10) | 0, (hz * 10) | 0, 515) < .64 && !(G.opened && G.opened[id]) && !(G.safeH && G.safeH[id])) {
+    house.sealed = true; house.sealCols = []; house.sealMesh = [];
+    for (const d of doors) { const mx = (d.ix + d.ox) / 2, mz = (d.iz + d.oz) / 2, ax = Math.abs(d.oz - d.iz) > Math.abs(d.ox - d.ix), sg = ax ? Math.sign(d.oz - d.iz) : Math.sign(d.ox - d.ix);
+      const c2 = ax ? { t: 'b', x: mx, z: mz, hw: .85, hd: .22 } : { t: 'b', x: mx, z: mz, hw: .22, hd: .85 }; cols.push(c2); house.sealCols.push(c2);
+      const ps = []; for (let i = 0; i < 4; i++) { const y = .45 + i * .5; ps.push(tpart(1.2, Bx(ax ? 1.7 : .1, .18, ax ? .1 : 1.7), '#c8b08a', 0, y, 0, ax ? 0 : (i % 2 ? .2 : -.2), 0, ax ? (i % 2 ? .2 : -.2) : 0)); }
+      const g2 = merge(ps), m2 = new T.Mesh(g2, TM.planks || VM); m2.position.set(mx + (ax ? 0 : sg * .2), 0, mz + (ax ? sg * .2 : 0)); m2.castShadow = true; ch.group.add(m2); ch.disp.push(g2); house.sealMesh.push(m2); d.sealed = house; }
+    for (const w of house.wins) if (!w.pre) { w.sealed = true; barrMesh(ch, w); }
+    for (const c of conts) { c.looted = false; c.sealed = 1; }
+  }
   ch.houses.push(house); ch.col.push(...cols); ch.conts.push(...conts);
   return house;
+}
+function forceHouse(h) {
+  G.opened = G.opened || {}; G.opened[h.id] = 1; h.sealed = false;
+  for (const ch of chunks.values()) { if (!ch.houses.includes(h)) continue; ch.col = ch.col.filter(c => !h.sealCols.includes(c)); for (const m of h.sealMesh) ch.group.remove(m); }
+  for (const d of h.doors) d.sealed = null;
+  SFX.hit(true); setTimeout(() => SFX.hit(false), 180); noise(G.p.x, G.p.z, 16, true); S.shake = Math.max(S.shake || 0, .25); gainXP(5, G.p.x, G.p.z);
+  toast('Hai forzato le assi: dentro nessuno ha ancora frugato', '#9fd67a'); save();
 }
 
 function genChunk(cx, cz) {
@@ -1002,7 +1022,7 @@ function genChunk(cx, cz) {
     const st = settlementAt(cx, cz), along = rX;
     let shop = along && sr() < (st === 'city' ? .65 : .35) ? ['super', 'farmacia', 'farmacia', 'ferramenta', 'ferramenta', 'polizia'][(sr() * 6) | 0] : null;
     for (const side of [-1, 1]) {
-      if (r() < (st === 'city' ? .12 : .3)) continue;
+      if (r() < (st === 'city' ? .28 : .5)) continue;
       const kind = st === 'city' ? (r() < .6 ? 'palazzina' : 'villa') : (r() < .7 ? 'villa' : 'campagna'), garage = !shop && r() < .08;
       const sp = !garage && shop; if (sp) shop = null;
       const [W2, D2] = sp ? [sp === 'super' ? 12 : 10, 9] : garage ? [6, 6] : HKD[kind];
@@ -1204,7 +1224,7 @@ const syncBuilds = () => { G.builds = builds.map(b => ({ id: b.id, k: b.k, x: b.
 function addBuild(b) {
   let m; const bp = BUILD_PROP[b.k], pi = bp && PROPS[bp[0]] && propInst(bp[0], bp[1]);
   if (pi) { m = new T.Group(); m.add(pi); if (b.k === 'falo') m.add(new T.Mesh(BUILD_GEO.faloLogs, BARKM)); pi.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); }
-  else m = new T.Mesh(BUILD_GEO[b.k] || GEO[b.k], BUILD_MAT[b.k] || VM);
+  else m = new T.Mesh(BUILD_GEO[b.k] || GEO[b.k] || BUILD_GEO.letto, BUILD_MAT[b.k] || VM);
   m.position.set(b.x, 0, b.z); m.rotation.y = b.rot * PI / 2; m.castShadow = m.receiveShadow = true; scene.add(m);
   const o = Object.assign({}, b, { mesh: m, col: pieceCol(b.k, b.x, b.z, b.rot) });
   if (b.k === 'falo') { o.fl = []; for (let i = 0; i < 18; i++) { const smoke = i >= 13, sp = new T.Sprite(new T.SpriteMaterial({ map: smoke ? SMOKE_TEX : FIRE_TEX, color: smoke ? '#6a645c' : '#ffffff', transparent: true, depthWrite: false, blending: smoke ? T.NormalBlending : T.AdditiveBlending, opacity: 0 })); sp.userData = { ph: i / 13 + Math.random() * .3, smoke, ox: (Math.random() - .5) * .35, oz: (Math.random() - .5) * .35 }; sp.position.set(b.x, .4, b.z); scene.add(sp); o.fl.push(sp); } flames.push(o); }
@@ -1575,8 +1595,8 @@ $('bPlace').onclick = () => {
 };
 
 /* ================= AZIONI ================= */
-const LABEL = { barr: 'Barrica', fixw: 'Ripara', barrdoor: 'Rinforza', exit: 'Scendi', car: 'Auto', locked: 'Chiuso', harvest: 'Raccogli', grow: 'Cresce…', fish: 'Pesca', revive: 'Rialza', cook: 'Cuoci', climb: 'Sali', read: 'Leggi', talk: 'Parla', grab: 'Raccogli', chop: 'Taglia', mine: 'Scava', pick: 'Raccogli', search: 'Fruga', open: 'Apri', drink: 'Bevi', sleep: 'Dormi', bench: 'Banco', table: 'Abilità', none: '' };
-const CTXI = { barr: '🪵', fixw: '🔨', barrdoor: '🚪', exit: '🚪', car: '🚗', locked: '🔒', harvest: '🌱', grow: '🌱', fish: '🎣', revive: '🩹', cook: '🍖', climb: '🪜', read: '📜', talk: '💬', grab: '✋', chop: '🪓', mine: '⛏️', pick: '🫐', search: '🔍', open: '📦', drink: '💧', sleep: '🛏️', bench: '🔨', table: '📖', none: '✋' };
+const LABEL = { force: 'Forza', barr: 'Barrica', fixw: 'Ripara', barrdoor: 'Rinforza', exit: 'Scendi', car: 'Auto', locked: 'Chiuso', harvest: 'Raccogli', grow: 'Cresce…', fish: 'Pesca', revive: 'Rialza', cook: 'Cuoci', climb: 'Sali', read: 'Leggi', talk: 'Parla', grab: 'Raccogli', chop: 'Taglia', mine: 'Scava', pick: 'Raccogli', search: 'Fruga', open: 'Apri', drink: 'Bevi', sleep: 'Dormi', bench: 'Banco', table: 'Abilità', none: '' };
+const CTXI = { force: '🔨', barr: '🪵', fixw: '🔨', barrdoor: '🚪', exit: '🚪', car: '🚗', locked: '🔒', harvest: '🌱', grow: '🌱', fish: '🎣', revive: '🩹', cook: '🍖', climb: '🪜', read: '📜', talk: '💬', grab: '✋', chop: '🪓', mine: '⛏️', pick: '🫐', search: '🔍', open: '📦', drink: '💧', sleep: '🛏️', bench: '🔨', table: '📖', none: '✋' };
 function context() {
   const p = G.p, w = weapon(), wr = w ? (w.gun && !count('munizioni') ? 1.6 : w.rng) : 1.6;
   let best = null, bd = 1e9;
@@ -1587,7 +1607,7 @@ function context() {
   bd = 2.4;
   for (const ch of chunks.values()) {
     if (Math.abs(ch.ox - p.x) > CS || Math.abs(ch.oz - p.z) > CS) continue;
-    for (const c of ch.conts) { const d = Math.hypot(c.ix - p.x, c.iz - p.z) - (c.car ? .4 : 0); if (d < 1.25 && G.cont[c.id] && G.contT && G.contT[c.id] != null && G.t - G.contT[c.id] > 3 * CYC && !G.cont[c.id].some(x => x)) { delete G.cont[c.id]; delete G.contT[c.id]; } if (d < 1.25 && d < bd) { bd = d; best = { k: G.cont[c.id] ? 'open' : isLocked(c) && !hasBook('scasso') ? 'locked' : 'search', tg: c }; } }
+    for (const c of ch.conts) { const d0 = Math.hypot(c.ix - p.x, c.iz - p.z) - (c.car ? .4 : 0), dC = d0 < 1.25 ? 9 : Math.hypot(c.x - p.x, c.z - p.z) - (c.car ? 2.3 : .85), d = d0 < 1.25 ? d0 : dC < .9 && houseAt(c.x, c.z) === S.inside ? 1.2 : d0; if (d < 1.25 && G.cont[c.id] && G.contT && G.contT[c.id] != null && G.t - G.contT[c.id] > 3 * CYC && !G.cont[c.id].some(x => x)) { delete G.cont[c.id]; delete G.contT[c.id]; } if (d < 1.25 && d < bd) { bd = d; best = { k: G.cont[c.id] ? 'open' : isLocked(c) && !hasBook('scasso') ? 'locked' : 'search', tg: c }; } }
     if (best) continue;
     for (const R of ch.res) {
       if (Math.abs(R.x - p.x) > 4 || Math.abs(R.z - p.z) > 4) continue;
@@ -1607,11 +1627,13 @@ function context() {
   for (const k in evObjs) { const c = evObjs[k].cont, d = Math.hypot(c.ix - p.x, c.iz - p.z); if (d < 2 && d < bd + .5) { bd = d; best = { k: G.cont[c.id] ? 'open' : 'search', tg: c }; } }
   for (const f of feasts) { const c = f.c, d = Math.hypot(c.x - p.x, c.z - p.z); if (d < 1.8 && d < bd + .5) { bd = d; best = { k: G.cont[c.id] ? 'open' : 'search', tg: c }; } }
   for (const cp of corpses) { const d = Math.hypot(cp.c.x - p.x, cp.c.z - p.z); if (d < 1.8 && d < bd + .5 && G.cont[cp.c.id]) { bd = d; best = { k: 'open', tg: cp.c }; } }
+  if (!S.inside) for (const ch of chunks.values()) { if (Math.abs(ch.ox - p.x) > CS || Math.abs(ch.oz - p.z) > CS) continue; for (const h of ch.houses) if (h.sealed) for (const d of h.doors) { const dd = Math.hypot(d.ox - p.x, d.oz - p.z); if (dd < 1.7 && dd < bd + .3) { bd = dd - .3; best = { k: 'force', tg: { force: h, x: (d.ox + d.ix) / 2, z: (d.oz + d.iz) / 2, ix: d.ox, iz: d.oz, k: 'force', id: 'force' + h.id } }; } } }
+  if (S.inside && S.inside.beds) for (const hb of S.inside.beds) { const d = Math.hypot(hb.x - p.x, hb.z - p.z); if (d < 1.9 && d < bd + .6) { bd = d; best = { k: 'sleep', tg: Object.assign(hb, { house: S.inside }) }; } }
   for (const b of builds) {
     const d = Math.hypot(b.x - p.x, b.z - p.z);
     if (d < 2 && d < bd + .6) {
       if (b.k === 'cassa') { bd = d; best = { k: 'open', tg: { id: 'b' + b.id, k: 'cassa', x: b.x, z: b.z }, cap: 16 }; }
-      else if (b.k === 'letto') { bd = d; best = { k: 'sleep', tg: b }; }
+      else if (b.k === 'letto' || b.k === 'sacco') { bd = d; best = { k: 'sleep', tg: b }; }
       else if (b.k === 'banco') { bd = d; best = { k: 'bench', tg: b }; }
       else if (b.k === 'tavolo') { bd = d; best = { k: 'table', tg: b }; }
     }
@@ -1695,11 +1717,13 @@ function gain(id, n, x, z, y = 1.8) { const left = addItem(id, n); if (left === 
 function act() {
   if (S.cd > 0 || S.search || S.dead || S.paused) return;
   const c = S.ctx || context(), p = G.p, w = weapon();
+  if ((c.k === 'search' || c.k === 'open' || c.k === 'locked') && c.tg && c.tg.ix != null && !c.tg.corpse && Math.hypot(c.tg.ix - p.x, c.tg.iz - p.z) > .8 + (c.tg.car ? .4 : 0)) { S.auto = { x: c.tg.ix, z: c.tg.iz, fx: c.tg.x, fz: c.tg.z, tg: c.tg, t: 4 }; S.hold = false; return; }
+  if (c.k === 'force') { S.hold = false; if (!count('spranga') && !(G.eq.mano && G.eq.mano.id === 'spranga')) { toast('Porta sbarrata. Serve una spranga per forzare le assi', '#ffb48a'); S.cd = .8; return; } startSearch(c.tg); return; }
   if (c.k === 'search') { startSearch(c.tg); return; }
   if (c.k === 'open') { S.hold = false; if (!G.cont[c.tg.id]) G.cont[c.tg.id] = []; openContainer(c.tg, c.cap || 6); return; }
   if (c.k === 'bench') { S.hold = false; openPanel('craft'); return; }
   if (c.k === 'table') { S.hold = false; openSkills(); return; }
-  if (c.k === 'sleep') { S.hold = false; sleep(); return; }
+  if (c.k === 'sleep') { S.hold = false; sleep(c.tg); return; }
   if (c.k === 'talk') { S.hold = false; openDialog(c.tg); return; }
   if (c.k === 'barr') { S.hold = false; S.cd = .8; barricadeWin(c.tg); return; }
   if (c.k === 'fixw') { S.hold = false; S.cd = .8; repairWin(c.tg); return; }
@@ -1724,14 +1748,17 @@ function act() {
   else if (c.k === 'pick') { SFX.rustle(); if (gain('bacche', 2 + ((RND() * 2) | 0), R.x, R.z, 1.4)) { R.berries = false; G.taken[R.id] = G.t; setInst(R, false, true); } noise(p.x, p.z, 1.5, false); }
   else if (c.k === 'drink') { if (G.mode === 'storia') SF().drink = 1; SFX.drink(); p.thi = Math.min(100, p.thi + 22); floater(p.x, 2.2, p.z, '+sete', '#5fb0d9'); S.cd = .7; noise(p.x, p.z, 2, false); }
 }
-function sleep() {
-  if (nightW < .5) { toast('Dormi solo di notte'); return; }
+function setSpawn(tg) { if (!tg) return; const was = G.spawn; G.spawn = { x: tg.x + .9, z: tg.z + .9 }; if (!was || Math.hypot(was.x - G.spawn.x, was.z - G.spawn.z) > 1.5) toast('🛏️ Punto di rinascita impostato', '#9fd67a'); }
+function sleep(tg) {
+  if (tg && tg.hbed && !(G.safeH && G.safeH[tg.house.id])) { toast('Per dormire qui rendi sicura la casa: porte rinforzate e finestre sbarrate', '#ffb48a'); return; }
+  setSpawn(tg);
+  if (nightW < .5) { toast('Dormi solo di notte'); save(); return; }
   if (zs.some(z => z.state === 'chase' || Math.hypot(z.x - G.p.x, z.z - G.p.z) < 12)) { toast('Ci sono zombie vicini, non puoi dormire', '#ff6a5a'); return; }
   G.t = (Math.floor(G.t / CYC) + 1) * CYC + 5; G.p.hun = Math.max(0, G.p.hun - 20); G.p.thi = Math.max(0, G.p.thi - 25); G.p.hp = Math.min(100, G.p.hp + 30);
   while (zs.length) killZombie(zs[0], false);
   nightW = 0; toast('Ti svegli al mattino. Giorno ' + (Math.floor(G.t / CYC) + 1)); save();
 }
-const DUR = { airdrop: 2.5, auto: 2.2, crate: 1.4, frigo: 1.4, credenza: 1.8, armadio: 2, comodino: 1.2, libreria: 1.6, lavabo: 1.2, garage: 1.8 };
+const DUR = { force: 4, airdrop: 2.5, auto: 2.2, crate: 1.4, frigo: 1.4, credenza: 1.8, armadio: 2, comodino: 1.2, libreria: 1.6, lavabo: 1.2, garage: 1.8 };
 function startSearch(c) {
   face(c.x, c.z); S.search = { c, t: 0, dur: (DUR[c.k] || 1.5) * (1 - .12 * sk('saccheggio')), nt: 0 }; SFX.rustle();
   noise(G.p.x, G.p.z, c.car ? 4 : 3, true);
@@ -1747,7 +1774,9 @@ function roll(k) {
 }
 function finishSearch(c) {
   S.search = null; bA.style.setProperty('--p', 0); S.hold = false;
+  if (c.force) { forceHouse(c.force); return; }
   G.cont[c.id] = c.looted && RND() < .75 ? [] : roll(c.k);
+  if (c.sealed) for (const s2 of roll(c.k)) addTo(G.cont[c.id], s2.id, s2.n, 6);
   if (isLocked(c)) { for (const s2 of roll(c.k)) addTo(G.cont[c.id], s2.id, s2.n, 6); if (!G.cont[c.id].length) G.cont[c.id] = roll(c.k); }
   if (c.depot) { G.cont[c.id] = [{ id: 'libro_fabbro', n: 1 }, { id: 'fucile', n: 1, d: 140 }, { id: 'munizioni', n: 14 }, { id: 'medkit', n: 2 }, { id: 'cibo', n: 4 }, { id: 'tanica', n: 1 }]; if (G.mode === 'storia') SF().proof = 1; } G.contT = G.contT || {}; G.contT[c.id] = G.t; G.loots++; gainXP(3, c.x, c.z); if (c.looted && !G.cont[c.id].length && !S.tipLoot) { S.tipLoot = 1; toast('Qualcuno è passato prima di te…', '#c9c0aa'); }
   if (c.mesh) c.mesh.geometry = GEO.crate[1];
@@ -1985,12 +2014,19 @@ function step(dt) {
   const p = G.p;
   G.t += dt;
   const ph = G.t % CYC, wasNight = nightW > .5;
-  nightW = sstep(285, 335, ph) * (1 - sstep(445, 472, ph));
+  nightW = sstep(285 * DK, 335 * DK, ph) * (1 - sstep(445 * DK, 472 * DK, ph));
   if (!wasNight && nightW > .5) toast('Cala la notte. Ora escono in tanti.', '#ffb48a');
   if (wasNight && nightW <= .5) { toast('Giorno ' + (Math.floor(G.t / CYC) + 1) + ': sei ancora vivo'); gainXP(20, p.x, p.z); save(); }
   let jx = S.joy.x + ((S.keys.d || S.keys.arrowright) ? 1 : 0) - ((S.keys.a || S.keys.arrowleft) ? 1 : 0);
   let jy = S.joy.y + ((S.keys.s || S.keys.arrowdown) ? 1 : 0) - ((S.keys.w || S.keys.arrowup) ? 1 : 0);
-  const jm = Math.hypot(jx, jy); if (jm > 1) { jx /= jm; jy /= jm; } S.jm = jm;
+  let jm = Math.hypot(jx, jy); if (jm > 1) { jx /= jm; jy /= jm; }
+  if (S.auto) { // va da solo nel punto giusto per frugare
+    if (jm > .2 || S.drive || S.search || S.paused) S.auto = null;
+    else { const A = S.auto, dx = A.x - p.x, dz = A.z - p.z, d = Math.hypot(dx, dz); A.t -= dt;
+      if (d < .3 || A.t <= 0) { S.auto = null; face(A.fx, A.fz); S.ctx = context(); if (S.ctx && S.ctx.tg === A.tg && Math.hypot(A.x - p.x, A.z - p.z) < 1.3) act(); }
+      else { const Y = S.yaw, fx = -Math.sin(Y), fz = -Math.cos(Y), rx = Math.cos(Y), rz = -Math.sin(Y), k = Math.min(.85, .35 + d) / d; jx = (dx * rx + dz * rz) * k; jy = -(dx * fx + dz * fz) * k; jm = Math.hypot(jx, jy); } }
+  }
+  S.jm = jm;
   if (S.search && jm > .4) cancelSearch('Interrotto');
   const moving = jm > .15 && !S.search && !S.drive;
   if (moving) {
@@ -2009,9 +2045,9 @@ function step(dt) {
   if (S.search) {
     const s = S.search, c = s.c; s.t += dt; s.nt -= dt;
     if (Math.hypot(c.ix - p.x, c.iz - p.z) > 2.4) cancelSearch('Troppo lontano');
-    else { if (s.nt <= 0) { s.nt = 1; noise(p.x, p.z, 3 * (1 - .12 * sk('furtivita')), false); SFX.rustle(); } bA.style.setProperty('--p', Math.min(100, s.t / s.dur * 100)); if (s.t >= s.dur) finishSearch(c); }
+    else { if (s.nt <= 0) { s.nt = 1; noise(p.x, p.z, (c.force ? 9 : 3) * (1 - .12 * sk('furtivita')), false); if (c.force) SFX.hit(false); else SFX.rustle(); } bA.style.setProperty('--p', Math.min(100, s.t / s.dur * 100)); if (s.t >= s.dur) finishSearch(c); }
   }
-  const rs = 1 - .1 * sk('resistenza'); p.hun -= dt * .16 * rs; p.thi -= dt * .23 * rs;
+  const rs = 1 - .1 * sk('resistenza'); p.hun -= dt * .1 * rs; p.thi -= dt * .14 * rs;
   if (p.hun <= 0) { p.hun = 0; p.hp -= dt * 1.5; } if (p.thi <= 0) { p.thi = 0; p.hp -= dt * 1.8; }
   if (p.hun > 50 && p.thi > 50 && p.hp < 100) p.hp = Math.min(100, p.hp + dt * .5);
   let nearFire = false; for (const f of flames) if (Math.hypot(f.x - p.x, f.z - p.z) < 4.5) nearFire = true;
@@ -2092,9 +2128,9 @@ function die() {
   if (G.mode !== 'estrema') {
     const items = [...G.inv, ...Object.values(G.eq)].filter(x => x); const id = 'zaino' + (G.cid = (G.cid || 0) + 1); G.cont[id] = items; G.inv = Array(4).fill(null); for (const k in G.eq) G.eq[k] = null;
     (G.ev = G.ev || []).push({ id, kind: 'start', x: G.p.x, z: G.p.z, t0: G.t, reward: 1, bag: 1 }); G.p.dead = 1; save();
-    $('dsum').textContent = `Il tuo zaino è rimasto dove sei caduto, segnato sulla mappa. Rinasci ${builds.some(b => b.k === 'letto') ? 'nel tuo letto' : 'al punto di partenza'}.`; $('bAgain').textContent = 'Rinasci';
-  } else { try { localStorage.removeItem(saveKey(G.mode)); } catch (_) {} $('bAgain').textContent = 'Nuovo mondo'; }
-  $('dsum').textContent = `Sei sopravvissuto fino al giorno ${Math.floor(G.t / CYC) + 1}, hai frugato ${G.loots} posti e abbattuto ${G.kills} zombie.`;
+    S.deadMsg = `Il tuo zaino è rimasto dove sei caduto, segnato sulla mappa. Rinasci ${G.spawn || builds.some(b => b.k === 'letto' || b.k === 'sacco') ? 'dove hai dormito l\'ultima volta' : 'al punto di partenza'}.`; $('bAgain').textContent = 'Rinasci';
+  } else { S.deadMsg = ''; try { localStorage.removeItem(saveKey(G.mode)); } catch (_) {} $('bAgain').textContent = 'Nuovo mondo'; }
+  $('dsum').textContent = `Sei sopravvissuto fino al giorno ${Math.floor(G.t / CYC) + 1}, hai frugato ${G.loots} posti e abbattuto ${G.kills} zombie.` + (S.deadMsg ? ' ' + S.deadMsg : '');
   if (hero.kind === 'mx') { playA(hero, 'die', .2, true); setTimeout(() => { if (S.dead) $('dead').hidden = false; }, 2600); } else $('dead').hidden = false;
 }
 
@@ -2137,7 +2173,7 @@ const SKY = (() => {
 /* ================= DISEGNO ================= */
 function light(t) {
   const ph = G.t % CYC;
-  const duskW = sstep(230, 285, ph) * (1 - sstep(295, 340, ph)) + sstep(440, 458, ph) * (1 - sstep(462, 480, ph));
+  const duskW = sstep(230 * DK, 285 * DK, ph) * (1 - sstep(295 * DK, 340 * DK, ph)) + sstep(440 * DK, 458 * DK, ph) * (1 - sstep(462 * DK, 480 * DK, ph));
   const A = PAL.day, B = PAL.dusk, C = PAL.night;
   cBg.copy(A.bg).lerp(B.bg, duskW).lerp(C.bg, nightW); cSky.copy(A.sky).lerp(B.sky, duskW).lerp(C.sky, nightW); cGr.copy(A.gr).lerp(B.gr, duskW).lerp(C.gr, nightW); cSun.copy(A.sun).lerp(B.sun, duskW).lerp(C.sun, nightW);
   scene.background = cBg; scene.fog.color.copy(cBg).convertSRGBToLinear(); const fk = VR > 1 ? 1.5 : 1; scene.fog.near = lerp(26, 14, nightW) * fk; scene.fog.far = lerp(64, 42, nightW) * fk;
@@ -2305,7 +2341,7 @@ for (const m of ['storia', 'libera', 'estrema']) { $('n_' + m).onclick = () => n
 $('mapw').onclick = () => markMenu();
 
 $('bAgain').onclick = () => {
-  if (G && G.mode !== 'estrema' && G.p.dead) { const bed = builds.find(b => b.k === 'letto'); G.p.dead = 0; G.p.x = bed ? bed.x + 1 : ROCCA.P1[0]; G.p.z = bed ? bed.z + 1 : ROCCA.P1[1]; G.p.hp = 70; G.p.hun = Math.max(G.p.hun, 50); G.p.thi = Math.max(G.p.thi, 50); while (zs.length) killZombie(zs[0], false); begin(G); return; }
+  if (G && G.mode !== 'estrema' && G.p.dead) { const bed = builds.find(b => b.k === 'letto' || b.k === 'sacco'); G.p.dead = 0; G.p.x = G.spawn ? G.spawn.x : bed ? bed.x + 1 : ROCCA.P1[0]; G.p.z = G.spawn ? G.spawn.z : bed ? bed.z + 1 : ROCCA.P1[1]; G.p.hp = 70; G.p.hun = Math.max(G.p.hun, 50); G.p.thi = Math.max(G.p.thi, 50); while (zs.length) killZombie(zs[0], false); begin(G); return; }
   begin(newG(G ? G.mode : 'libera'));
 };
 const sv = loadSave();
@@ -3081,7 +3117,7 @@ function talkMenuF(n) { // con un compagno si chiacchiera, senza ripetere le pre
 const FOODS = { cibo: 1, carnecotta: 1, bacche: .5 };
 // pasti, cure con le bende, perk del mestiere, arma dallo zaino personale
 function partyTick(dt) {
-  const ph = G.t % CYC, meal = ph >= 60 && ph < 62 ? 'm' : ph >= 300 && ph < 302 ? 's' : null, day = Math.floor(G.t / CYC);
+  const ph = G.t % CYC, meal = ph >= 60 * DK && ph < 60 * DK + 2 ? 'm' : ph >= 300 * DK && ph < 300 * DK + 2 ? 's' : null, day = Math.floor(G.t / CYC);
   for (const n of followers()) {
     const P2 = G.cont[bagP(n)] = G.cont[bagP(n)] || [], b = bio(n);
     if (n.down != null) continue;
@@ -3217,7 +3253,7 @@ $('cSkip').onclick = () => endIntro();
 /* ================= MODALITÀ, SALVATAGGI SEPARATI ================= */
 const MODES = { storia: 'Storia', libera: 'Mondo libero', estrema: 'Una sola vita' };
 const saveKey = m => SAVE + '_' + (m || 'libera');
-function loadMode(m) { try { const s = JSON.parse(localStorage.getItem(saveKey(m))); return s && s.v === 2 ? s : null; } catch (_) { return null; } }
+function loadMode(m) { try { const s = JSON.parse(localStorage.getItem(saveKey(m))); if (s && s.v === 2 && s.cyc !== CYC) { const k = CYC / (s.cyc || 480); s.t = (s.t || 0) * k; for (const o of [s.taken || {}, s.contT || {}]) for (const q in o) if (typeof o[q] === 'number') o[q] *= k; s.cyc = CYC; } return s && s.v === 2 ? s : null; } catch (_) { return null; } }
 // vecchio salvataggio unico → diventa "Mondo libero" (o "Una sola vita")
 (() => { try { const old = localStorage.getItem(SAVE); if (old) { const s = JSON.parse(old); const m = s.mode === 'estrema' ? 'estrema' : 'libera'; s.mode = m; if (!localStorage.getItem(saveKey(m))) localStorage.setItem(saveKey(m), JSON.stringify(s)); localStorage.removeItem(SAVE); } } catch (_) {} })();
 function refreshStart() {
@@ -3548,7 +3584,7 @@ function houseYard(kind, W, D, X0, X1, Z0, Z1, gaps, full, cols, dr, trim, ch, w
 }
 
 /* --- barricate sulle finestre e porte rinforzate --- */
-const barrHp = w => G.barr && G.barr[w.id] != null ? G.barr[w.id] : w.pre ? 60 : 0;
+const barrHp = w => G.barr && G.barr[w.id] != null ? G.barr[w.id] : w.pre ? 60 : w.sealed ? 80 : 0;
 function barrMesh(ch, w) {
   ch.barrM = ch.barrM || {}; if (ch.barrM[w.id]) return;
   const ax = w.ax === 'x', ps = []; for (let i = 0; i < 3; i++) { const y = 1.25 + i * .3; ps.push(tpart(1.2, Bx(ax ? w.ww + .4 : .1, .17, ax ? .1 : w.ww + .4), '#c8b08a', 0, y, 0, ax ? 0 : (i - 1) * .12, 0, ax ? (i - 1) * .12 : 0)); }
@@ -3556,7 +3592,7 @@ function barrMesh(ch, w) {
 }
 function dropBarrMesh(w) { for (const ch of chunks.values()) if (ch.barrM && ch.barrM[w.id]) { ch.group.remove(ch.barrM[w.id]); delete ch.barrM[w.id]; } }
 function houseOf(w) { for (const ch of chunks.values()) for (const h of ch.houses) if (h.wins && h.wins.includes(w)) return [ch, h]; return [null, null]; }
-function syncBarr() { for (const ch of chunks.values()) for (const h of ch.houses) for (const w of h.wins || []) if (G.barr && G.barr[w.id] > 0 && !w.pre) barrMesh(ch, w); }
+function syncBarr() { for (const ch of chunks.values()) for (const h of ch.houses) for (const w of h.wins || []) if (((G.barr && G.barr[w.id] > 0) || (w.sealed && !(G.barr && G.barr[w.id] != null))) && !w.pre) barrMesh(ch, w); }
 function nearWin(p, r = 1.5) { let best = null, bd = r; for (const ch of chunks.values()) { if (Math.abs(ch.ox - p.x) > CS || Math.abs(ch.oz - p.z) > CS) continue; for (const h of ch.houses) for (const w of h.wins || []) { const d = Math.min(Math.hypot(w.ix - p.x, w.iz - p.z), Math.hypot(w.ox - p.x, w.oz - p.z)); if (d < bd) { bd = d; best = w; } } } return best; }
 function nearDoorGap(p) { for (const ch of chunks.values()) { if (Math.abs(ch.ox - p.x) > CS || Math.abs(ch.oz - p.z) > CS) continue; for (const h of ch.houses) { if (!h.kind) continue; for (const d of h.doors) { const mx = (d.ox + d.ix) / 2, mz = (d.oz + d.iz) / 2; if (Math.hypot(mx - p.x, mz - p.z) < 1.7 && !builds.some(b => b.k === 'porta' && Math.hypot(b.x - mx, b.z - mz) < 1.2)) return { x: mx, z: mz, rot: Math.abs(d.ox - d.ix) > Math.abs(d.oz - d.iz) ? 1 : 0, h }; } } } return null; }
 function barricadeWin(w) {

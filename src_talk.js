@@ -100,7 +100,7 @@ function talkMenuF(n) { // con un compagno si chiacchiera, senza ripetere le pre
 const FOODS = { cibo: 1, carnecotta: 1, bacche: .5 };
 // pasti, cure con le bende, perk del mestiere, arma dallo zaino personale
 function partyTick(dt) {
-  const ph = G.t % CYC, meal = ph >= 60 && ph < 62 ? 'm' : ph >= 300 && ph < 302 ? 's' : null, day = Math.floor(G.t / CYC);
+  const ph = G.t % CYC, meal = ph >= 60 * DK && ph < 60 * DK + 2 ? 'm' : ph >= 300 * DK && ph < 300 * DK + 2 ? 's' : null, day = Math.floor(G.t / CYC);
   for (const n of followers()) {
     const P2 = G.cont[bagP(n)] = G.cont[bagP(n)] || [], b = bio(n);
     if (n.down != null) continue;

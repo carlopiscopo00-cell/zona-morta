@@ -35,7 +35,7 @@ function houseYard(kind, W, D, X0, X1, Z0, Z1, gaps, full, cols, dr, trim, ch, w
 }
 
 /* --- barricate sulle finestre e porte rinforzate --- */
-const barrHp = w => G.barr && G.barr[w.id] != null ? G.barr[w.id] : w.pre ? 60 : 0;
+const barrHp = w => G.barr && G.barr[w.id] != null ? G.barr[w.id] : w.pre ? 60 : w.sealed ? 80 : 0;
 function barrMesh(ch, w) {
   ch.barrM = ch.barrM || {}; if (ch.barrM[w.id]) return;
   const ax = w.ax === 'x', ps = []; for (let i = 0; i < 3; i++) { const y = 1.25 + i * .3; ps.push(tpart(1.2, Bx(ax ? w.ww + .4 : .1, .17, ax ? .1 : w.ww + .4), '#c8b08a', 0, y, 0, ax ? 0 : (i - 1) * .12, 0, ax ? (i - 1) * .12 : 0)); }
@@ -43,7 +43,7 @@ function barrMesh(ch, w) {
 }
 function dropBarrMesh(w) { for (const ch of chunks.values()) if (ch.barrM && ch.barrM[w.id]) { ch.group.remove(ch.barrM[w.id]); delete ch.barrM[w.id]; } }
 function houseOf(w) { for (const ch of chunks.values()) for (const h of ch.houses) if (h.wins && h.wins.includes(w)) return [ch, h]; return [null, null]; }
-function syncBarr() { for (const ch of chunks.values()) for (const h of ch.houses) for (const w of h.wins || []) if (G.barr && G.barr[w.id] > 0 && !w.pre) barrMesh(ch, w); }
+function syncBarr() { for (const ch of chunks.values()) for (const h of ch.houses) for (const w of h.wins || []) if (((G.barr && G.barr[w.id] > 0) || (w.sealed && !(G.barr && G.barr[w.id] != null))) && !w.pre) barrMesh(ch, w); }
 function nearWin(p, r = 1.5) { let best = null, bd = r; for (const ch of chunks.values()) { if (Math.abs(ch.ox - p.x) > CS || Math.abs(ch.oz - p.z) > CS) continue; for (const h of ch.houses) for (const w of h.wins || []) { const d = Math.min(Math.hypot(w.ix - p.x, w.iz - p.z), Math.hypot(w.ox - p.x, w.oz - p.z)); if (d < bd) { bd = d; best = w; } } } return best; }
 function nearDoorGap(p) { for (const ch of chunks.values()) { if (Math.abs(ch.ox - p.x) > CS || Math.abs(ch.oz - p.z) > CS) continue; for (const h of ch.houses) { if (!h.kind) continue; for (const d of h.doors) { const mx = (d.ox + d.ix) / 2, mz = (d.oz + d.iz) / 2; if (Math.hypot(mx - p.x, mz - p.z) < 1.7 && !builds.some(b => b.k === 'porta' && Math.hypot(b.x - mx, b.z - mz) < 1.2)) return { x: mx, z: mz, rot: Math.abs(d.ox - d.ix) > Math.abs(d.oz - d.iz) ? 1 : 0, h }; } } } return null; }
 function barricadeWin(w) {
