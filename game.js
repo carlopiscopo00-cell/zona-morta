@@ -1675,7 +1675,7 @@ function hitFoe(z, dmg, sneaky, push) {
 }
 function blood(x, z) { FX.burst(x, 1.15, z, '#8a0e0a', 8, 2.6, 2.4); }
 /* ===== SCAVALCARE E SCHIVARE ===== */
-const lowCol = c => c.low || c.car || (c.t === 'c' && !c.res && !c.water && c.r <= .7);
+const lowCol = c => c.low || c.car; // solo staccionate e auto: i piccoli oggetti si aggirano, non si saltano
 function lowAt(x, z) { const e = { x, z }; for (const ch of chunks.values()) { if (Math.abs(ch.ox - x) > CS || Math.abs(ch.oz - z) > CS) continue; for (const c of ch.col) if (lowCol(c) && pushOut({ x, z }, .12, c)) return c; } for (const c of carCols()) if (pushOut({ x, z }, .12, c)) return c; return null; }
 function tryVault(bx, bz, px0, pz0) {
   if (S.vaultCd > G.t) return; const p = G.p, d = S.mdir; if (!d) return;
@@ -1683,7 +1683,8 @@ function tryVault(bx, bz, px0, pz0) {
   // finestra aperta: entri o esci saltando dentro
   const w = nearWin(p, .95);
   if (w && barrHp(w) <= 0 && !w.sealed) { const inH = !!S.inside, tx = inH ? w.ox : w.ix, tz = inH ? w.oz : w.iz, vx = tx - p.x, vz = tz - p.z, vd = Math.hypot(vx, vz); if (vd > .3 && (vx * dx + vz * dz) / vd > .55 && !blockedAt(tx, tz, .3)) return startVault(tx, tz, .6); }
-  if (Math.hypot(bx, bz) < .015) return; // non stai spingendo contro niente
+  if (Math.hypot(bx, bz) < .03) { S.vPush = 0; return; } // non stai spingendo contro niente
+  S.vPush = (S.vPush || 0) + 1; if (S.vPush < 4) return; S.vPush = 0; // devi spingerci contro per un attimo, non solo sfiorarlo
   const c = lowAt(p.x + dx * .6, p.z + dz * .6); if (!c) return;
   const hp0 = houseAt(p.x, p.z);
   for (let L = 1.1; L <= 3.2; L += .3) { const lx = p.x + dx * L, lz = p.z + dz * L; if (!blockedAt(lx, lz, .38) && houseAt(lx, lz) === hp0) return startVault(lx, lz, c.car ? .62 : .5); }
