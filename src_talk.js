@@ -104,6 +104,7 @@ function partyTick(dt) {
   for (const n of followers()) {
     const P2 = G.cont[bagP(n)] = G.cont[bagP(n)] || [], b = bio(n);
     if (n.down != null) continue;
+    if (n.hp < (n.max || 80) * .6 && !zs.some(z => Math.hypot(z.x - n.x, z.z - n.z) < 12)) n.hp = Math.min((n.max || 80) * .6, n.hp + dt * .8);
     // arma migliore dello zaino personale
     let best = null; for (const s of P2) if (s && IT[s.id].slot === 'mano' && !IT[s.id].gun && (!best || IT[s.id].dmg > IT[best].dmg)) best = s.id;
     if (best !== (n.weapon || null)) { n.weapon = best; attachWeapon(n.c, best); }
@@ -128,5 +129,5 @@ function partyTick(dt) {
   }
 }
 const partyHas = k => followers().some(n => n.down == null && bio(n).job.k === k);
-function downNpc(n) { n.hp = 0; n.down = 30; n.hostile = false; playA(n.c, 'die', .15, true); toast(n.name + ' è a terra! Rialzalo con delle bende prima che sia tardi', '#ff6a5a'); SFX.hurt(); }
+function downNpc(n) { n.hp = 0; n.down = 60; n.hostile = false; playA(n.c, 'die', .15, true); toast(n.name + ' è a terra! Rialzalo con delle bende prima che sia tardi', '#ff6a5a'); SFX.hurt(); }
 function reviveNpc(n) { const k = count('bende') ? 'bende' : count('medkit') ? 'medkit' : null; if (!k) { toast('Ti servono bende o un kit medico', '#ff6a5a'); return; } take(k, 1); n.down = null; n.hp = k === 'bende' ? 30 : 70; playA(n.c, 'idle', .3); toast(n.name + ' è di nuovo in piedi', '#9fd67a'); gainXP(5, n.x, n.z); saveFollowers(); }

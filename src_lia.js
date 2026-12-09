@@ -24,7 +24,7 @@ function liaSay(t) { toast('💬 Lia: ' + t, '#ffc4d6'); SFX.click && SFX.click(
 function spawnLia(near) {
   const a = (G.p.rot || 0) + PI * .6, x = G.p.x + Math.sin(a) * (near ? 2 : 9), z = G.p.z + Math.cos(a) * (near ? 2 : 9);
   const n = spawnNpc({ id: 'lia', chunk: 'follow', type: 'civ', name: 'Lia', kind: 'q_Characters_Lis', x, z, lia: 1, inv: [{ id: 'bende', n: 2 }], hp: 100, max: 100 });
-  if (!n) return null; joinParty(n); n.lia = 1; n.max = 100; n.hp = 100; saveFollowers(); return n;
+  if (!n) return null; joinParty(n); n.lia = 1; n.max = 100; n.hp = 100; liaScarf(n); saveFollowers(); return n;
 }
 function liaMeet() {
   const n = spawnLia(false); if (!n) return; SF().liaMet = 1; SF().liaT0 = G.t;
@@ -90,6 +90,14 @@ function liaBite() {
     addItem('braccialetto', 1); toast('Hai il braccialetto di Lia', '#ffc4d6'); save();
   }, n);
 }
+function liaScarf(n) { // una sciarpa rossa: così Lia si riconosce sempre
+  if (!n || !n.c || !n.c.m || n.scarf) return; let neck = null; n.c.m.traverse(o => { if (o.isBone && o.name === 'Neck') neck = o; }); if (!neck) return;
+  n.c.m.updateMatrixWorld(true); const s = new T.Vector3(), q = new T.Quaternion(), pp = new T.Vector3(); neck.matrixWorld.decompose(pp, q, s);
+  const M = new T.MeshToonMaterial({ color: L('#d8283a'), gradientMap: GRAD }), g = new T.Group();
+  const ring = new T.Mesh(new T.TorusGeometry(.105, .045, 8, 18), M); ring.rotation.x = PI / 2; g.add(ring);
+  const tail = new T.Mesh(new T.BoxGeometry(.07, .2, .03), M); tail.position.set(.05, -.1, .1); tail.rotation.z = .3; g.add(tail);
+  g.scale.setScalar(1 / (s.x || 1)); g.quaternion.copy(q).invert(); g.position.set(0, .02 / (s.x || 1), 0); neck.add(g); n.scarf = g;
+}
 let liaGraveM = null;
 function liaGrave() { const g = SF().liaGrave; if (!g || liaGraveM) return; const m = new T.Mesh(merge([part(Bx(.12, 1, .1), '#7a5a3a', 0, .5, 0), part(Bx(.6, .1, .1), '#7a5a3a', 0, .72, 0), part(Bx(.9, .14, 1.6), '#5a4632', 0, .07, -.9)]), VM); m.position.set(g.x, 0, g.z); m.castShadow = true; scene.add(m); liaGraveM = m; }
 function liaTick(dt) {
@@ -98,6 +106,7 @@ function liaTick(dt) {
   if (st.liaDead) { if (st.liaGrave && !liaGraveM) liaGrave(); return; }
   if (!st.liaMet && G.story.ch === 0) { liaMeet(); return; }
   if (!n) { if (st.liaMet && !st.liaDead) spawnLia(true); return; }
+  if (!n.scarf) liaScarf(n);
   if (n.hp < 25) { n.hp = 60; floater(n.x, 2.4, n.z, 'Sto bene!', '#ffc4d6'); }
   n.down = n.down === 999 ? 999 : null;
   if (S.liaEv) { const E = S.liaEv; E.t += dt; if (!E.bit && (E.t > 9 || E.zz.some(z => z.hp > 0 && Math.hypot(z.x - G.p.x, z.z - G.p.z) < 2))) liaBite(); return; }

@@ -1817,7 +1817,8 @@ function npcModel(type, kind, r) {
 }
 function spawnNpc(o) {
   const r = rng(hi((o.x * 10) | 0, (o.z * 10) | 0, 7));
-  const opts = (NPC_KIND[o.type] || []).filter(k => ASSETS.chars[k]);
+  let opts = (NPC_KIND[o.type] || []).filter(k => ASSETS.chars[k]);
+  if (o.type === 'civ' && o.name && !o.kind && TOON) { const fem = FEM.has(o.name), o2 = opts.filter(k => (k === 'q_Characters_Lis') === fem); if (o2.length) opts = o2; } // il modello corrisponde al nome
   const kind = o.kind || (opts.length ? opts[(r() * opts.length) | 0] : null);
   const c = npcModel(o.type, kind, r); if (!c) return null;
   if (o.weapon) attachWeapon(c, o.weapon);
@@ -1862,10 +1863,11 @@ function npcSees(n, d, night, hidden) {
 }
 function npcHit(n, dmg, byPlayer) {
   if (n.type === 'guard') { if (byPlayer) floater(n.x, 2.3, n.z, 'Ehi! Giù le mani!', '#ffb48a'); return; }
+  if (n.follow && !byPlayer) dmg *= .6;
   n.hp -= dmg; n.hit = .2; floater(n.x, 2.3, n.z, '-' + Math.round(dmg), '#ffb48a');
   if (byPlayer && n.type === 'bandit') npcs.forEach(q => { if (q.type === 'bandit' && Math.hypot(q.x - n.x, q.z - n.z) < 14) { q.hostile = true; q.sit = false; } });
   if (byPlayer && !n.hostile && !n.stealing) { n.hostile = true; n.follow = false; if (n.type !== 'bandit') toast(n.name + ' ora è ostile!', '#ff6a5a'); }
-  if (n.down != null) { n.down -= 5; return; }
+  if (n.down != null) { if (byPlayer) n.down -= 5; return; }
   if (n.lia) { if (n.hp < 25) n.hp = 60; return; }
   if (n.hp <= 0 && n.follow && !byPlayer) { downNpc(n); return; }
   if (n.hp <= 0) { if (byPlayer) gainXP(n.type === 'bandit' ? 15 : 6, n.x, n.z); npcDie(n); }
@@ -1941,7 +1943,7 @@ function animNpcs(dt) {
     if (n.d < 45) n.c.mixer.update(dt);
     const show = n.d < 14 && !S.paused;
     if (show) {
-      const col = n.hostile || n.stealing ? '#ff6a5a' : n.follow ? '#9fd67a' : n.type === 'bandit' && n.alert ? '#ffb48a' : '#efe6d2';
+      const col = n.hostile || n.stealing ? '#ff6a5a' : n.lia ? '#ffb0cc' : n.follow ? '#9fd67a' : n.type === 'bandit' && n.alert ? '#ffb48a' : '#efe6d2';
       const txt = n.name + (n.follow ? ' ★' : '');
       if (n.lab.textContent !== txt) n.lab.textContent = txt; n.lab.style.color = col;
       const [x, y, vis] = toScreen(n.x, 2.25, n.z); n.lab.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; n.lab.style.display = vis ? '' : 'none';
@@ -2118,7 +2120,7 @@ function step(dt) {
     else { if (RND() < dt * .4) z.wa += (RND() - .5) * 2; ax = Math.sin(z.wa); az = Math.cos(z.wa); sp = 1.1; }
     for (const f of flames) { const fx = z.x - f.x, fz = z.z - f.z, fd = Math.hypot(fx, fz); if (fd < 7.5 && fd > .01) { ax += fx / fd * 2.5; az += fz / fd * 2.5; sp = Math.max(sp, 2.5); } }
     for (const o of zs) if (o !== z) { const ox = z.x - o.x, oz2 = z.z - o.z, od = Math.hypot(ox, oz2); if (od < .9 && od > .01) { z.x += ox / od * (.9 - od) * .5; z.z += oz2 / od * (.9 - od) * .5; } }
-    if (z.state !== 'chase' && z.state !== 'trap' && npcs.length) { let tn = null, td = 7; for (const q of npcs) { const qd = Math.hypot(q.x - z.x, q.z - z.z); if (qd < td) { td = qd; tn = q; } } if (tn) { ax = (tn.x - z.x) / (td || 1); az = (tn.z - z.z) / (td || 1); sp = 3; if (td < 1.4) { z.atkN = (z.atkN || 0) + dt; if (z.atkN > .8) { z.atkN = 0; npcHit(tn, 8, false); } } } }
+    if (z.state !== 'chase' && z.state !== 'trap' && npcs.length) { let tn = null, td = 7; for (const q of npcs) { const qd = Math.hypot(q.x - z.x, q.z - z.z); if (qd < td) { td = qd; tn = q; } } if (tn && tn.down == null) { ax = (tn.x - z.x) / (td || 1); az = (tn.z - z.z) / (td || 1); sp = 3; if (td < 1.4) { z.atkN = (z.atkN || 0) + dt; if (z.atkN > .8) { z.atkN = 0; npcHit(tn, 8, false); } } } }
     const am = Math.hypot(ax, az);
     if (z.scream > 0) { sp = 0; z.rot += angDiff(Math.atan2(dx, dz), z.rot) * Math.min(1, dt * 6); }
     if (z.state === 'chase' && d < 1.05) { sp = 0; z.rot += angDiff(Math.atan2(dx, dz), z.rot) * Math.min(1, dt * 10); }
@@ -3152,6 +3154,7 @@ function partyTick(dt) {
   for (const n of followers()) {
     const P2 = G.cont[bagP(n)] = G.cont[bagP(n)] || [], b = bio(n);
     if (n.down != null) continue;
+    if (n.hp < (n.max || 80) * .6 && !zs.some(z => Math.hypot(z.x - n.x, z.z - n.z) < 12)) n.hp = Math.min((n.max || 80) * .6, n.hp + dt * .8);
     // arma migliore dello zaino personale
     let best = null; for (const s of P2) if (s && IT[s.id].slot === 'mano' && !IT[s.id].gun && (!best || IT[s.id].dmg > IT[best].dmg)) best = s.id;
     if (best !== (n.weapon || null)) { n.weapon = best; attachWeapon(n.c, best); }
@@ -3176,7 +3179,7 @@ function partyTick(dt) {
   }
 }
 const partyHas = k => followers().some(n => n.down == null && bio(n).job.k === k);
-function downNpc(n) { n.hp = 0; n.down = 30; n.hostile = false; playA(n.c, 'die', .15, true); toast(n.name + ' è a terra! Rialzalo con delle bende prima che sia tardi', '#ff6a5a'); SFX.hurt(); }
+function downNpc(n) { n.hp = 0; n.down = 60; n.hostile = false; playA(n.c, 'die', .15, true); toast(n.name + ' è a terra! Rialzalo con delle bende prima che sia tardi', '#ff6a5a'); SFX.hurt(); }
 function reviveNpc(n) { const k = count('bende') ? 'bende' : count('medkit') ? 'medkit' : null; if (!k) { toast('Ti servono bende o un kit medico', '#ff6a5a'); return; } take(k, 1); n.down = null; n.hp = k === 'bende' ? 30 : 70; playA(n.c, 'idle', .3); toast(n.name + ' è di nuovo in piedi', '#9fd67a'); gainXP(5, n.x, n.z); saveFollowers(); }
 /*</talk>*/
 /*<intro>*/
@@ -3765,7 +3768,7 @@ function liaSay(t) { toast('💬 Lia: ' + t, '#ffc4d6'); SFX.click && SFX.click(
 function spawnLia(near) {
   const a = (G.p.rot || 0) + PI * .6, x = G.p.x + Math.sin(a) * (near ? 2 : 9), z = G.p.z + Math.cos(a) * (near ? 2 : 9);
   const n = spawnNpc({ id: 'lia', chunk: 'follow', type: 'civ', name: 'Lia', kind: 'q_Characters_Lis', x, z, lia: 1, inv: [{ id: 'bende', n: 2 }], hp: 100, max: 100 });
-  if (!n) return null; joinParty(n); n.lia = 1; n.max = 100; n.hp = 100; saveFollowers(); return n;
+  if (!n) return null; joinParty(n); n.lia = 1; n.max = 100; n.hp = 100; liaScarf(n); saveFollowers(); return n;
 }
 function liaMeet() {
   const n = spawnLia(false); if (!n) return; SF().liaMet = 1; SF().liaT0 = G.t;
@@ -3831,6 +3834,14 @@ function liaBite() {
     addItem('braccialetto', 1); toast('Hai il braccialetto di Lia', '#ffc4d6'); save();
   }, n);
 }
+function liaScarf(n) { // una sciarpa rossa: così Lia si riconosce sempre
+  if (!n || !n.c || !n.c.m || n.scarf) return; let neck = null; n.c.m.traverse(o => { if (o.isBone && o.name === 'Neck') neck = o; }); if (!neck) return;
+  n.c.m.updateMatrixWorld(true); const s = new T.Vector3(), q = new T.Quaternion(), pp = new T.Vector3(); neck.matrixWorld.decompose(pp, q, s);
+  const M = new T.MeshToonMaterial({ color: L('#d8283a'), gradientMap: GRAD }), g = new T.Group();
+  const ring = new T.Mesh(new T.TorusGeometry(.105, .045, 8, 18), M); ring.rotation.x = PI / 2; g.add(ring);
+  const tail = new T.Mesh(new T.BoxGeometry(.07, .2, .03), M); tail.position.set(.05, -.1, .1); tail.rotation.z = .3; g.add(tail);
+  g.scale.setScalar(1 / (s.x || 1)); g.quaternion.copy(q).invert(); g.position.set(0, .02 / (s.x || 1), 0); neck.add(g); n.scarf = g;
+}
 let liaGraveM = null;
 function liaGrave() { const g = SF().liaGrave; if (!g || liaGraveM) return; const m = new T.Mesh(merge([part(Bx(.12, 1, .1), '#7a5a3a', 0, .5, 0), part(Bx(.6, .1, .1), '#7a5a3a', 0, .72, 0), part(Bx(.9, .14, 1.6), '#5a4632', 0, .07, -.9)]), VM); m.position.set(g.x, 0, g.z); m.castShadow = true; scene.add(m); liaGraveM = m; }
 function liaTick(dt) {
@@ -3839,6 +3850,7 @@ function liaTick(dt) {
   if (st.liaDead) { if (st.liaGrave && !liaGraveM) liaGrave(); return; }
   if (!st.liaMet && G.story.ch === 0) { liaMeet(); return; }
   if (!n) { if (st.liaMet && !st.liaDead) spawnLia(true); return; }
+  if (!n.scarf) liaScarf(n);
   if (n.hp < 25) { n.hp = 60; floater(n.x, 2.4, n.z, 'Sto bene!', '#ffc4d6'); }
   n.down = n.down === 999 ? 999 : null;
   if (S.liaEv) { const E = S.liaEv; E.t += dt; if (!E.bit && (E.t > 9 || E.zz.some(z => z.hp > 0 && Math.hypot(z.x - G.p.x, z.z - G.p.z) < 2))) liaBite(); return; }
@@ -3849,6 +3861,6 @@ function liaTick(dt) {
   if (!st.liaFire && nightW > .5 && f && Math.hypot(f.x - G.p.x, f.z - G.p.z) < 6) liaFire(n);
 }
 /*</lia>*/
-window.ZM = { ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }
