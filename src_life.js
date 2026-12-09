@@ -128,7 +128,7 @@ function animalTick(dt) {
       else if (a.state === 'chase' || (night && d < see && !S.dead)) {
         if (a.state !== 'chase') { a.state = 'chase'; SFX.growl && SFX.growl(d, panOf(a)); }
         sp = d < 1.3 ? 0 : a.run; tx = p.x; tz = p.z;
-        if (d < 1.5 && a.cd <= 0 && !S.dead) { a.cd = 1.1; a.bite = .3; const dmg = Math.round(7 * takenMul()); p.hp -= dmg; S.hurt = .3; SFX.hurt(); floater(p.x, 2.2, p.z, '-' + dmg, '#ff6a5a'); }
+        if (d < 1.5 && a.cd <= 0 && !S.dead && !(S.inv > 0)) { a.cd = 1.1; a.bite = .3; const dmg = Math.round(7 * takenMul()); p.hp -= dmg; S.hurt = .3; SFX.hurt(); floater(p.x, 2.2, p.z, '-' + dmg, '#ff6a5a'); }
         if (d > 40) a.state = 'prowl';
       } else if (a.state === 'leave') { sp = a.run * .6; tx = a.x + dx; tz = a.z + dz; }
       else { if (a.t <= 0) { a.t = 2 + RND() * 3; a.tx = a.x + (RND() - .5) * 14 - dx * .15; a.tz = a.z + (RND() - .5) * 14 - dz * .15; } sp = a.sp; tx = a.tx; tz = a.tz; }

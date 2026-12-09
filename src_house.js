@@ -9,7 +9,7 @@ function houseYard(kind, W, D, X0, X1, Z0, Z1, gaps, full, cols, dr, trim, ch, w
   const fenceCol = dr() < .5 ? wood : '#8a6a46', picket = (a, b, fixed, ax, gap) => {
     for (let v = a; v <= b + .01; v += .38) { if (gap && v > gap[0] && v < gap[1]) continue; box(.08, .9, .05, fenceCol, ax === 'x' ? v : fixed, .45, ax === 'x' ? fixed : v); }
     const segs = gap ? [[a, gap[0]], [gap[1], b]] : [[a, b]];
-    for (const [p, q] of segs) { if (q - p < .2) continue; const c = (p + q) / 2, L = q - p; for (const y of [.3, .7]) box(ax === 'x' ? L : .05, .07, ax === 'x' ? .05 : L, fenceCol, ax === 'x' ? c : fixed, y, ax === 'x' ? fixed : c); colB(ax === 'x' ? c : fixed, ax === 'x' ? fixed : c, ax === 'x' ? L / 2 : .1, ax === 'x' ? .1 : L / 2); }
+    for (const [p, q] of segs) { if (q - p < .2) continue; const c = (p + q) / 2, L = q - p; for (const y of [.3, .7]) box(ax === 'x' ? L : .05, .07, ax === 'x' ? .05 : L, fenceCol, ax === 'x' ? c : fixed, y, ax === 'x' ? fixed : c); cols.push({ t: 'b', x: wx(ax === 'x' ? c : fixed), z: wz(ax === 'x' ? fixed : c), hw: ax === 'x' ? L / 2 : .1, hd: ax === 'x' ? .1 : L / 2, low: 1 }); }
   };
   picket(LX, RX, FZ, 'x', [fx - 1, fx + 1]); picket(LX, RX, BZ, 'x'); picket(BZ, FZ, LX, 'z'); picket(BZ, FZ, RX, 'z');
   // vialetto

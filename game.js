@@ -557,7 +557,7 @@ function weaponMesh(id) {
 const ASSETS = { ok: false, chars: {}, clips: {} };
 const HERO = () => ASSETS.chars.q_Characters_Matt ? 'q_Characters_Matt' : ASSETS.chars.alex ? 'alex' : 'survivor';
 const QSCALE = .58;
-const QP = { no: 'No', wave: 'Wave', idle: 'Idle', walk: 'Walk', run: 'Run', sneak: 'Walk', attack: 'Slash', punch: 'Punch', pick: 'Duck', die: 'Death', talk: 'Yes', hit: 'HitReact', idle_gun: 'Idle_Gun', walk_gun: 'Walk_Gun', run_gun: 'Run_Gun', shoot: 'Idle_Gun' };
+const QP = { jump: 'Jump', no: 'No', wave: 'Wave', idle: 'Idle', walk: 'Walk', run: 'Run', sneak: 'Walk', attack: 'Slash', punch: 'Punch', pick: 'Duck', die: 'Death', talk: 'Yes', hit: 'HitReact', idle_gun: 'Idle_Gun', walk_gun: 'Walk_Gun', run_gun: 'Run_Gun', shoot: 'Idle_Gun' };
 const QZ = { idle: 'Idle', walk: 'Walk', run: 'Run_Arms', attack: 'Punch', death: 'Death', crawl: 'Crawl', biting: 'Idle_Attack', scream: 'Idle_Attack', hit: 'HitReact' };
 const QWEAP = { coltello: 'Knife', ascia: 'Axe', asciaf: 'Axe', lancia: 'Spear', mazza: 'WoodenBat_Saw', chiodata: 'WoodenBat_Barbed', machete: 'Knife', spranga: 'WoodenBat_Saw', pistola: 'Pistol', fucile: 'Rifle', piccone: 'Axe', picconef: 'Axe' };
 const QWNAMES = ['Axe', 'Guitar', 'Knife', 'Pistol', 'Rifle', 'Shotgun', 'SMG', 'Spear', 'WoodenBat_Barbed', 'WoodenBat_Saw'];
@@ -1063,7 +1063,7 @@ function genChunk(cx, cz) {
       if (wr) { const w2 = new T.Group(); wr.rotation.y = PI / 2; w2.add(wr); w2.position.set(x, 0, z); w2.rotation.y = rot; w2.traverse(o => { if (o.isMesh) o.castShadow = true; }); ch.group.add(w2); }
       else { const m = new T.Mesh(GEO.car[v], CARM); m.position.set(x, 0, z); m.rotation.y = rot; m.castShadow = m.receiveShadow = true; ch.group.add(m); }
       const fx = Math.cos(rot), fz = -Math.sin(rot);
-      ch.col.push({ t: 'c', x: x + fx * 1.05, z: z + fz * 1.05, r: 1.05 }, { t: 'c', x: x - fx * 1.05, z: z - fz * 1.05, r: 1.05 });
+      ch.col.push({ t: 'c', x: x + fx * 1.05, z: z + fz * 1.05, r: 1.05, low: 1 }, { t: 'c', x: x - fx * 1.05, z: z - fz * 1.05, r: 1.05, low: 1 });
       ch.conts.push({ id: cx + ',' + cz + ',a' + ch.cars.length, k: 'auto', x, z, ix: x - fx * 2.6, iz: z - fz * 2.6, car: 1 });
       ch.cars.push({ x, z }); break;
     }
@@ -1673,6 +1673,26 @@ function hitFoe(z, dmg, sneaky, push) {
   if (z.hp <= 0) { const d2 = Math.hypot(z.x - p.x, z.z - p.z) || 1, k2 = dmg >= 25 ? 9 : 5; z.flyV = [(z.x - p.x) / d2 * k2, (z.z - p.z) / d2 * k2]; killZombie(z, true); } else { z.state = 'chase'; z.last = G.t; z.tx = p.x; z.tz = p.z; }
 }
 function blood(x, z) { FX.burst(x, 1.15, z, '#8a0e0a', 8, 2.6, 2.4); }
+/* ===== SCAVALCARE E SCHIVARE ===== */
+const lowCol = c => c.low || c.car || (c.t === 'c' && !c.res && !c.water && c.r <= .7);
+function lowAt(x, z) { const e = { x, z }; for (const ch of chunks.values()) { if (Math.abs(ch.ox - x) > CS || Math.abs(ch.oz - z) > CS) continue; for (const c of ch.col) if (lowCol(c) && pushOut({ x, z }, .12, c)) return c; } for (const c of carCols()) if (pushOut({ x, z }, .12, c)) return c; return null; }
+function tryVault(bx, bz, px0, pz0) {
+  if (S.vaultCd > G.t) return; const p = G.p, d = S.mdir; if (!d) return;
+  const dl = Math.hypot(d.x, d.z) || 1, dx = d.x / dl, dz = d.z / dl;
+  // finestra aperta: entri o esci saltando dentro
+  const w = nearWin(p, .95);
+  if (w && barrHp(w) <= 0 && !w.sealed) { const inH = !!S.inside, tx = inH ? w.ox : w.ix, tz = inH ? w.oz : w.iz, vx = tx - p.x, vz = tz - p.z, vd = Math.hypot(vx, vz); if (vd > .3 && (vx * dx + vz * dz) / vd > .55 && !blockedAt(tx, tz, .3)) return startVault(tx, tz, .6); }
+  if (Math.hypot(bx, bz) < .015) return; // non stai spingendo contro niente
+  const c = lowAt(p.x + dx * .6, p.z + dz * .6); if (!c) return;
+  const hp0 = houseAt(p.x, p.z);
+  for (let L = 1.1; L <= 3.2; L += .3) { const lx = p.x + dx * L, lz = p.z + dz * L; if (!blockedAt(lx, lz, .38) && houseAt(lx, lz) === hp0) return startVault(lx, lz, c.car ? .62 : .5); }
+}
+function startVault(x, z, dur) { const p = G.p; S.vault = { x0: p.x, z0: p.z, x1: x, z1: z, t: 0, dur }; S.vaultCd = G.t + .4; S.inv = Math.max(S.inv || 0, dur * .6); SFX.swing && SFX.swing(); noise(p.x, p.z, 4, false); if (!G.tipVault) { G.tipVault = 1; toast('Corri contro staccionate, auto e finestre aperte per scavalcarle', '#9fd67a'); } }
+function dodge() {
+  if (!G || S.dead || S.paused || S.drive || S.search || S.vault || S.dodge || (S.dodgeCd || 0) > 0) return;
+  const p = G.p; let d = S.mdir || S.lastDir; let dx, dz; if (d) { const l = Math.hypot(d.x, d.z) || 1; dx = d.x / l; dz = d.z / l; } else { dx = -Math.sin(p.rot); dz = -Math.cos(p.rot); }
+  S.dodge = { dx, dz, t: .26 }; S.dodgeCd = 1.8; S.inv = .42; SFX.swing && SFX.swing(); floater(p.x, 1.2, p.z, '💨', '#efe6d2'); cancelSearch();
+}
 function attack() {
   if (S.cd > 0 || S.search || S.dead || S.paused || S.build) return;
   cancelSearch();
@@ -1995,7 +2015,9 @@ function tradeMenu(n) {
 /* ================= INPUT ================= */
 const joy = $('joy'), knob = joy.firstChild, bA = $('bAct'); let jid = null, jc = { x: 0, y: 0 }, camId = null, camX = 0, camY = 0;
 const jHome = () => { joy.style.left = ''; joy.style.top = ''; joy.style.bottom = ''; knob.style.transform = ''; };
+let joyTap = 0;
 cv.addEventListener('pointerdown', e => {
+  if (e.clientX < innerWidth * .5) { const now = performance.now(); if (now - joyTap < 300) dodge(); joyTap = now; }
   if (e.clientX < innerWidth * .5) { if (jid !== null) return; jid = e.pointerId; jc = { x: e.clientX, y: e.clientY }; joy.style.left = (e.clientX - 58) + 'px'; joy.style.top = (e.clientY - 58) + 'px'; joy.style.bottom = 'auto'; }
   else { if (camId !== null) return; camId = e.pointerId; camX = e.clientX; camY = e.clientY; }
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
@@ -2016,6 +2038,7 @@ addEventListener('keydown', e => {
   if (k === ' ') { e.preventDefault(); if (!e.repeat) { S.atk = true; attack(); } }
   if (k === 'f' && !e.repeat) { S.hold = true; act(); }
   if (k === 'c' && !e.repeat) $('bSneak').click();
+  if (k === 'shift' && !e.repeat) dodge();
   if (k === 'q') S.yaw += .06; if (k === 'e') S.yaw -= .06;
   if (k === 'i' && !e.repeat) $('bag').hidden ? openPanel('inv') : closePanel();
   if (k === 'b' && !e.repeat) $('bag').hidden ? openPanel('build') : closePanel();
@@ -2051,15 +2074,19 @@ function step(dt) {
   }
   S.jm = jm;
   if (S.search && jm > .4) cancelSearch('Interrotto');
-  const moving = jm > .15 && !S.search && !S.drive;
+  S.inv = (S.inv || 0) - dt; S.dodgeCd = (S.dodgeCd || 0) - dt;
+  if (S.vault) { const V = S.vault; V.t += dt; const k = Math.min(1, V.t / V.dur); p.x = lerp(V.x0, V.x1, k); p.z = lerp(V.z0, V.z1, k); p.rot = Math.atan2(V.x1 - V.x0, V.z1 - V.z0); if (k >= 1) S.vault = null; }
+  else if (S.dodge) { const D2 = S.dodge; D2.t -= dt; p.x += D2.dx * 9.5 * dt; p.z += D2.dz * 9.5 * dt; p.rot = Math.atan2(D2.dx, D2.dz); collide(p, .36, false); if (D2.t <= 0) S.dodge = null; }
+  const moving = jm > .15 && !S.search && !S.drive && !S.vault && !S.dodge, pre0x = p.x, pre0z = p.z;
   if (moving) {
     const Y = S.yaw, fx = -Math.sin(Y), fz = -Math.cos(Y), rx = Math.cos(Y), rz = -Math.sin(Y);
     const mx = rx * jx - fx * jy, mz = rz * jx - fz * jy, sp = (S.sneak ? 2.1 * (hasBook('furtivo') ? 1.35 : 1) : 4.6) * Math.min(1, jm) * (1 + .07 * sk('corsa'));
-    p.x += mx * sp * dt; p.z += mz * sp * dt; p.rot = Math.atan2(mx, mz); S.walk += dt * sp * 2.2;
+    p.x += mx * sp * dt; p.z += mz * sp * dt; p.rot = Math.atan2(mx, mz); S.walk += dt * sp * 2.2; S.mdir = { x: mx, z: mz, run: jm > .6 && !S.sneak }; S.lastDir = S.mdir;
     S.stepT = (S.stepT || 0) - dt * sp; if (S.stepT <= 0) { S.stepT = 1.6; SFX.step(S.inside ? 'wood' : onRoad(p.x, p.z) ? 'asphalt' : 'grass', S.sneak); }
     S.noiseT -= dt; if (S.noiseT <= 0 && !S.sneak) { S.noiseT = .5; noise(p.x, p.z, (jm > .7 ? 6 : 4) * (G.eq.piedi ? .75 : 1) * (1 - .12 * sk('furtivita')), false); }
   }
-  if (S.drive) driveTick(dt, jx, jy); else collide(p, .36, false);
+  if (!moving) S.mdir = null;
+  if (S.drive) driveTick(dt, jx, jy); else if (!S.vault && !S.dodge) { const ix0 = p.x, iz0 = p.z; collide(p, .36, false); if (moving && S.mdir && S.mdir.run) tryVault(ix0 - p.x, iz0 - p.z, pre0x, pre0z); }
   if (p.hp < (S.lhp ?? p.hp) - 2) { S.shake = Math.max(S.shake || 0, Math.min(.6, (S.lhp - p.hp) / 30 + .25)); const hf = $('hurtFx'); hf.style.transition = 'none'; hf.style.opacity = Math.min(.75, .35 + (S.lhp - p.hp) / 40); requestAnimationFrame(() => { hf.style.transition = 'opacity .5s ease-out'; hf.style.opacity = 0; }); } S.lhp = p.hp;
   S.cd -= dt; S.sw -= dt; S.hurt -= dt;
   if (S.hold && !S.build && S.ctx && S.ctx.k !== 'none') act();
@@ -2129,7 +2156,7 @@ function step(dt) {
     for (const q of npcs) { const qx = z.x - q.x, qz = z.z - q.z, qd = Math.hypot(qx, qz); if (qd < .85 && qd > .001) { z.x = q.x + qx / qd * .85; z.z = q.z + qz / qd * .85; } }
     const hb = z.state === 'trap' ? null : collide(z, .38, true);
     if (hb && z.state === 'chase' && hb.hp < 900) { hb.hp -= dt * 15 * (z.T ? z.T.bd : 1); if (hb.hp <= 0) { removeBuild(hb); toast(PIECES[hb.k].n + ' distrutto!', '#ff6a5a'); } }
-    if (z.state === 'chase' && d < 1.35) { z.atk += dt; if (z.atk > .75) { z.atk = 0; if (Math.hypot(p.x - z.x, p.z - z.z) < 1.7) { const dmg = Math.round((night ? 12 : 9) * takenMul() * (z.T ? z.T.dmg : 1)); p.hp -= dmg; S.hurt = .3; SFX.hurt(); floater(p.x, 2.2, p.z, '-' + dmg, '#ff6a5a'); cancelSearch(); } } } else z.atk = 0;
+    if (z.state === 'chase' && d < 1.35) { z.atk += dt; if (z.atk > .75) { z.atk = 0; if (Math.hypot(p.x - z.x, p.z - z.z) < 1.7 && !(S.inv > 0)) { const dmg = Math.round((night ? 12 : 9) * takenMul() * (z.T ? z.T.dmg : 1)); p.hp -= dmg; S.hurt = .3; SFX.hurt(); floater(p.x, 2.2, p.z, '-' + dmg, '#ff6a5a'); cancelSearch(); } } } else z.atk = 0;
     if (z.state === 'chase') chasing++; else if (z.state === 'inv' || z.state === 'look') sus++;
     z.hit -= dt;
   }
@@ -2240,12 +2267,13 @@ function tgtMark(dt, t) {
 }
 function animate(dt, t) {
   const p = G.p;
-  const onMoto = S.drive && S.drive.moto; hero.g.position.set(p.x - (onMoto ? Math.sin(p.rot) * .25 : 0), onMoto ? .38 : 0, p.z - (onMoto ? Math.cos(p.rot) * .25 : 0)); hero.g.rotation.y = onMoto ? p.rot : lerpAngle(hero.g.rotation.y, p.rot, Math.min(1, dt * 14));
+  const onMoto = S.drive && S.drive.moto; hero.g.position.set(p.x - (onMoto ? Math.sin(p.rot) * .25 : 0), onMoto ? .38 : S.vault ? Math.sin(Math.min(1, S.vault.t / S.vault.dur) * PI) * .65 : 0, p.z - (onMoto ? Math.cos(p.rot) * .25 : 0)); hero.g.rotation.y = onMoto ? p.rot : lerpAngle(hero.g.rotation.y, p.rot, Math.min(1, dt * 14));
   const mv = !S.paused && (Math.hypot(S.joy.x, S.joy.y) > .15 || S.keys.w || S.keys.a || S.keys.s || S.keys.d), sw = Math.sin(S.walk) * .6;
   if (hero.kind === 'mx') {
     if (!S.dead && !S.intro) {
       if (S.swing !== hero.sid) { hero.sid = S.swing; const an = !weapon() && hero.acts.punch ? 'punch' : 'attack'; playA(hero, an, .08, true, true); if (hero.acts[an]) hero.acts[an].timeScale = TOON ? 1.8 : 2.4; }
-      else if ((hero.cur !== 'attack' && hero.cur !== 'punch') || !hero.acts[hero.cur].isRunning()) { let an = onMoto ? 'pick' : S.search ? 'pick' : mv ? (S.sneak ? 'sneak' : (S.jm || 1) > .7 ? 'run' : 'walk') : 'idle'; const gw = weapon(); if (gw && gw.gun && hero.acts[an + '_gun'] && an !== 'sneak') an += '_gun'; playA(hero, an, .2); }
+      else if ((hero.cur !== 'attack' && hero.cur !== 'punch') || !hero.acts[hero.cur].isRunning()) { if (hero.acts.jump) hero.acts.jump.timeScale = 2;
+        let an = S.vault || S.dodge ? 'jump' : onMoto ? 'pick' : S.search ? 'pick' : mv ? (S.sneak ? 'sneak' : (S.jm || 1) > .7 ? 'run' : 'walk') : 'idle'; const gw = weapon(); if (gw && gw.gun && hero.acts[an + '_gun'] && an !== 'sneak') an += '_gun'; playA(hero, an, .2); }
     }
     hero.mixer.update(dt);
   } else {
@@ -2906,7 +2934,7 @@ function animalTick(dt) {
       else if (a.state === 'chase' || (night && d < see && !S.dead)) {
         if (a.state !== 'chase') { a.state = 'chase'; SFX.growl && SFX.growl(d, panOf(a)); }
         sp = d < 1.3 ? 0 : a.run; tx = p.x; tz = p.z;
-        if (d < 1.5 && a.cd <= 0 && !S.dead) { a.cd = 1.1; a.bite = .3; const dmg = Math.round(7 * takenMul()); p.hp -= dmg; S.hurt = .3; SFX.hurt(); floater(p.x, 2.2, p.z, '-' + dmg, '#ff6a5a'); }
+        if (d < 1.5 && a.cd <= 0 && !S.dead && !(S.inv > 0)) { a.cd = 1.1; a.bite = .3; const dmg = Math.round(7 * takenMul()); p.hp -= dmg; S.hurt = .3; SFX.hurt(); floater(p.x, 2.2, p.z, '-' + dmg, '#ff6a5a'); }
         if (d > 40) a.state = 'prowl';
       } else if (a.state === 'leave') { sp = a.run * .6; tx = a.x + dx; tz = a.z + dz; }
       else { if (a.t <= 0) { a.t = 2 + RND() * 3; a.tx = a.x + (RND() - .5) * 14 - dx * .15; a.tz = a.z + (RND() - .5) * 14 - dz * .15; } sp = a.sp; tx = a.tx; tz = a.tz; }
@@ -3607,7 +3635,7 @@ function houseYard(kind, W, D, X0, X1, Z0, Z1, gaps, full, cols, dr, trim, ch, w
   const fenceCol = dr() < .5 ? wood : '#8a6a46', picket = (a, b, fixed, ax, gap) => {
     for (let v = a; v <= b + .01; v += .38) { if (gap && v > gap[0] && v < gap[1]) continue; box(.08, .9, .05, fenceCol, ax === 'x' ? v : fixed, .45, ax === 'x' ? fixed : v); }
     const segs = gap ? [[a, gap[0]], [gap[1], b]] : [[a, b]];
-    for (const [p, q] of segs) { if (q - p < .2) continue; const c = (p + q) / 2, L = q - p; for (const y of [.3, .7]) box(ax === 'x' ? L : .05, .07, ax === 'x' ? .05 : L, fenceCol, ax === 'x' ? c : fixed, y, ax === 'x' ? fixed : c); colB(ax === 'x' ? c : fixed, ax === 'x' ? fixed : c, ax === 'x' ? L / 2 : .1, ax === 'x' ? .1 : L / 2); }
+    for (const [p, q] of segs) { if (q - p < .2) continue; const c = (p + q) / 2, L = q - p; for (const y of [.3, .7]) box(ax === 'x' ? L : .05, .07, ax === 'x' ? .05 : L, fenceCol, ax === 'x' ? c : fixed, y, ax === 'x' ? fixed : c); cols.push({ t: 'b', x: wx(ax === 'x' ? c : fixed), z: wz(ax === 'x' ? fixed : c), hw: ax === 'x' ? L / 2 : .1, hd: ax === 'x' ? .1 : L / 2, low: 1 }); }
   };
   picket(LX, RX, FZ, 'x', [fx - 1, fx + 1]); picket(LX, RX, BZ, 'x'); picket(BZ, FZ, LX, 'z'); picket(BZ, FZ, RX, 'z');
   // vialetto
@@ -3917,6 +3945,6 @@ const FX = (() => {
   return { tick, burst };
 })();
 /*</fx>*/
-window.ZM = { ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { dodge, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }
