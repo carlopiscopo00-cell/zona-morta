@@ -1176,7 +1176,7 @@ function updateChunks() {
   const pcx = Math.round(G.p.x / CS), pcz = Math.round(G.p.z / CS);
   for (let dx = -VR; dx <= VR; dx++) for (let dz = -VR; dz <= VR; dz++) if (!chunks.has((pcx + dx) + ',' + (pcz + dz))) {
     const ch = genChunk(pcx + dx, pcz + dz);
-    for (const h of ch.houses) if (RND() < .4 && Math.hypot(h.x - G.p.x, h.z - G.p.z) > 14) { const rm = h.rooms[(RND() * h.rooms.length) | 0]; spawnZombie(rm.x, rm.z, 'idle'); }
+    for (const h of ch.houses) h.zPend = RND() < (h.sealed ? .45 : .25); // gli zombie nelle case compaiono solo quando ti avvicini
   }
   for (const ch of chunks.values()) { ch.group.visible = Math.abs(ch.cx - pcx) <= VR && Math.abs(ch.cz - pcz) <= VR; const near = HI_OK && SET.q !== 'bassa' && Math.abs(ch.cx - pcx) <= 1 && Math.abs(ch.cz - pcz) <= 1 && ch.hiG && ch.hiG.children.length > 0; if (ch.hiG) { ch.hiG.visible = near; ch.loG.visible = !near; } }
   for (const [k, ch] of chunks) if (Math.abs(ch.cx - pcx) > VR + 1 || Math.abs(ch.cz - pcz) > VR + 1) dropChunk(k, ch);
@@ -2013,6 +2013,8 @@ addEventListener('blur', () => { S.keys = {}; S.hold = false; S.atk = false; });
 function save() { if (!G || S.dead) return; saveFollowers(); try { localStorage.setItem(saveKey(G.mode), JSON.stringify(G)); } catch (_) {} }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE)); return s && s.v === 2 ? s : null; } catch (_) { return null; } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+addEventListener('pagehide', () => save()); addEventListener('beforeunload', () => save());
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (_) {}
 
 /* ================= CICLO ================= */
 function step(dt) {
@@ -2064,18 +2066,19 @@ function step(dt) {
   let hidden = false;
   if (S.sneak) for (const c2 of chunks.values()) for (const h of c2.hide || []) if (p.x > h.x0 && p.x < h.x1 && p.z > h.z0 && p.z < h.z1) hidden = true;
   if (S.sneak) for (const c2 of chunks.values()) { if (Math.abs(c2.ox - p.x) > CS || Math.abs(c2.oz - p.z) > CS) continue; for (const R of c2.res) if (R.k === 'bush' && Math.abs(R.x - p.x) < 1.3 && Math.abs(R.z - p.z) < 1.3 && Math.hypot(R.x - p.x, R.z - p.z) < 1.2) { hidden = true; break; } if (hidden) break; }
-  const ch = chunkAt(p.x, p.z), night = nightW > .5, want = Math.min(16, (night ? 10 : 4) + (ch && ch.biome === 'town' ? 3 : 0) + Math.floor(G.t / CYC));
+  const ch = chunkAt(p.x, p.z), night = nightW > .5, hard = G.mode === 'estrema' ? 1.4 : 1, want = Math.min(12, Math.round(((night ? 7 : 3) + (ch && ch.biome === 'town' ? 2 : 0) + Math.floor(G.t / CYC / 2)) * hard));
   corpseFly(dt); houseTick(dt); eventTick(dt); watchTick(dt); worldTick(dt); lifeTick(dt); folkTick(dt); partyTick(dt); carTick(dt); trapTick(dt);
   S.stT = (S.stT || 0) - dt; if (S.stT <= 0) { S.stT = .5; storyTick(); pageTick(); depotTick(); questLine(); }
   S.spawnT -= dt;
   if (zs.length < want && S.spawnT <= 0) {
-    S.spawnT = night ? 1.5 : 4;
+    S.spawnT = night ? 3 : 7;
     const a = RND() * 6.28, d = 24 + RND() * 10, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d;
     let safe = !houseAt(x, z) && !inRocca(x, z); for (const f of flames) if (Math.hypot(f.x - x, f.z - z) < 10) safe = false;
     if (safe && !blockedAt(x, z, .5)) spawnZombie(x, z);
   }
   S.plT = (S.plT || 0) - dt;
   if (S.plT <= 0) { S.plT = 1; G.found = G.found || {}; G.guard = G.guard || {};
+    for (const c2 of chunks.values()) for (const h of c2.houses) if (h.zPend && Math.hypot(h.x - p.x, h.z - p.z) < 30 && Math.hypot(h.x - p.x, h.z - p.z) > 9) { h.zPend = false; const rm = h.rooms[(RND() * h.rooms.length) | 0]; if (rm) spawnZombie(rm.x, rm.z, 'idle'); }
     for (const c2 of chunks.values()) for (const h of c2.houses) { if (!h.spec) continue; const d = Math.hypot(h.x - p.x, h.z - p.z);
       if (d < 34 && !G.guard[h.id]) { G.guard[h.id] = G.t + .01; const [a, b] = SPEC[h.spec].z, n = pick(a, b) + (nightW > .5 ? 2 : 0); for (let i = 0; i < n; i++) { const dd = h.doors[i % h.doors.length], ang = RND() * 6.28, rr = 1 + RND() * 3; const x = (i % 2 && h.rooms[i % h.rooms.length]) ? h.rooms[i % h.rooms.length].x : dd.ox + Math.sin(ang) * rr, z = (i % 2 && h.rooms[i % h.rooms.length]) ? h.rooms[i % h.rooms.length].z : dd.oz + Math.cos(ang) * rr; if (!blockedAt(x, z, .4)) spawnZombie(x, z, 'idle'); } }
       if (d < 13 && !G.found[h.id]) { G.found[h.id] = 1; gainXP(15, h.x, h.z); toast('Hai scoperto: ' + SPEC[h.spec].n, SPEC[h.spec].col); SFX.levelup(); } } }
@@ -2352,6 +2355,14 @@ $('bAgain').onclick = () => {
 };
 const sv = loadSave();
 setTimeout(refreshStart, 0);
+setTimeout(() => { // avviso se questo browser rischia di non tenere i salvataggi
+  let ok = true; try { localStorage.setItem('zm_t', '1'); ok = localStorage.getItem('zm_t') === '1'; localStorage.removeItem('zm_t'); } catch (_) { ok = false; }
+  const ua = navigator.userAgent || '', inApp = /FBAN|FBAV|Instagram|WhatsApp|Telegram|Line\/|Snapchat|TikTok|; wv\)/i.test(ua), framed = (() => { try { return window.top !== window; } catch (_) { return true; } })();
+  const n = $('startNote'); if (!n) return;
+  if (!ok) n.innerHTML = '⚠️ <b>Questo browser non salva la partita</b> (forse sei in navigazione privata). Apri il gioco in Safari o Chrome normale.';
+  else if (inApp) n.innerHTML = '⚠️ <b>Sei nel browser di un\'app</b>: qui i salvataggi possono sparire. Tocca ⋯ e scegli «Apri nel browser».';
+  else if (framed) n.innerHTML = 'Per salvare sempre la partita, gioca dal link diretto e aggiungilo alla schermata Home.';
+}, 50);
 const MBTN = () => document.querySelectorAll('#start .mb button'); MBTN().forEach(b => b.disabled = true);
 loadAssets(f => { $('loadMsg').textContent = 'Carico i modelli… ' + Math.round(f * 100) + '%'; }).then(() => { $('load').remove(); MBTN().forEach(b => b.disabled = false); });
 /*<world>*/
