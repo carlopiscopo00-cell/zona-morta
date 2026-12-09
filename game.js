@@ -586,7 +586,7 @@ async function loadAssets(onp) {
 // gli oggetti in più arrivano dopo, a gioco già partito: poi il mondo vicino si ricostruisce con i modelli nuovi
 function fixMats(sc) { sc.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.metalness = Math.min(m.metalness, .1); m.roughness = Math.max(m.roughness, .6); }); }); }
 /* ===== NATURA (Quaternius Stylized Nature): alberi, rocce, cespugli, erba e dettagli, solo per i chunk vicini ===== */
-const GEO_HI = {}; let HI_OK = false;
+const GEO_HI = {}; let HI_OK = false; const USE_NATURE = false; // natura Quaternius spenta: si preferisce lo stile cartoon originale
 const HI_SETS = { oak: ['CommonTree_2', 'CommonTree_3', 'CommonTree_4', 'CommonTree_5'], pine: ['Pine_1', 'Pine_2', 'Pine_4', 'Pine_5'], dead: ['DeadTree_1', 'DeadTree_3'], rock: ['Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3'], bush: ['Bush_Common'], grass: ['Grass_Common_Short', 'Grass_Wispy_Short'],
   fiori: ['Flower_3_Group', 'Flower_4_Group', 'Clover_1', 'Bush_Common_Flowers'], bosco: ['Fern_1', 'Mushroom_Common', 'Plant_1_Big', 'Fern_1'], sassi: ['Pebble_Round_1', 'Pebble_Round_3', 'Pebble_Square_2'] };
 function geoBox(g) { g.computeBoundingBox(); return g.boundingBox.getSize(new T.Vector3()); }
@@ -633,8 +633,8 @@ function animalAnim(a, name, dt) {
   m.mixer.update(dt);
 }
 function loadExtraProps(GL) {
-  let left = PROP_EXTRA.length + (TOON ? 2 : 0);
-  if (TOON) { loadNature(GL).then(done, done); loadAnimals(GL).then(done, done); }
+  let left = PROP_EXTRA.length + (TOON ? 1 : 0) + (TOON && USE_NATURE ? 1 : 0);
+  if (TOON) { if (USE_NATURE) loadNature(GL).then(done, done); loadAnimals(GL).then(done, done); }
   for (const n of PROP_EXTRA) GL.load(propURL(n), g => {
     const sc = g.scene; if (n.startsWith('n_car_')) sc.rotation.x = -PI / 2; sc.updateMatrixWorld(true); fixMats(sc); toonify(sc); const b = new T.Box3().setFromObject(sc), sz = b.getSize(new T.Vector3());
     sc.userData = { sx: sz.x || 1, sz: sz.z || 1, cx: (b.min.x + b.max.x) / 2, cz: (b.min.z + b.max.z) / 2, my: b.min.y, ry: PROP_RY[n] || 0 };
@@ -3656,6 +3656,6 @@ const SENSE = (() => {
   return { ping, tick, houseView, hidOut };
 })();
 /*</sense>*/
-window.ZM = { ANM, GEO_HI, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { ANM, GEO_HI, propInst, scene, PROPS, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }
