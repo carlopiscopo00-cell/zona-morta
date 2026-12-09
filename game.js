@@ -257,7 +257,10 @@ const PROP_EXTRA = ['painted_wooden_cabinet', 'vintage_wooden_drawer_01', 'paint
 const PROP_FOR = { libreria: ['wooden_bookshelf_worn'], comodino: ['painted_wooden_nightstand', 'vintage_wooden_drawer_01'], tavolo: ['round_wooden_table_01', 'painted_wooden_table'], divano: ['Sofa_01', 'sofa_02'], scaffale: ['steel_frame_shelves_01', 'steel_frame_shelves_02'], credenza: ['painted_wooden_cabinet'], tv: ['Television_01'] };
 const Q_PROPS = ['q_Barrel', 'q_Chest', 'q_Chest_Special', 'q_CinderBlock', 'q_Container_Green', 'q_Container_Red', 'q_Couch', 'q_FireHydrant', 'q_Pallet', 'q_Pallet_Broken', 'q_Pipes', 'q_PlasticBarrier', 'q_StreetLights', 'q_TownSign', 'q_TrafficBarrier_1', 'q_TrafficBarrier_2', 'q_TrafficCone_1', 'q_TrafficCone_2', 'q_TrafficLight_1', 'q_TrashBag_1', 'q_TrashBag_2', 'q_WaterTower', 'q_Wheels_Stack', 'q_Vehicle_Pickup', 'q_Vehicle_Pickup_Armored', 'q_Vehicle_Sports', 'q_Vehicle_Sports_Armored', 'q_Vehicle_Truck', 'q_Vehicle_Truck_Armored'];
 if (TOON) { for (const k in PROP_FOR) PROP_FOR[k] = []; PROP_LIST.length = 0; PROP_EXTRA.length = 0; PROP_EXTRA.push(...Q_PROPS, 'ar_car', 'ar_electric_pole_1', 'ar_road_barrier', 'ar_wooden_spike_barricade', 'ar_tire', 'ar_barrel', 'ar_pallet_cluster_1', 'ar_metal_board_1', 'ar_metal_board_3', 'ar_jerry_can_with_nozzle', 'ar_sleeping_bag'); }
-const propURL = n => n.startsWith('q_') ? 'assets/q/' + n.slice(2) + '.json' : 'assets/props/' + n + '.json';
+const propURL = n => n.startsWith('q_') ? 'assets/q/' + n.slice(2) + '.json' : n.startsWith('n_') ? 'assets/n/' + n.slice(2) + '.json' : 'assets/props/' + n + '.json';
+const N_CARS = ['n_car_NormalCar1', 'n_car_NormalCar2', 'n_car_SUV', 'n_car_SportsCar', 'n_car_SportsCar2', 'n_car_Taxi', 'n_car_Cop'];
+const N_FARM = ['n_farm_Barn', 'n_farm_BigBarn', 'n_farm_SmallBarn', 'n_farm_OpenBarn', 'n_farm_Silo', 'n_farm_Silo_House', 'n_farm_Windmill', 'n_farm_TowerWindmill', 'n_farm_Well', 'n_farm_WaterTower', 'n_farm_ChickenCoop', 'n_farm_Fence'];
+if (TOON) PROP_EXTRA.push(...N_CARS, ...N_FARM);
 const SPEC_FOR = { super: { scaffale: ['wooden_display_shelves_01', 'steel_frame_shelves_02'] }, polizia: { credenza: ['metal_office_desk'] }, militare: { credenza: ['old_military_crate'], scaffale: ['steel_frame_shelves_02'] }, farmacia: { comodino: ['medical_box'] } };
 if (TOON) for (const sp in SPEC_FOR) SPEC_FOR[sp] = {};
 function propFor(k, spec, r) { const L2 = ((spec && SPEC_FOR[spec] && SPEC_FOR[spec][k]) || PROP_FOR[k] || []).filter(n => PROPS[n]); return L2.length ? L2[(r() * L2.length) | 0] : null; }
@@ -582,10 +585,58 @@ async function loadAssets(onp) {
 }
 // gli oggetti in più arrivano dopo, a gioco già partito: poi il mondo vicino si ricostruisce con i modelli nuovi
 function fixMats(sc) { sc.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.metalness = Math.min(m.metalness, .1); m.roughness = Math.max(m.roughness, .6); }); }); }
+/* ===== NATURA (Quaternius Stylized Nature): alberi, rocce, cespugli, erba e dettagli, solo per i chunk vicini ===== */
+const GEO_HI = {}; let HI_OK = false;
+const HI_SETS = { oak: ['CommonTree_2', 'CommonTree_3', 'CommonTree_4', 'CommonTree_5'], pine: ['Pine_1', 'Pine_2', 'Pine_4', 'Pine_5'], dead: ['DeadTree_1', 'DeadTree_3'], rock: ['Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3'], bush: ['Bush_Common'], grass: ['Grass_Common_Short', 'Grass_Wispy_Short'],
+  fiori: ['Flower_3_Group', 'Flower_4_Group', 'Clover_1', 'Bush_Common_Flowers'], bosco: ['Fern_1', 'Mushroom_Common', 'Plant_1_Big', 'Fern_1'], sassi: ['Pebble_Round_1', 'Pebble_Round_3', 'Pebble_Square_2'] };
+function geoBox(g) { g.computeBoundingBox(); return g.boundingBox.getSize(new T.Vector3()); }
+function mergeNode(node, maps) {
+  node.updateMatrixWorld(true); const pos = [], nor = [], uv = [], col = [], idx = [], groups = [], mats = []; let vo = 0;
+  node.traverse(o => { if (!o.isMesh) return; const g = o.geometry.clone().applyMatrix4(o.matrixWorld), n = g.attributes.position.count, m = o.material;
+    let mi = mats.indexOf(m); if (mi < 0) { mats.push(m); mi = mats.length - 1; }
+    const P = g.attributes.position.array, N = g.attributes.normal ? g.attributes.normal.array : null, U = g.attributes.uv ? g.attributes.uv.array : null, C = g.attributes.color;
+    for (let i = 0; i < n; i++) { pos.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); nor.push(N ? N[i * 3] : 0, N ? N[i * 3 + 1] : 1, N ? N[i * 3 + 2] : 0); uv.push(U ? U[i * 2] : 0, U ? U[i * 2 + 1] : 0); if (C) { const q = C.normalized ? (C.array instanceof Uint16Array ? 65535 : C.array instanceof Uint8Array ? 255 : 1) : 1; col.push(C.getX(i) / q, C.getY(i) / q, C.getZ(i) / q); } else col.push(1, 1, 1); }
+    const I = g.index ? g.index.array : [...Array(n).keys()], st = idx.length; for (const k of I) idx.push(k + vo); groups.push([st, I.length, mi]); vo += n; });
+  const G2 = new T.BufferGeometry(); G2.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); G2.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); G2.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); G2.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  G2.setIndex(idx); for (const [s, c, m] of groups) G2.addGroup(s, c, m);
+  G2.userData.mats = mats.map(m => { const nm = m.name || '', leaf = /Leaf|Leaves|Grass|Flower/.test(nm), map = nm === 'Leaves_TwistedTree' && maps && maps.Leaves_NormalTree ? maps.Leaves_NormalTree : m.map;
+    return new T.MeshToonMaterial({ map, gradientMap: GRAD, alphaTest: leaf ? .42 : 0, side: T.DoubleSide, vertexColors: true, color: L(nm === 'Grass' ? '#9ccc5e' : nm === 'Leaves_TwistedTree' ? '#b8e08a' : leaf ? '#ffffff' : '#f2f2f2') }); });
+  return G2;
+}
+async function loadNature(GL) {
+  const g = await new Promise((res, rej) => GL.load('assets/n/nature.json', res, undefined, rej)); const by = {};
+  for (const c of g.scene.children) by[c.name] = c; const maps = {}; g.scene.traverse(o => { if (o.isMesh && o.material.map) maps[o.material.name] = o.material.map; });
+  const fit = (geo, h, w) => { const s = geoBox(geo), k = h ? h / s.y : w / Math.max(s.x, s.z); geo.scale(k, k, k); geo.computeBoundingBox(); geo.translate(0, -geo.boundingBox.min.y, 0); return geo; };
+  const hOf = gg => geoBox(gg).y, wOf = gg => { const s = geoBox(gg); return Math.max(s.x, s.z); };
+  const tgt = { oak: [hOf(GEO.oak[0]) * 1.15], pine: [hOf(GEO.pine[0]) * 1.1], dead: [hOf(GEO.oak[0]) * 1.05], rock: [0, wOf(GEO.rock[0]) * 1.05], bush: [0, wOf(GEO.bush) * 1.1], grass: [hOf(GEO.grass) * 1.2], fiori: [.42], bosco: [.55], sassi: [0, .38] };
+  for (const k in HI_SETS) GEO_HI[k] = HI_SETS[k].filter(n => by[n]).map(n => { const gg = mergeNode(by[n], maps); const [h, w] = tgt[k]; if (k === 'fiori' && n.startsWith('Bush')) return fit(gg, 0, .9); return fit(gg, h, w); });
+  HI_OK = GEO_HI.oak.length > 0 && GEO_HI.pine.length > 0 && GEO_HI.rock.length > 0;
+}
+/* ===== ANIMALI ANIMATI: cervo, mucca, cane ===== */
+const ANM = {};
+const ANM_H = { cervo: 1.95, mucca: 1.55, cane: .8 };
+async function loadAnimals(GL) {
+  await Promise.all(Object.keys(ANM_H).map(k => new Promise(res => GL.load('assets/n/' + k + '.json', g => { const sc = g.scene; toonify(sc); sc.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    sc.updateMatrixWorld(true); const b = new T.Box3().setFromObject(sc), s = b.getSize(new T.Vector3()); const clips = {}; for (const a of g.animations) clips[a.name.split('|').pop()] = a;
+    ANM[k] = { sc, k: ANM_H[k] / (s.y || 1), clips }; res(); }, undefined, () => res()))));
+}
+function animalModel(A) {
+  const M = ANM[A.k]; if (!M || !T.SkeletonUtils) return false;
+  const o = T.SkeletonUtils.clone(M.sc); o.scale.setScalar(M.k * (A.k === 'cervo' && !A.male ? .9 : 1)); A.g.add(o);
+  const mixer = new T.AnimationMixer(o), acts = {}; for (const n in M.clips) acts[n] = mixer.clipAction(M.clips[n]);
+  if (acts.Death) { acts.Death.setLoop(T.LoopOnce, 1); acts.Death.clampWhenFinished = true; }
+  A.mix = { mixer, acts, cur: null }; return true;
+}
+function animalAnim(a, name, dt) {
+  const m = a.mix; if (!m) return; const act = m.acts[name] || m.acts.Idle;
+  if (m.cur !== act) { if (m.cur) m.cur.fadeOut(.25); act.reset().fadeIn(.25).play(); m.cur = act; }
+  m.mixer.update(dt);
+}
 function loadExtraProps(GL) {
-  let left = PROP_EXTRA.length;
+  let left = PROP_EXTRA.length + (TOON ? 2 : 0);
+  if (TOON) { loadNature(GL).then(done, done); loadAnimals(GL).then(done, done); }
   for (const n of PROP_EXTRA) GL.load(propURL(n), g => {
-    const sc = g.scene; sc.updateMatrixWorld(true); fixMats(sc); toonify(sc); const b = new T.Box3().setFromObject(sc), sz = b.getSize(new T.Vector3());
+    const sc = g.scene; if (n.startsWith('n_car_')) sc.rotation.x = -PI / 2; sc.updateMatrixWorld(true); fixMats(sc); toonify(sc); const b = new T.Box3().setFromObject(sc), sz = b.getSize(new T.Vector3());
     sc.userData = { sx: sz.x || 1, sz: sz.z || 1, cx: (b.min.x + b.max.x) / 2, cz: (b.min.z + b.max.z) / 2, my: b.min.y, ry: PROP_RY[n] || 0 };
     PROPS[n] = sc; done();
   }, undefined, done);
@@ -971,7 +1022,7 @@ function genChunk(cx, cz) {
     for (let t = 0; t < 6; t++) { const x = ox + (r() - .5) * 16, z = oz + (r() - .5) * 16; if (!ok(x, z, 5.5)) continue; genHouse(ch, r, x, z, r() < .5 ? 1 : 0, hid(), false, 'baita'); occ.push({ x, z, hx: 5.5, hz: 5 }); break; }
   } else if (biome === 'field' && sr() < .07) {
     const sp = 'fattoria';
-    for (let t = 0; t < 6; t++) { const x = ox + (r() - .5) * 18, z = oz + (r() - .5) * 18; if (!ok(x, z, 6)) continue; genHouse(ch, r, x, z, r() < .5 ? 1 : 0, hid(), false, sp); occ.push({ x, z, hx: 6, hz: 5.5 }); break; }
+    for (let t = 0; t < 6; t++) { const x = ox + (r() - .5) * 18, z = oz + (r() - .5) * 18; if (!ok(x, z, 6)) continue; genHouse(ch, r, x, z, r() < .5 ? 1 : 0, hid(), false, sp); occ.push({ x, z, hx: 6, hz: 5.5 }); ch.farmAt = { x, z }; break; }
   } else if (biome === 'forest' && far && sr() < .05) {
     for (let t = 0; t < 8; t++) { const x = ox + (r() - .5) * 16, z = oz + (r() - .5) * 16; if (!ok(x, z, 4.5)) continue; genHouse(ch, r, x, z, r() < .5 ? 1 : 0, hid(), true, 'bunker'); occ.push({ x, z, hx: 4.5, hz: 4.5 }); break; }
   }
@@ -982,7 +1033,7 @@ function genChunk(cx, cz) {
       if (!ok(x, z, 2.2, 1)) continue;
       const rot = (along ? 0 : PI / 2) + (r() < .5 ? 0 : PI) + (r() - .5) * .9, v = (r() * 5) | 0;
       occ.push({ x, z, hx: 2.3 });
-      const VQ = ['q_Vehicle_Pickup', 'q_Vehicle_Sports', 'q_Vehicle_Truck', 'ar_car', 'q_Vehicle_Pickup', 'q_Vehicle_Sports'], vq = TOON ? (r() < .08 ? ['q_Vehicle_Pickup_Armored', 'q_Vehicle_Sports_Armored', 'q_Vehicle_Truck_Armored'][(r() * 3) | 0] : VQ[(r() * VQ.length) | 0]) : 'ar_car';
+      const VQ = ['q_Vehicle_Pickup', 'q_Vehicle_Sports', 'q_Vehicle_Truck', 'ar_car', ...N_CARS.filter(n => PROPS[n] && n !== 'n_car_Cop')], vq = TOON ? (r() < .08 ? ['q_Vehicle_Pickup_Armored', 'q_Vehicle_Sports_Armored', 'q_Vehicle_Truck_Armored'][(r() * 3) | 0] : VQ[(r() * VQ.length) | 0]) : 'ar_car';
       const wr = PROPS[vq] && (TOON || r() < .35) && propInst(vq, 2, vq.includes('Truck') ? 5.2 : 4.5);
       if (wr) { const w2 = new T.Group(); wr.rotation.y = PI / 2; w2.add(wr); w2.position.set(x, 0, z); w2.rotation.y = rot; w2.traverse(o => { if (o.isMesh) o.castShadow = true; }); ch.group.add(w2); }
       else { const m = new T.Mesh(GEO.car[v], CARM); m.position.set(x, 0, z); m.rotation.y = rot; m.castShadow = m.receiveShadow = true; ch.group.add(m); }
@@ -1030,6 +1081,19 @@ function genChunk(cx, cz) {
     if (rX && town) for (let i = 0; i < 2; i++) { const x = ox + (r() - .5) * (CS - 4), z = oz + (r() < .5 ? -4.3 : 4.3); if (ok(x, z, .3, 1) && r() < .5) { occ.push({ x, z, hx: .4 }); place('q_FireHydrant', .45, x, z, r() * 6, .2); } }
     if (rX && rZ) { const x = ox + 3.9, z = oz + 3.9; if (ok(x, z, .3, 1)) { occ.push({ x, z, hx: .5 }); place('q_TrafficLight_1', 1.4, x, z, PI, .2); } }
     if (biome === 'field' && sr() < .08) for (let t = 0; t < 5; t++) { const x = ox + (r() - .5) * 20, z = oz + (r() - .5) * 20; if (!ok(x, z, 2)) continue; occ.push({ x, z, hx: 2 }); place('q_WaterTower', 2.7, x, z, r() * 6, 1.1); break; }
+    { // FATTORIE: fienile, silo, mulino, pozzo, pollaio e recinto intorno alla casa di campagna; qualche costruzione isolata nei campi
+      const FR = rng(hi(cx, cz, G.seed + 727));
+      const piece = (n, w, x, z, ry, solid) => { if (!PROPS[n]) return false; const s = PROPS[n].userData, d = s.sz * w / s.sx, sw = Math.abs(Math.sin(ry)) > .5, ex = (sw ? d : w) / 2, ez = (sw ? w : d) / 2;
+        if (!ok(x, z, Math.max(ex, ez) + .4)) return false; place(n, w, x, z, ry); occ.push({ x, z, hx: ex + .4, hz: ez + .4 }); if (solid) ch.col.push({ t: 'b', x, z, hw: ex * .9, hd: ez * .9 }); return true; };
+      const tryAt = (n, w, rad, solid, cxz) => { for (let k = 0; k < 14; k++) { const a = FR() * 6.28, d = rad[0] + FR() * (rad[1] - rad[0]), x = (cxz ? cxz.x : ox) + Math.cos(a) * d, z = (cxz ? cxz.z : oz) + Math.sin(a) * d; if (piece(n, w, x, z, ((FR() * 4) | 0) * PI / 2, solid)) return { x, z }; } return null; };
+      if (ch.farmAt) {
+        const F = ch.farmAt, barnN = ['n_farm_Barn', 'n_farm_BigBarn', 'n_farm_SmallBarn', 'n_farm_OpenBarn'][(FR() * 4) | 0], bp = tryAt(barnN, barnN.includes('Small') || barnN.includes('Open') ? 7 : 8.5, [10, 14], true, F);
+        if (bp) tryAt(FR() < .5 ? 'n_farm_Silo' : 'n_farm_Silo_House', FR() < .5 ? 3.2 : 4.6, [6, 8], true, bp);
+        tryAt('n_farm_Well', 1.5, [6, 8], true, F); tryAt('n_farm_ChickenCoop', 2.4, [7, 10], true, F);
+        if (FR() < .7) tryAt(FR() < .5 ? 'n_farm_Windmill' : 'n_farm_TowerWindmill', FR() < .5 ? 5.5 : 6.5, [9, 14], true, F);
+        const pen = tryAt('n_farm_Fence', 5.6, [9, 13], false, F); if (pen) { for (const [dx, dz, ry] of [[0, -5.4, 0], [-2.8, -2.7, PI / 2], [2.8, -2.7, PI / 2]]) { const x = pen.x + dx, z = pen.z + dz; if (ok(x, z, .5)) { place('n_farm_Fence', 5.6, x, z, ry); occ.push({ x, z, hx: 3, hz: 3 }); } } }
+      } else if (biome === 'field' && !town && FR() < .12) { const [n, w] = [['n_farm_OpenBarn', 7], ['n_farm_Windmill', 5.5], ['n_farm_WaterTower', 2.8], ['n_farm_Silo', 3.2]][(FR() * 4) | 0]; tryAt(n, w, [0, 10], true); }
+    }
     if (biome === 'town' && !rX && rZ && r() < .3) { const x = ox + 5, z = oz + (r() - .5) * 10; if (ok(x, z, 1, 1)) { occ.push({ x, z, hx: 1 }); place('q_TownSign', 5, x, z, PI / 2, .3); } }
   }
   if (town && rX && r() < .4) { const side = r() < .5 ? -1 : 1, x = ox + side * (CS / 2 - 2), z = oz + (r() - .5) * 3; if (ok(x, z, 1, 1)) { occ.push({ x, z, hx: 1 }); place('ar_wooden_spike_barricade', 1.8, x, z, PI / 2 + (r() - .5) * .5, .8); place(TOON ? 'q_TrafficBarrier_1' : 'ar_road_barrier', TOON ? 1.6 : 1, x, z + 2.2, PI / 2, .4); } }
@@ -1058,21 +1122,32 @@ function genChunk(cx, cz) {
   for (let i = 0; i < N[1]; i++) { const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS, s = .45 + r() * .7; if (!ok(x, z, s)) continue; occ.push({ x, z, hx: s }); addRes('rock', 'rock' + ((r() * 3) | 0), x, z, s); }
   for (let i = 0; i < N[2]; i++) { const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS, s = .9 + r() * .4; if (!ok(x, z, .8)) continue; occ.push({ x, z, hx: .8 }); const R = addRes('bush', 'bush', x, z, s); R.berries = R.alive; R.alive = true; if (R.berries) (inst.berry = inst.berry || []).push(R); }
   for (const [x, z, t] of ch.orchard || []) { if (t === 'tree') addRes('tree', 'oak' + ((r() * 2) | 0), x, z, .8); else { const R = addRes('bush', 'bush', x, z, 1); R.berries = R.alive; R.alive = true; if (R.berries) (inst.berry = inst.berry || []).push(R); } }
-  const dm = new T.Object3D();
+  const dm = new T.Object3D(); ch.loG = new T.Group(); ch.hiG = new T.Group(); ch.group.add(ch.loG, ch.hiG); ch.hiG.visible = false;
+  const hiL = {}, hh = R => (hi(Math.round(R.x * 10), Math.round(R.z * 10), 77) >>> 0);
   for (const key in inst) {
     const list = inst[key], geo = key === 'berry' ? GEO.berry : key === 'bush' ? GEO.bush : GEO[key.slice(0, -1)][+key.slice(-1)];
     const im = new T.InstancedMesh(geo, INST_MAT(key), list.length); im.castShadow = key !== 'berry'; im.receiveShadow = true; im.frustumCulled = false;
     list.forEach((R, i) => { dm.position.set(R.x, 0, R.z); dm.rotation.set(0, R.rot, 0); dm.scale.setScalar((key === 'berry' ? R.berries : R.alive) ? R.s : 0); dm.updateMatrix(); im.setMatrixAt(i, dm.matrix); if (key === 'berry') { R.bim = im; R.bii = i; } else { R.im = im; R.ii = i; } });
-    ch.group.add(im);
+    if (key === 'berry') ch.group.add(im); else ch.loG.add(im);
+    if (HI_OK && key !== 'berry') for (const R of list) { const set = key.startsWith('oak') ? (town && hh(R) % 10 < 4 ? 'dead' : 'oak') : key.startsWith('pine') ? 'pine' : key.startsWith('rock') ? 'rock' : 'bush'; const hk = set + (hh(R) % GEO_HI[set].length); (hiL[hk] = hiL[hk] || []).push(R); }
   }
+  for (const hk in hiL) { const list = hiL[hk], geo = GEO_HI[hk.slice(0, -1)][+hk.slice(-1)], im = new T.InstancedMesh(geo, geo.userData.mats, list.length); im.castShadow = !hk.startsWith('bush'); im.receiveShadow = true; im.frustumCulled = false;
+    list.forEach((R, i) => { dm.position.set(R.x, 0, R.z); dm.rotation.set(0, R.rot, 0); dm.scale.setScalar(R.alive ? R.s : 0); dm.updateMatrix(); im.setMatrixAt(i, dm.matrix); R.im2 = im; R.ii2 = i; }); ch.hiG.add(im); }
+  const freeAt = (x, z) => !((rX && Math.abs(z - oz) < 3.4) || (rZ && Math.abs(x - ox) < 3.4) || (ch.water && Math.hypot(x - ch.water.x, z - ch.water.z) < ch.water.r + 1.3) || ch.houses.some(h => Math.abs(x - h.x) < h.hw + .3 && Math.abs(z - h.z) < h.hd + .3));
   const ng = town ? 60 : 200, gm = new T.InstancedMesh(GEO.grass, GRASSM, ng); gm.frustumCulled = false; gm.receiveShadow = false;
-  for (let i = 0; i < ng; i++) { const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS; const bad = (rX && Math.abs(z - oz) < 3.4) || (rZ && Math.abs(x - ox) < 3.4) || (ch.water && Math.hypot(x - ch.water.x, z - ch.water.z) < ch.water.r + 1.3) || ch.houses.some(h => Math.abs(x - h.x) < h.hw + .3 && Math.abs(z - h.z) < h.hd + .3); dm.position.set(x, 0, z); dm.rotation.set(0, r() * 6, 0); dm.scale.setScalar(bad ? 0 : .7 + r() * .8); dm.updateMatrix(); gm.setMatrixAt(i, dm.matrix); }
-  ch.group.add(gm);
+  const gh = HI_OK ? GEO_HI.grass.map(g2 => new T.InstancedMesh(g2, g2.userData.mats, Math.ceil(ng / GEO_HI.grass.length))) : [];
+  for (let i = 0; i < ng; i++) { const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS; const bad = !freeAt(x, z); dm.position.set(x, 0, z); dm.rotation.set(0, r() * 6, 0); dm.scale.setScalar(bad ? 0 : .7 + r() * .8); dm.updateMatrix(); gm.setMatrixAt(i, dm.matrix); if (gh.length) gh[i % gh.length].setMatrixAt((i / gh.length) | 0, dm.matrix); }
+  ch.loG.add(gm); for (const m of gh) { m.frustumCulled = false; m.count = Math.min(m.count, Math.ceil(ng / gh.length)); ch.hiG.add(m); }
+  if (HI_OK) { // dettagli: fiori nei campi, felci e funghi nei boschi, sassi ovunque
+    const R5 = rng(hi(cx, cz, G.seed + 313)), sets = biome === 'forest' ? [['bosco', 46], ['sassi', 8]] : biome === 'field' ? [['fiori', 40], ['sassi', 8]] : biome === 'lake' ? [['bosco', 18], ['fiori', 14], ['sassi', 10]] : [['fiori', 8], ['sassi', 10]];
+    for (const [set, n] of sets) { const per = GEO_HI[set].map(() => []); for (let i = 0; i < n; i++) { const x = ox + (R5() - .5) * CS, z = oz + (R5() - .5) * CS; if (!freeAt(x, z) || occ.some(o => Math.abs(o.x - x) < (o.hx || 1) * .8 && Math.abs(o.z - z) < (o.hz || o.hx || 1) * .8)) continue; dm.position.set(x, 0, z); dm.rotation.set(0, R5() * 6.28, 0); dm.scale.setScalar(.8 + R5() * .5); dm.updateMatrix(); per[(R5() * per.length) | 0].push(dm.matrix.clone()); }
+      per.forEach((ms, v) => { if (!ms.length) return; const g2 = GEO_HI[set][v], im = new T.InstancedMesh(g2, g2.userData.mats, ms.length); ms.forEach((m4, i) => im.setMatrixAt(i, m4)); im.frustumCulled = false; im.receiveShadow = true; ch.hiG.add(im); }); }
+  }
   ch.npcs = 1; genEncounter(ch, cx, cz, ok, occ);
   chunks.set(cx + ',' + cz, ch);
   return ch;
 }
-function setInst(R, show, berry) { const im = berry ? R.bim : R.im, ii = berry ? R.bii : R.ii; if (!im) return; const d = new T.Object3D(); d.position.set(R.x, 0, R.z); d.rotation.set(0, R.rot, 0); d.scale.setScalar(show ? R.s : 0); d.updateMatrix(); im.setMatrixAt(ii, d.matrix); im.instanceMatrix.needsUpdate = true; }
+function setInst(R, show, berry) { const im = berry ? R.bim : R.im, ii = berry ? R.bii : R.ii; if (!im) return; const d = new T.Object3D(); d.position.set(R.x, 0, R.z); d.rotation.set(0, R.rot, 0); d.scale.setScalar(show ? R.s : 0); d.updateMatrix(); im.setMatrixAt(ii, d.matrix); im.instanceMatrix.needsUpdate = true;  if (!berry && R.im2) { R.im2.setMatrixAt(R.ii2, d.matrix); R.im2.instanceMatrix.needsUpdate = true; } }
 function dropChunk(k, ch) { for (const n of npcs.slice()) if (n.chunk === k && !n.follow) removeNpc(n); for (const f of ch.flames || []) { const i = flames.indexOf(f); if (i >= 0) flames.splice(i, 1); } scene.remove(ch.group); ch.group.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); for (const g of ch.disp) g.dispose(); chunks.delete(k); }
 function updateChunks() {
   const pcx = Math.round(G.p.x / CS), pcz = Math.round(G.p.z / CS);
@@ -1080,7 +1155,7 @@ function updateChunks() {
     const ch = genChunk(pcx + dx, pcz + dz);
     for (const h of ch.houses) if (RND() < .4 && Math.hypot(h.x - G.p.x, h.z - G.p.z) > 14) { const rm = h.rooms[(RND() * h.rooms.length) | 0]; spawnZombie(rm.x, rm.z, 'idle'); }
   }
-  for (const ch of chunks.values()) ch.group.visible = Math.abs(ch.cx - pcx) <= VR && Math.abs(ch.cz - pcz) <= VR;
+  for (const ch of chunks.values()) { ch.group.visible = Math.abs(ch.cx - pcx) <= VR && Math.abs(ch.cz - pcz) <= VR; const near = HI_OK && SET.q !== 'bassa' && Math.abs(ch.cx - pcx) <= 1 && Math.abs(ch.cz - pcz) <= 1 && ch.hiG && ch.hiG.children.length > 0; if (ch.hiG) { ch.hiG.visible = near; ch.loG.visible = !near; } }
   for (const [k, ch] of chunks) if (Math.abs(ch.cx - pcx) > VR + 1 || Math.abs(ch.cz - pcz) > VR + 1) dropChunk(k, ch);
   const far = (VR + 1.6) * CS; for (const z of zs.slice()) if (z.state !== 'chase' && !(z.T && z.T.boss) && Math.hypot(z.x - G.p.x, z.z - G.p.z) > far) { z.icon.remove(); zs.splice(zs.indexOf(z), 1); scene.remove(z.m.g); }
 }
@@ -2333,7 +2408,7 @@ function addFire(ch, x, z) {
   flames.push(o); ch.flames.push(o);
 }
 function poiCar(ch, x, z, rot, id, tilt) {
-  const VQ = ['q_Vehicle_Pickup', 'q_Vehicle_Sports', 'q_Vehicle_Truck', 'ar_car', 'q_Vehicle_Sports'], vq = VQ[(hi(x * 10 | 0, z * 10 | 0, 3) >>> 0) % VQ.length];
+  const VQ = ['q_Vehicle_Pickup', 'q_Vehicle_Sports', 'q_Vehicle_Truck', 'ar_car', ...N_CARS.filter(n => PROPS[n])], vq = VQ[(hi(x * 10 | 0, z * 10 | 0, 3) >>> 0) % VQ.length];
   const wr = PROPS[vq] && propInst(vq, 2, vq.includes('Truck') ? 5.2 : 4.5);
   const w2 = new T.Group();
   if (wr) { wr.rotation.y = PI / 2; w2.add(wr); } else { const m = new T.Mesh(GEO.car[(hi(x | 0, z | 0, 4) >>> 0) % 5], CARM); w2.add(m); }
@@ -2679,7 +2754,8 @@ function wxLight() {
 const ans = [];
 function legMesh(g, w, h, col, x, y, z) { const pv = new T.Group(); pv.position.set(x, y, z); const geo = merge([part(Bx(w, h, w), col, 0, -h / 2, 0), part(Bx(w * 1.15, h * .14, w * 1.2), '#2a1e14', 0, -h + h * .07, .01)]); const m = new T.Mesh(geo, VM); m.castShadow = true; pv.add(m); g.add(pv); return pv; }
 function mkAnimal(k, male) {
-  const g = new T.Group(), A = { g, legs: [], wings: [], k };
+  const g = new T.Group(), A = { g, legs: [], wings: [], k, male };
+  if (ANM[k] && animalModel(A)) { Object.assign(A, { cervo: { hp: 30, sp: 1.3, run: 7.4, see: 15 }, cane: { hp: 26, sp: 2, run: 6.3, see: 26 }, mucca: { hp: 45, sp: .8, run: 3.6, see: 5 } }[k]); return A; }
   const body = ps => { const geo = merge(ps); const m = new T.Mesh(geo, VM); m.castShadow = true; g.add(m); return m; };
   if (k === 'cervo') {
     const c = '#a8743e', b = '#ecdcbc';
@@ -2714,12 +2790,12 @@ function spawnAnimal(k, x, z, extra) {
   Object.assign(A, { isAn: 1, x, z, y: 0, rot: RND() * 6.28, state: k === 'corvo' ? 'peck' : 'idle', t: RND() * 3, ph: RND() * 6, hit: 0, cd: 0, tx: x, tz: z }, extra || {});
   A.g.position.set(x, 0, z); scene.add(A.g); ans.push(A); return A;
 }
-function removeAnimal(a) { scene.remove(a.g); a.g.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); const i = ans.indexOf(a); if (i >= 0) ans.splice(i, 1); }
+function removeAnimal(a) { scene.remove(a.g); if (!a.mix) a.g.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); else a.mix.mixer.stopAllAction(); const i = ans.indexOf(a); if (i >= 0) ans.splice(i, 1); }
 function clearAnimals() { while (ans.length) removeAnimal(ans[0]); }
 function animalHit(a, dmg) {
   a.hp -= dmg; a.hit = .2;
   if (a.hp <= 0) {
-    const meat = a.k === 'cervo' ? 3 : a.k === 'coniglio' ? 1 : 0;
+    const meat = a.k === 'cervo' ? 3 : a.k === 'mucca' ? 4 : a.k === 'coniglio' ? 1 : 0;
     if (meat) gain('carne', meat, a.x, a.z, 1.6); gainXP(a.k === 'cane' ? 8 : 4, a.x, a.z);
     if (a.k === 'cane') for (const o of ans) if (o.k === 'cane' && o !== a && Math.hypot(o.x - a.x, o.z - a.z) < 15 && RND() < .5) { o.state = 'flee'; o.t = 6; }
     a.dead = 1; removeAnimal(a); return;
@@ -2735,6 +2811,7 @@ function animalSpawner() {
   const cnt = k => ans.filter(a => a.k === k).length;
   const spot = (r0, r1) => { for (let t = 0; t < 8; t++) { const a = RND() * 6.28, r = r0 + RND() * (r1 - r0), x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; if (!blockedAt(x, z, .5) && !houseAt(x, z)) return [x, z]; } return null; };
   if (!night && b !== 'town' && b !== 'lake' && cnt('cervo') < 2 && RND() < .18) { const s = spot(30, 42); if (s) { const n = 1 + (RND() < .5 ? 1 : 0); for (let i = 0; i < n; i++) spawnAnimal('cervo', s[0] + (RND() - .5) * 4, s[1] + (RND() - .5) * 4); } }
+  if (!night && b === 'field' && ANM.mucca && cnt('mucca') < 2 && RND() < .12) { const s = spot(26, 40); if (s) { const n = 1 + (RND() < .6 ? 1 : 0); for (let i = 0; i < n; i++) spawnAnimal('mucca', s[0] + (RND() - .5) * 4, s[1] + (RND() - .5) * 4); } }
   if (nightW < .7 && b !== 'town' && cnt('coniglio') < 3 && RND() < .25) { const s = spot(22, 36); if (s) spawnAnimal('coniglio', s[0], s[1]); }
   if (!night && cnt('corvo') === 0 && RND() < .12) { const s = spot(18, 32); if (s) { const n = 4 + ((RND() * 3) | 0); for (let i = 0; i < n; i++) spawnAnimal('corvo', s[0] + (RND() - .5) * 3, s[1] + (RND() - .5) * 3); } }
   if (night && b !== 'town' && cnt('cane') === 0 && !S.inside) { S.dogRoll = S.dogRoll || {}; const d = Math.floor(G.t / CYC); if (!S.dogRoll[d]) { S.dogRoll[d] = RND() < .45 ? 'si' : 'no'; } if (S.dogRoll[d] === 'si' && RND() < .05) { S.dogRoll[d] = 'fatto'; const s = spot(34, 42); if (s) { const n = 2 + ((RND() * 3) | 0); for (let i = 0; i < n; i++) spawnAnimal('cane', s[0] + (RND() - .5) * 3, s[1] + (RND() - .5) * 3, { state: 'prowl' }); toast('Ululati nel buio… un branco di cani selvatici', '#ff9a6a'); SFX.growl && SFX.growl(30, 0); } } }
@@ -2780,6 +2857,7 @@ function animalTick(dt) {
     if (a.k === 'coniglio') a.y = sp > 0 ? Math.abs(Math.sin(a.ph * .8)) * .35 : 0; else a.y = sp > 4 ? Math.abs(Math.sin(a.ph)) * .08 : 0;
     if (a.head) a.head.rotation.x = a.k === 'cervo' && a.state === 'idle' ? .9 + Math.sin(G.t * 2 + a.ph) * .1 : a.bite > 0 ? .3 : 0;
     a.bite = Math.max(0, (a.bite || 0) - dt);
+    if (a.mix) { a.y = 0; animalAnim(a, a.bite > 0 ? (a.k === 'cane' ? 'Attack' : 'Attack_Headbutt') : sp > 3.2 ? 'Gallop' : sp > 0 ? 'Walk' : a.k !== 'cane' && Math.sin(G.t * .35 + a.ph * 3) > -.2 ? 'Eating' : 'Idle', dt); }
     a.g.position.set(a.x, a.y + (a.hit > 0 ? .08 : 0), a.z); a.g.rotation.y = a.rot;
   }
 }
@@ -3353,7 +3431,7 @@ function carSpot(cx, cz) {
   const r = rng(hi(cx, cz, G.seed + 909)); if (r() > .11) return null;
   const side = r() < .5 ? -1 : 1, a = (r() - .5) * 18, ox = cx * CS, oz = cz * CS;
   const x = rX ? ox + a : ox + side * 4.2, z = rX ? oz + side * 4.2 : oz + a, rot = (rX ? PI / 2 : 0) + (r() < .5 ? PI : 0) + (r() - .5) * .3;
-  return { id: 'car' + cx + ',' + cz, x, z, rot, q: CAR_Q[(r() * 3) | 0], w: Math.max(0, 4 - ((r() * 4.5) | 0)), bat: r() < .3 ? 1 : 0, fuel: r() < .4 ? (r() * 8) | 0 : 0, hp: 60 + ((r() * 40) | 0) };
+  return { id: 'car' + cx + ',' + cz, x, z, rot, q: (() => { const L2 = [...CAR_Q, ...N_CARS.filter(n => n !== 'n_car_Cop')]; return L2[(r() * L2.length) | 0]; })(), w: Math.max(0, 4 - ((r() * 4.5) | 0)), bat: r() < .3 ? 1 : 0, fuel: r() < .4 ? (r() * 8) | 0 : 0, hp: 60 + ((r() * 40) | 0) };
 }
 function ensureStoryCar() { G.cars = G.cars || {}; if (!G.cars.storia) G.cars.storia = { id: 'storia', x: 41, z: -49.6, rot: PI / 2, q: 'q_Vehicle_Pickup', w: 2, bat: 0, fuel: 0, hp: 80 }; }
 function carMesh(c) {
@@ -3578,6 +3656,6 @@ const SENSE = (() => {
   return { ping, tick, houseView, hidOut };
 })();
 /*</sense>*/
-window.ZM = { ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { ANM, GEO_HI, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }

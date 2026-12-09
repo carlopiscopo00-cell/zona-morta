@@ -45,7 +45,8 @@ function wxLight() {
 const ans = [];
 function legMesh(g, w, h, col, x, y, z) { const pv = new T.Group(); pv.position.set(x, y, z); const geo = merge([part(Bx(w, h, w), col, 0, -h / 2, 0), part(Bx(w * 1.15, h * .14, w * 1.2), '#2a1e14', 0, -h + h * .07, .01)]); const m = new T.Mesh(geo, VM); m.castShadow = true; pv.add(m); g.add(pv); return pv; }
 function mkAnimal(k, male) {
-  const g = new T.Group(), A = { g, legs: [], wings: [], k };
+  const g = new T.Group(), A = { g, legs: [], wings: [], k, male };
+  if (ANM[k] && animalModel(A)) { Object.assign(A, { cervo: { hp: 30, sp: 1.3, run: 7.4, see: 15 }, cane: { hp: 26, sp: 2, run: 6.3, see: 26 }, mucca: { hp: 45, sp: .8, run: 3.6, see: 5 } }[k]); return A; }
   const body = ps => { const geo = merge(ps); const m = new T.Mesh(geo, VM); m.castShadow = true; g.add(m); return m; };
   if (k === 'cervo') {
     const c = '#a8743e', b = '#ecdcbc';
@@ -80,12 +81,12 @@ function spawnAnimal(k, x, z, extra) {
   Object.assign(A, { isAn: 1, x, z, y: 0, rot: RND() * 6.28, state: k === 'corvo' ? 'peck' : 'idle', t: RND() * 3, ph: RND() * 6, hit: 0, cd: 0, tx: x, tz: z }, extra || {});
   A.g.position.set(x, 0, z); scene.add(A.g); ans.push(A); return A;
 }
-function removeAnimal(a) { scene.remove(a.g); a.g.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); const i = ans.indexOf(a); if (i >= 0) ans.splice(i, 1); }
+function removeAnimal(a) { scene.remove(a.g); if (!a.mix) a.g.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); else a.mix.mixer.stopAllAction(); const i = ans.indexOf(a); if (i >= 0) ans.splice(i, 1); }
 function clearAnimals() { while (ans.length) removeAnimal(ans[0]); }
 function animalHit(a, dmg) {
   a.hp -= dmg; a.hit = .2;
   if (a.hp <= 0) {
-    const meat = a.k === 'cervo' ? 3 : a.k === 'coniglio' ? 1 : 0;
+    const meat = a.k === 'cervo' ? 3 : a.k === 'mucca' ? 4 : a.k === 'coniglio' ? 1 : 0;
     if (meat) gain('carne', meat, a.x, a.z, 1.6); gainXP(a.k === 'cane' ? 8 : 4, a.x, a.z);
     if (a.k === 'cane') for (const o of ans) if (o.k === 'cane' && o !== a && Math.hypot(o.x - a.x, o.z - a.z) < 15 && RND() < .5) { o.state = 'flee'; o.t = 6; }
     a.dead = 1; removeAnimal(a); return;
@@ -101,6 +102,7 @@ function animalSpawner() {
   const cnt = k => ans.filter(a => a.k === k).length;
   const spot = (r0, r1) => { for (let t = 0; t < 8; t++) { const a = RND() * 6.28, r = r0 + RND() * (r1 - r0), x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; if (!blockedAt(x, z, .5) && !houseAt(x, z)) return [x, z]; } return null; };
   if (!night && b !== 'town' && b !== 'lake' && cnt('cervo') < 2 && RND() < .18) { const s = spot(30, 42); if (s) { const n = 1 + (RND() < .5 ? 1 : 0); for (let i = 0; i < n; i++) spawnAnimal('cervo', s[0] + (RND() - .5) * 4, s[1] + (RND() - .5) * 4); } }
+  if (!night && b === 'field' && ANM.mucca && cnt('mucca') < 2 && RND() < .12) { const s = spot(26, 40); if (s) { const n = 1 + (RND() < .6 ? 1 : 0); for (let i = 0; i < n; i++) spawnAnimal('mucca', s[0] + (RND() - .5) * 4, s[1] + (RND() - .5) * 4); } }
   if (nightW < .7 && b !== 'town' && cnt('coniglio') < 3 && RND() < .25) { const s = spot(22, 36); if (s) spawnAnimal('coniglio', s[0], s[1]); }
   if (!night && cnt('corvo') === 0 && RND() < .12) { const s = spot(18, 32); if (s) { const n = 4 + ((RND() * 3) | 0); for (let i = 0; i < n; i++) spawnAnimal('corvo', s[0] + (RND() - .5) * 3, s[1] + (RND() - .5) * 3); } }
   if (night && b !== 'town' && cnt('cane') === 0 && !S.inside) { S.dogRoll = S.dogRoll || {}; const d = Math.floor(G.t / CYC); if (!S.dogRoll[d]) { S.dogRoll[d] = RND() < .45 ? 'si' : 'no'; } if (S.dogRoll[d] === 'si' && RND() < .05) { S.dogRoll[d] = 'fatto'; const s = spot(34, 42); if (s) { const n = 2 + ((RND() * 3) | 0); for (let i = 0; i < n; i++) spawnAnimal('cane', s[0] + (RND() - .5) * 3, s[1] + (RND() - .5) * 3, { state: 'prowl' }); toast('Ululati nel buio… un branco di cani selvatici', '#ff9a6a'); SFX.growl && SFX.growl(30, 0); } } }
@@ -146,6 +148,7 @@ function animalTick(dt) {
     if (a.k === 'coniglio') a.y = sp > 0 ? Math.abs(Math.sin(a.ph * .8)) * .35 : 0; else a.y = sp > 4 ? Math.abs(Math.sin(a.ph)) * .08 : 0;
     if (a.head) a.head.rotation.x = a.k === 'cervo' && a.state === 'idle' ? .9 + Math.sin(G.t * 2 + a.ph) * .1 : a.bite > 0 ? .3 : 0;
     a.bite = Math.max(0, (a.bite || 0) - dt);
+    if (a.mix) { a.y = 0; animalAnim(a, a.bite > 0 ? (a.k === 'cane' ? 'Attack' : 'Attack_Headbutt') : sp > 3.2 ? 'Gallop' : sp > 0 ? 'Walk' : a.k !== 'cane' && Math.sin(G.t * .35 + a.ph * 3) > -.2 ? 'Eating' : 'Idle', dt); }
     a.g.position.set(a.x, a.y + (a.hit > 0 ? .08 : 0), a.z); a.g.rotation.y = a.rot;
   }
 }

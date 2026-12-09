@@ -93,7 +93,7 @@ function addFire(ch, x, z) {
   flames.push(o); ch.flames.push(o);
 }
 function poiCar(ch, x, z, rot, id, tilt) {
-  const VQ = ['q_Vehicle_Pickup', 'q_Vehicle_Sports', 'q_Vehicle_Truck', 'ar_car', 'q_Vehicle_Sports'], vq = VQ[(hi(x * 10 | 0, z * 10 | 0, 3) >>> 0) % VQ.length];
+  const VQ = ['q_Vehicle_Pickup', 'q_Vehicle_Sports', 'q_Vehicle_Truck', 'ar_car', ...N_CARS.filter(n => PROPS[n])], vq = VQ[(hi(x * 10 | 0, z * 10 | 0, 3) >>> 0) % VQ.length];
   const wr = PROPS[vq] && propInst(vq, 2, vq.includes('Truck') ? 5.2 : 4.5);
   const w2 = new T.Group();
   if (wr) { wr.rotation.y = PI / 2; w2.add(wr); } else { const m = new T.Mesh(GEO.car[(hi(x | 0, z | 0, 4) >>> 0) % 5], CARM); w2.add(m); }
