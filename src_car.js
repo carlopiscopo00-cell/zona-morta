@@ -34,7 +34,7 @@ function carMenu(c) {
   sysDlg('🚗 Auto', c.id === 'storia' ? 'Il pickup di cui parlava Tommaso' : 'Abbandonata sul bordo della strada', cs, ops);
 }
 function startDrive(c) {
-  S.drive = c; c.v = 0; hero.g.visible = false; document.body.classList.add('driving'); SFX.engine && SFX.engine(true, 0); toast('In marcia! Joystick su/giù per accelerare e frenare, a destra/sinistra per sterzare', '#9fd67a');
+  S.drive = c; c.v = 0; S.yaw = c.rot + PI; hero.g.visible = false; document.body.classList.add('driving'); SFX.engine && SFX.engine(true, 0); toast('In marcia! Joystick su/giù per accelerare e frenare, a destra/sinistra per sterzare', '#9fd67a');
   if (G.mode === 'storia') SF().drove = 1; S.engT = 0;
 }
 function exitCar() {

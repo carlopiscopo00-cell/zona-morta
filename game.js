@@ -116,6 +116,7 @@ const LOOT = {
 
 /* ================= STATO ================= */
 let G = null;
+let VR = 1; // raggio di chunk visibili (1 = 3x3, 2 = 5x5)
 const S = { sneak: false, search: null, build: null, hold: false, cd: 0, sw: 0, hurt: 0, walk: 0, noiseT: 0, paused: true, dead: false, joy: { x: 0, y: 0 }, keys: {}, uiT: 0, mapT: 0, saveT: 0, ctx: null, yaw: .75, inside: null, spawnT: 0 };
 function newG(mode) {
   const g = { mode: mode || 'libera', marks: [], v: 2, seed: (Math.random() * 1e9) | 0, t: 20, bid: 1, p: { x: 6, z: 6, rot: PI, hp: 100, hun: 85, thi: 80 }, inv: [], eq: { testa: null, corpo: null, gambe: null, piedi: null, mano: null, zaino: null, polso: null }, cont: {}, taken: {}, builds: [], kills: 0, loots: 0, npcGone: {}, followers: [], xp: 0, lvl: 0, sk: {} };
@@ -1075,12 +1076,13 @@ function setInst(R, show, berry) { const im = berry ? R.bim : R.im, ii = berry ?
 function dropChunk(k, ch) { for (const n of npcs.slice()) if (n.chunk === k && !n.follow) removeNpc(n); for (const f of ch.flames || []) { const i = flames.indexOf(f); if (i >= 0) flames.splice(i, 1); } scene.remove(ch.group); ch.group.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); for (const g of ch.disp) g.dispose(); chunks.delete(k); }
 function updateChunks() {
   const pcx = Math.round(G.p.x / CS), pcz = Math.round(G.p.z / CS);
-  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) if (!chunks.has((pcx + dx) + ',' + (pcz + dz))) {
+  for (let dx = -VR; dx <= VR; dx++) for (let dz = -VR; dz <= VR; dz++) if (!chunks.has((pcx + dx) + ',' + (pcz + dz))) {
     const ch = genChunk(pcx + dx, pcz + dz);
     for (const h of ch.houses) if (RND() < .4 && Math.hypot(h.x - G.p.x, h.z - G.p.z) > 14) { const rm = h.rooms[(RND() * h.rooms.length) | 0]; spawnZombie(rm.x, rm.z, 'idle'); }
   }
-  for (const ch of chunks.values()) ch.group.visible = Math.abs(ch.cx - pcx) <= 1 && Math.abs(ch.cz - pcz) <= 1;
-  for (const [k, ch] of chunks) if (Math.abs(ch.cx - pcx) > 2 || Math.abs(ch.cz - pcz) > 2) dropChunk(k, ch);
+  for (const ch of chunks.values()) ch.group.visible = Math.abs(ch.cx - pcx) <= VR && Math.abs(ch.cz - pcz) <= VR;
+  for (const [k, ch] of chunks) if (Math.abs(ch.cx - pcx) > VR + 1 || Math.abs(ch.cz - pcz) > VR + 1) dropChunk(k, ch);
+  const far = (VR + 1.6) * CS; for (const z of zs.slice()) if (z.state !== 'chase' && !(z.T && z.T.boss) && Math.hypot(z.x - G.p.x, z.z - G.p.z) > far) { z.icon.remove(); zs.splice(zs.indexOf(z), 1); scene.remove(z.m.g); }
 }
 const chunkAt = (x, z) => chunks.get(Math.round(x / CS) + ',' + Math.round(z / CS));
 function onRoad(x, z) { const ch = chunkAt(x, z); return !!ch && ((roadX(ch.cx, ch.cz) && Math.abs(z - ch.oz) < 3.2) || (roadZ(ch.cx, ch.cz) && Math.abs(x - ch.ox) < 3.2)); }
@@ -1444,17 +1446,20 @@ $('hotbar').addEventListener('click', e => {
   hotSig = ''; hotbar(); save();
 });
 /* --- pausa e impostazioni --- */
-const SET = Object.assign({ q: 'media', sens: 1, dist: 1, vol: .8, mus: .6 }, (() => { try { return JSON.parse(localStorage.getItem('zm_settings')) || {}; } catch (_) { return {}; } })());
+const SET = Object.assign({ q: 'media', sens: 1, dist: 1, vol: .8, mus: .6, view: 'spalla' }, (() => { try { return JSON.parse(localStorage.getItem('zm_settings')) || {}; } catch (_) { return {}; } })());
+S.pitch = SET.view === 'alto' ? 1 : 0;
 function applySettings() {
   const dpr = devicePixelRatio || 1;
   ren.setPixelRatio(SET.q === 'bassa' ? 1 : SET.q === 'media' ? Math.min(1.4, dpr) : Math.min(2, dpr));
   sun.castShadow = SET.q !== 'bassa'; const ms = SET.q === 'alta' ? 2048 : 1024;
   if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   document.querySelectorAll('#segQ button').forEach(b => b.setAttribute('aria-pressed', b.dataset.q === SET.q));
-  $('rSens').value = SET.sens; $('rDist').value = SET.dist; $('rVol').value = SET.vol; $('rMus').value = SET.mus; SFX.setVolume(SET.vol, SET.mus); S.zoomSet = SET.dist; resize();
+  $('rSens').value = SET.sens; $('rDist').value = SET.dist; $('rVol').value = SET.vol; $('rMus').value = SET.mus; SFX.setVolume(SET.vol, SET.mus); S.zoomSet = SET.dist; VR = SET.q === 'bassa' ? 1 : 2; document.querySelectorAll('#segV button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === SET.view)); resize();
   try { localStorage.setItem('zm_settings', JSON.stringify(SET)); } catch (_) {}
 }
 $('segQ').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { SET.q = b.dataset.q; applySettings(); } });
+$('segV').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { SET.view = b.dataset.v; S.pitch = SET.view === 'alto' ? 1 : 0; applySettings(); } });
+cv.addEventListener('wheel', e => { S.pitch = Math.max(0, Math.min(1, (S.pitch ?? 0) + Math.sign(e.deltaY) * .12)); }, { passive: true });
 $('rSens').addEventListener('input', e => { SET.sens = +e.target.value; applySettings(); });
 $('rDist').addEventListener('input', e => { SET.dist = +e.target.value; applySettings(); });
 $('rVol').addEventListener('input', e => { SET.vol = +e.target.value; applySettings(); });
@@ -1543,8 +1548,8 @@ const isFoe = n => n.hostile || n.stealing || (n.type === 'bandit' && !n.paid);
 function wRange() { const w = weapon(); return w ? (w.gun && !count('munizioni') ? 1.6 : w.rng) : 1.6; }
 // sceglie il nemico: il più vicino, preferendo quello verso cui spingi il joystick
 function pickTarget(range) {
-  const p = G.p, mv = moveDir(); let best = null, bs = 1e9;
-  const test = (o) => { const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz); if (d > range + .5) return; let sc = d; if (mv) sc -= ((dx * mv.x + dz * mv.z) / (d || 1)) * Math.min(3, range * .4); if (S.tgt === o) sc -= .6; if (sc < bs) { bs = sc; best = o; } };
+  const p = G.p, mv = moveDir() || { x: Math.sin(p.rot), z: Math.cos(p.rot) }; let best = null, bs = 1e9;
+  const test = (o) => { const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz); if (d > range + .5) return; let sc = d; const dot = (dx * mv.x + dz * mv.z) / (d || 1); sc -= dot * Math.min(4, range * .5); if (dot < -.2 && d > 1.6) sc += 3; if (S.tgt === o) sc -= .6; if (sc < bs) { bs = sc; best = o; } };
   for (const z of zs) if (z.hp > 0) test(z);
   for (const n of npcs) if (isFoe(n)) test(n);
   for (const a of ans) if (a.hp > 0 && a.k !== 'corvo' && (a.k === 'cane' || a.d < range)) test(a);
@@ -1863,16 +1868,16 @@ function tradeMenu(n) {
 }
 
 /* ================= INPUT ================= */
-const joy = $('joy'), knob = joy.firstChild, bA = $('bAct'); let jid = null, jc = { x: 0, y: 0 }, camId = null, camX = 0;
+const joy = $('joy'), knob = joy.firstChild, bA = $('bAct'); let jid = null, jc = { x: 0, y: 0 }, camId = null, camX = 0, camY = 0;
 const jHome = () => { joy.style.left = ''; joy.style.top = ''; joy.style.bottom = ''; knob.style.transform = ''; };
 cv.addEventListener('pointerdown', e => {
   if (e.clientX < innerWidth * .5) { if (jid !== null) return; jid = e.pointerId; jc = { x: e.clientX, y: e.clientY }; joy.style.left = (e.clientX - 58) + 'px'; joy.style.top = (e.clientY - 58) + 'px'; joy.style.bottom = 'auto'; }
-  else { if (camId !== null) return; camId = e.pointerId; camX = e.clientX; }
+  else { if (camId !== null) return; camId = e.pointerId; camX = e.clientX; camY = e.clientY; }
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
 });
 cv.addEventListener('pointermove', e => {
   if (e.pointerId === jid) { let x = e.clientX - jc.x, y = e.clientY - jc.y; const d = Math.hypot(x, y), mx = 48; if (d > mx) { x = x / d * mx; y = y / d * mx; } knob.style.transform = `translate(${x}px,${y}px)`; S.joy = { x: x / mx, y: y / mx }; }
-  else if (e.pointerId === camId) { S.yaw -= (e.clientX - camX) * .008 * (SET.sens || 1); camX = e.clientX; }
+  else if (e.pointerId === camId) { S.yaw -= (e.clientX - camX) * .008 * (SET.sens || 1); S.pitch = Math.max(0, Math.min(1, (S.pitch ?? 0) + (e.clientY - camY) * .0045 * (SET.sens || 1))); camX = e.clientX; camY = e.clientY; }
 });
 const pEnd = e => { if (e.pointerId === jid) { jid = null; S.joy = { x: 0, y: 0 }; jHome(); } if (e.pointerId === camId) camId = null; };
 cv.addEventListener('pointerup', pEnd); cv.addEventListener('pointercancel', pEnd);
@@ -2017,13 +2022,49 @@ function die() {
   if (hero.kind === 'mx') { playA(hero, 'die', .2, true); setTimeout(() => { if (S.dead) $('dead').hidden = false; }, 2600); } else $('dead').hidden = false;
 }
 
+/* ================= CIELO: cupola a gradiente, sole, luna, stelle, nuvole ================= */
+const SKY = (() => {
+  const g = new T.Group(); g.renderOrder = -10;
+  const mat = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: new T.Color() }, hor: { value: new T.Color() }, sunD: { value: new T.Vector3(0, 1, 0) }, sunC: { value: new T.Color() }, glow: { value: 0 } },
+    vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    fragmentShader: 'uniform vec3 top; uniform vec3 hor; uniform vec3 sunD; uniform vec3 sunC; uniform float glow; varying vec3 vD; void main(){ float h = clamp(vD.y, 0., 1.); vec3 c = mix(hor, top, pow(smoothstep(0., .55, h), .8)); float s = max(0., dot(normalize(vD), sunD)); c += sunC * (pow(s, 24.) * .55 + pow(s, 4.) * .12) * glow; gl_FragColor = vec4(c, 1.);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}' });
+  const dome = new T.Mesh(new T.SphereGeometry(140, 24, 14), mat); dome.renderOrder = -10; dome.frustumCulled = false; g.add(dome);
+  const disc = (r, c) => { const m = new T.Mesh(new T.CircleGeometry(r, 28), new T.MeshBasicMaterial({ color: c, fog: false, transparent: true, depthWrite: false })); m.renderOrder = -9; m.frustumCulled = false; g.add(m); return m; };
+  const sunM = disc(7, '#fff3c4'), moonM = disc(4.6, '#eef0ff');
+  const shade = new T.Mesh(new T.CircleGeometry(4.1, 28), new T.MeshBasicMaterial({ color: '#0d1426', fog: false, transparent: true, depthWrite: false })); shade.renderOrder = -8; moonM.add(shade); shade.position.set(1.7, .9, .05);
+  const sp = []; for (let i = 0; i < 420; i++) { const a = Math.random() * 6.283, y = .08 + Math.random() * .92, rr = Math.sqrt(1 - y * y); sp.push(Math.cos(a) * rr * 130, y * 130, Math.sin(a) * rr * 130); }
+  const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(sp, 3));
+  const stars = new T.Points(sg, new T.PointsMaterial({ color: '#ffffff', size: 1.6, sizeAttenuation: false, fog: false, transparent: true, depthWrite: false })); stars.renderOrder = -9; stars.frustumCulled = false; g.add(stars);
+  const cm = new T.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: .55, fog: false, transparent: true, opacity: .92, depthWrite: false });
+  const blob = new T.SphereGeometry(1, 9, 6), clouds = [];
+  for (let i = 0; i < 14; i++) { const c = new T.Group(), n = 3 + (Math.random() * 4 | 0); for (let j = 0; j < n; j++) { const b = new T.Mesh(blob, cm); b.scale.set(5 + Math.random() * 5, 2.2 + Math.random() * 1.6, 4 + Math.random() * 4); b.position.set(j * 5.5 - n * 2.7 + Math.random() * 2, Math.random() * 1.5, (Math.random() - .5) * 4); b.renderOrder = -7; b.frustumCulled = false; c.add(b); } c.userData = { a: Math.random() * 6.283, d: 45 + Math.random() * 70, h: 34 + Math.random() * 14, v: .4 + Math.random() * .5 }; c.rotation.y = Math.random() * 3; g.add(c); clouds.push(c); }
+  scene.add(g);
+  const tmp = new T.Color(), blue = L('#3f7fd0'), nightTop = L('#070c1c'), V = new T.Vector3();
+  function tick(dt, ph) {
+    const show = camP < .985 || S.drive; g.visible = show; if (!show) return;
+    g.position.copy(cam.position);
+    const fogF = Math.min(1, (S.fogI || 0) + (S.rainI || 0) * .6 + (S.cloudI || 0) * .35);
+    mat.uniforms.hor.value.copy(scene.fog.color);
+    tmp.copy(scene.fog.color).lerp(blue, .62 * (1 - nightW) * (1 - fogF)); tmp.lerp(nightTop, nightW * .75); mat.uniforms.top.value.copy(tmp);
+    const sa = (ph / CYC) * 6.283 - 1.2; V.set(Math.cos(sa) * .75, Math.sin(sa) * .85 + .1, -.5).normalize();
+    if (nightW > .5) V.set(-V.x, Math.max(.25, -V.y + .4), V.z).normalize();
+    const day = 1 - nightW; mat.uniforms.sunD.value.copy(V); mat.uniforms.sunC.value.set('#ffe2a8'); mat.uniforms.glow.value = day * (1 - fogF);
+    sunM.position.copy(V).multiplyScalar(120); sunM.lookAt(cam.position); sunM.material.opacity = day * (1 - fogF * .9);
+    const mv = V.clone(); if (nightW <= .5) mv.set(-V.x, .55, -V.z).normalize(); moonM.position.copy(mv).multiplyScalar(118); moonM.lookAt(cam.position); moonM.material.opacity = Math.max(.12, nightW) * (1 - fogF * .8); shade.material.opacity = moonM.material.opacity;
+    stars.material.opacity = Math.max(0, nightW - .25) * 1.3 * (1 - fogF);
+    cm.color.copy(scene.fog.color).lerp(tmp.set('#ffffff'), .7 * (1 - nightW * .8)); cm.emissive.copy(cm.color); cm.opacity = .9 - nightW * .45;
+    for (const c of clouds) { const u = c.userData; u.a += dt * u.v * .004; c.position.set(Math.cos(u.a) * u.d, u.h, Math.sin(u.a) * u.d); }
+  }
+  return { tick };
+})();
 /* ================= DISEGNO ================= */
 function light(t) {
   const ph = G.t % CYC;
   const duskW = sstep(230, 285, ph) * (1 - sstep(295, 340, ph)) + sstep(440, 458, ph) * (1 - sstep(462, 480, ph));
   const A = PAL.day, B = PAL.dusk, C = PAL.night;
   cBg.copy(A.bg).lerp(B.bg, duskW).lerp(C.bg, nightW); cSky.copy(A.sky).lerp(B.sky, duskW).lerp(C.sky, nightW); cGr.copy(A.gr).lerp(B.gr, duskW).lerp(C.gr, nightW); cSun.copy(A.sun).lerp(B.sun, duskW).lerp(C.sun, nightW);
-  scene.background = cBg; scene.fog.color.copy(cBg).convertSRGBToLinear(); scene.fog.near = lerp(26, 12, nightW); scene.fog.far = lerp(64, 40, nightW);
+  scene.background = cBg; scene.fog.color.copy(cBg).convertSRGBToLinear(); const fk = VR > 1 ? 1.5 : 1; scene.fog.near = lerp(26, 14, nightW) * fk; scene.fog.far = lerp(64, 42, nightW) * fk;
   hemi.color.copy(cSky); hemi.groundColor.copy(cGr); hemi.intensity = lerp(lerp(A.hi, B.hi, duskW), C.hi, nightW);
   sun.color.copy(cSun); sun.intensity = lerp(lerp(A.si, B.si, duskW), C.si, nightW); ren.toneMappingExposure = lerp(lerp(A.exp, B.exp, duskW), C.exp, nightW);
   const p = G.p, sa = ph / CYC * 6.28, sh = lerp(26, 12, duskW);
@@ -2036,7 +2077,31 @@ function light(t) {
     else { m.position.set(f.x + u.ox * (1 - l), .35 + l * 1.25, f.z + u.oz * (1 - l)); m.scale.setScalar((1 - l * .75) * .75); m.material.opacity = Math.min(1, (1 - l) * 1.6); m.material.color.setRGB(1, 1 - l * .45, 1 - l * .9); } });
   wxLight();
 }
-let camYaw = .75;
+let camYaw = .75, camP = 0, camF = 1;
+/* la telecamera bassa non deve finire dietro chiome e muri: se qualcosa copre il personaggio si avvicina */
+function camOcc(px, pz, cp) {
+  const dx = cp.x - px, dz = cp.z - pz, len = Math.hypot(dx, dz); if (len < 1) return 1;
+  const near = []; const x0 = Math.min(px, cp.x) - 3, x1 = Math.max(px, cp.x) + 3, z0 = Math.min(pz, cp.z) - 3, z1 = Math.max(pz, cp.z) + 3;
+  for (const ch of chunks.values()) { if (ch.ox + CS / 2 < x0 || ch.ox - CS / 2 > x1 || ch.oz + CS / 2 < z0 || ch.oz - CS / 2 > z1) continue; for (const c of ch.col) { if (c.water || (c.res && !c.res.alive) || c.x < x0 || c.x > x1 || c.z < z0 || c.z > z1) continue; near.push(c); } }
+  if (!near.length) return 1;
+  for (let t = 1.4; t <= len; t += .45) {
+    const x = px + dx * t / len, z = pz + dz * t / len, y = 1.7 + (cp.y - 1.7) * t / len;
+    for (const c of near) {
+      if (c.t === 'c') { const tree = c.res && c.res.k === 'tree', rr = tree ? c.r * 4.2 : c.r + .3, hh = tree ? 7 : 2.6; if (y < hh && (x - c.x) ** 2 + (z - c.z) ** 2 < rr * rr) return Math.max(.45, (t - .9) / len); }
+      else if (y < 3.3 && Math.abs(x - c.x) < c.hw + .25 && Math.abs(z - c.z) < c.hd + .25) return Math.max(.45, (t - .9) / len);
+    }
+  }
+  return 1;
+}
+/* mirino automatico: anello rosso sotto il bersaglio che colpiresti adesso */
+const TGM = new T.Mesh(new T.RingGeometry(.55, .78, 28), new T.MeshBasicMaterial({ color: '#ff4a2e', transparent: true, opacity: .85, depthWrite: false, fog: false })); TGM.rotation.x = -PI / 2; TGM.renderOrder = 3; TGM.visible = false; scene.add(TGM);
+let tgmT = 0, tgmO = null;
+function tgtMark(dt, t) {
+  if (!G || S.dead || S.drive || S.intro || S.build) { TGM.visible = false; return; }
+  if ((tgmT -= dt) <= 0) { tgmT = .12; const w = weapon(), gun = w && w.gun && count('munizioni'); tgmO = pickTarget(gun ? w.rng : wRange()); }
+  const o = tgmO; if (!o || o.hp <= 0 || o.dead) { TGM.visible = false; return; }
+  TGM.visible = true; TGM.position.set(o.x, .06, o.z); const sc = 1 + Math.sin(t * 7) * .08; TGM.scale.set(sc, sc, sc); TGM.rotation.z = t * 1.2;
+}
 function animate(dt, t) {
   const p = G.p;
   hero.g.position.set(p.x, 0, p.z); hero.g.rotation.y = lerpAngle(hero.g.rotation.y, p.rot, Math.min(1, dt * 14));
@@ -2078,8 +2143,16 @@ function animate(dt, t) {
   if (!S.dead) combatFx(dt);
   for (let i = fls.length - 1; i >= 0; i--) { const f = fls[i]; f.t -= dt; f.y += dt * .9; const [x, y] = toScreen(f.x, f.y, f.z); f.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; f.e.style.opacity = Math.min(1, f.t * 1.5); if (f.t <= 0) { f.e.remove(); fls.splice(i, 1); } }
   camYaw = lerpAngle(camYaw, S.yaw, Math.min(1, dt * 12));
-  const el = S.inside ? 1.05 : .95, r = (innerWidth < innerHeight ? 19 : 17) * (S.zoom || 1) * (S.zoomSet || 1);
-  const rr = r * (S.drive ? 1.35 : 1); cam.position.set(p.x + Math.sin(camYaw) * Math.cos(el) * rr, Math.sin(el) * rr, p.z + Math.cos(camYaw) * Math.cos(el) * rr); cam.lookAt(p.x, .8, p.z);
+  const pt = S.drive ? Math.max(S.pitch ?? 0, .42) : S.inside ? Math.max(S.pitch ?? 0, .8) : (S.pitch ?? 0);
+  camP = lerp(camP, pt, Math.min(1, dt * 5)); const k = sstep(0, 1, camP), port = innerWidth < innerHeight;
+  const el = lerp(.3, S.inside ? 1.05 : .95, k), r = lerp(port ? 9 : 8, port ? 19 : 17, k) * (S.zoom || 1) * (S.zoomSet || 1) * (S.drive ? 1.35 : 1);
+  const sy0 = Math.sin(camYaw), cy0 = Math.cos(camYaw), side = (1 - k) * (port ? .55 : .9) * (S.drive ? 0 : 1);
+  cam.position.set(p.x + sy0 * Math.cos(el) * r + cy0 * side, Math.max(1.2, Math.sin(el) * r + (1 - k) * 1.4), p.z + cy0 * Math.cos(el) * r - sy0 * side);
+  if (k < .75 && !S.inside) { const f = camOcc(p.x, p.z, cam.position); camF = f < camF ? lerp(camF, f, Math.min(1, dt * 14)) : lerp(camF, f, Math.min(1, dt * 2.5)); } else camF = lerp(camF, 1, Math.min(1, dt * 3));
+  if (camF < .999) { cam.position.x = p.x + (cam.position.x - p.x) * camF; cam.position.z = p.z + (cam.position.z - p.z) * camF; cam.position.y = 1.7 + (cam.position.y - 1.7) * camF; }
+  const fv = port ? lerp(64, 50, k) : lerp(58, 38, k); if (Math.abs(cam.fov - fv) > .05) { cam.fov = fv; cam.updateProjectionMatrix(); }
+  tgtMark(dt, t);
+  const ah = (1 - k) * 7; cam.lookAt(p.x - sy0 * ah + cy0 * side, lerp(1.7, .8, k), p.z - cy0 * ah - sy0 * side);
   if (S.shake > 0) { S.shake = Math.max(0, S.shake - dt * 2.4); const a = S.shake * 1.5; cam.position.x += (Math.random() - .5) * a; cam.position.y += (Math.random() - .5) * a; cam.position.z += (Math.random() - .5) * a; }
 }
 const mctx = $('map').getContext('2d');
@@ -2121,7 +2194,7 @@ function loop(now) {
   const gdt = S.hitstop > 0 ? (S.hitstop -= dt, dt * .08) : dt;
   if (G && !S.paused) step(gdt);
   if (G) {
-    light(t); animate(gdt, t); if (S.intro) introTick(dt); renderPreview(dt);
+    light(t); animate(gdt, t); if (S.intro) introTick(dt); SKY.tick(dt, G.t % CYC); renderPreview(dt);
     S.uiT -= dt; if (S.uiT <= 0) { S.uiT = .2; bars(); hotbar(); if (S.ctx) { const k = S.ctx.k; if (bA.dataset.k !== k) { bA.dataset.k = k; bA.innerHTML = `<em>${CTXI[k]}</em><small>${LABEL[k]}</small>`; bA.classList.toggle('off', k === 'none'); } }
       const wid = G.eq.mano ? G.eq.mano.id : 'pugni', am = weapon() && weapon().gun ? count('munizioni') : -1, sig = wid + '|' + am; if (bK.dataset.s !== sig) { bK.dataset.s = sig; bK.innerHTML = (wid === 'pugni' ? '<em>👊</em>' : ico(wid)) + (am >= 0 ? `<b class="ammo${am ? '' : ' no'}">${am}</b>` : ''); } }
     S.mapT -= dt; if (S.mapT <= 0) { S.mapT = .3; drawMap(); }
@@ -3304,7 +3377,7 @@ function carMenu(c) {
   sysDlg('🚗 Auto', c.id === 'storia' ? 'Il pickup di cui parlava Tommaso' : 'Abbandonata sul bordo della strada', cs, ops);
 }
 function startDrive(c) {
-  S.drive = c; c.v = 0; hero.g.visible = false; document.body.classList.add('driving'); SFX.engine && SFX.engine(true, 0); toast('In marcia! Joystick su/giù per accelerare e frenare, a destra/sinistra per sterzare', '#9fd67a');
+  S.drive = c; c.v = 0; S.yaw = c.rot + PI; hero.g.visible = false; document.body.classList.add('driving'); SFX.engine && SFX.engine(true, 0); toast('In marcia! Joystick su/giù per accelerare e frenare, a destra/sinistra per sterzare', '#9fd67a');
   if (G.mode === 'storia') SF().drove = 1; S.engT = 0;
 }
 function exitCar() {
