@@ -64,7 +64,7 @@ function houseTick(dt) {
     if (z.state !== 'chase' || z.d > 14) continue; let w = null, bd = 1.5; for (const q of H.wins) { const d = Math.hypot(q.ox - z.x, q.oz - z.z); if (d < bd) { bd = d; w = q; } } if (!w) { z.winT = 0; continue; }
     const hp = barrHp(w);
     if (hp > 0) { z.winT = (z.winT || 0) + dt; G.barr = G.barr || {}; G.barr[w.id] = hp - dt * 9 * (z.T ? z.T.bd || 1 : 1); if (z.winT > .9) { z.winT = 0; SENSE.ping(w.x, w.z, 'colpi', 1.5); SFX.hit(false); floater(w.x, 1.8, w.z, 'BANG', '#ffb48a'); } if (G.barr[w.id] <= 0) { G.barr[w.id] = 0; w.pre = false; dropBarrMesh(w); toast('Una barricata ha ceduto!', '#ff6a5a'); S.shake = Math.max(S.shake || 0, .35); } }
-    else { z.winT = (z.winT || 0) + dt; if (z.winT > 1.6) { z.winT = 0; z.x = w.ix; z.z = w.iz; SENSE.ping(w.x, w.z, 'colpi', 2.5); SFX.hit(true); floater(w.x, 1.8, w.z, 'CRASH!', '#ff6a5a'); S.shake = Math.max(S.shake || 0, .4); if (!S.tipWin) { S.tipWin = 1; toast('Entrano dalle finestre! Barricale con legno e chiodi', '#ffb48a'); } } }
+    else { z.winT = (z.winT || 0) + dt; if (z.winT > 1.6) { z.winT = 0; z.x = w.ix; z.z = w.iz; SENSE.ping(w.x, w.z, 'colpi', 2.5); SFX.hit(true); floater(w.x, 1.8, w.z, 'CRASH!', '#ff6a5a'); S.shake = Math.max(S.shake || 0, .4); if (!S.tipWin) { S.tipWin = 1; tipNote('Entrano dalle finestre! Barricale con legno e chiodi', '#ffb48a'); } } }
   }
   if (S.hT > 0) return; S.hT = 2; syncBarr();
   // casa sicura: tutte le porte rinforzate, tutte le finestre barricate, un letto dentro

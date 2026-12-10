@@ -10,7 +10,8 @@ const LIA_TIPS = [
   ['banco', () => cntB('falo') > 0 && cntB('banco') === 0, 'Adesso un banco da lavoro, sempre dalla scheda Base. Senza, non costruisci niente di serio.'],
   ['letto', () => cntB('banco') > 0 && cntB('letto') === 0, 'Ultima cosa prima del buio: un letto. Dormire ti fa saltare la notte, e se ti succede qualcosa ti svegli lì.'],
   ['zombie', () => zs.some(z => z.hp > 0 && Math.hypot(z.x - G.p.x, z.z - G.p.z) < 14), 'Zombie. Premi Furtivo e arrivagli alle spalle: se non ti vede, il primo colpo fa molto più male.'],
-  ['sera', () => (G.t % CYC) > 240 * DK && (G.t % CYC) < 290 * DK, 'Il cielo si sta arrossando. Fra poco è notte, e di notte escono in tanti. Restiamo vicino al fuoco.'],
+  ['sera', () => (G.t % CYC) > 240 * DK && (G.t % CYC) < 290 * DK, 'Il cielo si sta arrossando. Fra poco è notte, e di notte escono in tanti. Prepara una torcia o stai vicino al fuoco.'],
+  ['luce', () => nightW > .5, 'Il fuoco ci scalda, ma la luce li attira da lontano. Per dormire tranquilli serve una casa con porte e finestre sbarrate.'],
   ['sbarrata', () => !S.inside && (() => { for (const ch of chunks.values()) for (const h of ch.houses) if (h.sealed && Math.hypot(h.x - G.p.x, h.z - G.p.z) < 12) return true; return false; })(), 'Assi sulla porta: ci vuole un piede di porco. Fa rumore, ma lì dentro nessuno ha ancora rubato niente.'],
   ['libro', () => Object.keys(G.books || {}).length > 0, 'Un libro! Ti sembrerà strano, ma è quello che ti salverà la vita: ogni libro ti insegna qualcosa di nuovo.']
 ];
@@ -21,7 +22,23 @@ const LIA_TALK = [
   'Prima di tutto questo facevo la veterinaria. Curavo cani e gatti. Adesso curo te. Non è così diverso, sai?',
   'Non guardarmi così… mi fai arrossire. Va bene, va bene: anche a me piace stare con te.'
 ];
-function liaSay(t) { toast('💬 Lia: ' + t, '#ffc4d6'); SFX.click && SFX.click(); }
+// cosa manca per costruire qualcosa, detto a parole
+function missTxt(c) { const NM = { legno: 'legno', pietra: 'pietre', stoffa: 'stoffa', chiodi: 'chiodi', metallo: 'metallo' }, m = Object.entries(c).filter(([k, q]) => count(k) < q).map(([k, q]) => (q - count(k)) + ' ' + (NM[k] || IT[k].n.toLowerCase())); return m.length ? m.join(' e ') : ''; }
+const WHERE = { legno: 'dagli alberi', pietra: 'dai sassi grandi', stoffa: 'negli armadi, nei comodini e nei letti delle case', chiodi: 'nelle ferramenta, nei garage e negli scaffali', metallo: 'nelle auto e nei garage' };
+function liaAdvice(o) {
+  if (!o) return 'Per ora niente: tira il fiato. Esplora, fruga le case e tieni pieni cibo e acqua.';
+  const t = o.t, piece = t.includes('falò') ? 'falo' : t.includes('banco') ? 'banco' : t.includes('letto') ? 'letto' : t.includes('cassa') ? 'cassa' : null;
+  if (t.startsWith('Bevi')) return count('acqua') ? 'Hai una bottiglia nello zaino: aprilo e bevila. Subito, prima di tutto il resto.' : 'Ci serve acqua: frigoriferi nelle case, pozzi o un lago. Ti ho segnato il posto più vicino con la stella.';
+  if (piece) { const ms = missTxt(PIECES[piece].c), first = Object.entries(PIECES[piece].c).find(([k, q]) => count(k) < q);
+    if (!ms) return 'Hai tutto quello che serve: apri lo zaino, scheda Base, e costruiscilo qui vicino.';
+    return `Ci mancano ancora ${ms}. ${first ? first[0][0].toUpperCase() + first[0].slice(1) + ' lo trovi ' + (WHERE[first[0]] || 'in giro') + '.' : ''} Segui la stella.`; }
+  if (t.startsWith('Sopravvivi')) return 'Stanotte niente eroismi. Una casa con porte e finestre sbarrate è il posto più sicuro; il fuoco scalda, ma la luce li attira. Tieni pronta una torcia.';
+  return 'Adesso: ' + t.toLowerCase() + '. Un passo alla volta, la stella ti indica dove andare.';
+}
+/* il diario degli appunti: il personaggio si segna le cose importanti che impara */
+function note(k, t, who) { if (!G) return; G.notes = G.notes || []; if (G.notes.some(n => n.k === k)) return; G.notes.unshift({ k, t, w: who || '', d: Math.floor(G.t / CYC) + 1 }); if (G.notes.length > 60) G.notes.length = 60; if (!G.noteTip) { G.noteTip = 1; setTimeout(() => toast('📝 L\'hai annotato nel diario: lo ritrovi in Zaino → Diario', '#e8dcc0'), 2600); } }
+function tipNote(t, c) { toast(t, c); note(t.slice(0, 28), t.replace(/^\S*\s/, m => /[a-zA-Z]/.test(m) ? m : ''), ''); }
+function liaSay(t, k) { toast('💬 Lia: ' + t, '#ffc4d6'); SFX.click && SFX.click(); note(k || t.slice(0, 24), t, 'Lia'); }
 function spawnLia(near) {
   const a = (G.p.rot || 0) + PI * .6, x = G.p.x + Math.sin(a) * (near ? 2 : 9), z = G.p.z + Math.cos(a) * (near ? 2 : 9);
   const n = spawnNpc({ id: 'lia', chunk: 'follow', type: 'civ', name: 'Lia', kind: 'q_Characters_Lis', x, z, lia: 1, inv: [{ id: 'bende', n: 2 }], hp: 100, max: 100 });
@@ -38,7 +55,7 @@ function liaMeet() {
 function liaMenu(n) {
   const o = storyObj(), st = SF();
   dlgShow(n, st.liaFire ? 'Sono qui. Non vado da nessuna parte.' : ['Dimmi.', 'Sì?', 'Tutto bene?'][(G.t | 0) % 3], [
-    { t: 'Cosa devo fare adesso?', f: () => dlgShow(n, o ? 'Adesso: ' + o.t.toLowerCase() + '. Un passo alla volta.' : 'Per ora niente: tira il fiato.', [{ t: 'Ok', f: dlgClose }]) },
+    { t: 'Cosa devo fare adesso?', f: () => { const a = liaAdvice(o); note('consiglio_' + (o ? o.t : 'x'), a, 'Lia'); dlgShow(n, a, [{ t: 'Ok', f: dlgClose }]); } },
     { t: (st.liaTalk || 0) < LIA_TALK.length ? 'Raccontami di te' : 'Raccontami ancora di te', f: () => { const i = Math.min(LIA_TALK.length - 1, st.liaTalk || 0); st.liaTalk = i + 1; if (i >= 2) floater(n.x, 2.5, n.z, '❤', '#ff7aa8'); dlgShow(n, LIA_TALK[i], [{ t: i === LIA_TALK.length - 2 ? 'Anche a me piace stare con te' : 'Grazie, Lia', f: () => { if (i === LIA_TALK.length - 2) { st.liaTalk = LIA_TALK.length; floater(n.x, 2.6, n.z, '❤', '#ff7aa8'); dlgShow(n, LIA_TALK[LIA_TALK.length - 1], [{ t: '…', f: dlgClose }]); } else dlgClose(); } }]); } },
     { t: 'Zaino di Lia', f: () => followerMenu(n) },
     { t: 'Chiudi', f: dlgClose }]);
@@ -113,7 +130,7 @@ function liaTick(dt) {
   if (S.liaEv) { const E = S.liaEv; E.t += dt; if (!E.bit && (E.t > 9 || E.zz.some(z => z.hp > 0 && Math.hypot(z.x - G.p.x, z.z - G.p.z) < 2))) liaBite(); return; }
   S.liaT = (S.liaT || 0) - dt; if (S.liaT > 0 || S.paused || DLG) return; S.liaT = 2.5;
   st.tips = st.tips || {};
-  for (const [k, chk, txt] of LIA_TIPS) if (!st.tips[k] && chk()) { st.tips[k] = 1; liaSay(txt); S.liaT = 9; break; }
+  for (const [k, chk, txt] of LIA_TIPS) if (!st.tips[k] && chk()) { st.tips[k] = 1; liaSay(txt, 'lia_' + k); S.liaT = 9; break; }
   const f = builds.find(b => b.k === 'falo');
   if (!st.liaFire && nightW > .5 && f && Math.hypot(f.x - G.p.x, f.z - G.p.z) < 6) liaFire(n);
 }

@@ -230,6 +230,7 @@ function diaryHtml() {
     const done = STORY.slice(0, G.story.ch).map(c => `<div class="qo ok">✔ ${c.title}</div>`).join(''); if (done) h += `<div class="qbox dim">${done}</div>`;
   } else if (G.mode !== 'storia') h += '<div class="empty" style="padding:6px 0">In questa modalità non c\'è una storia: solo tu e il mondo.</div>';
   const nb = Object.keys(G.books || {}).length;
+  if ((G.notes || []).length) h += `<div class="sec"><span>📝 Appunti</span><span>${G.notes.length}</span></div><div class="notes">` + G.notes.map(n => `<div class="nt"><small>Giorno ${n.d}${n.w ? ' · ' + n.w : ''}</small><p>${n.t.replace(/</g, '&lt;')}</p></div>`).join('') + '</div>';
   h += `<div class="sec"><span>📕 Libri di sopravvivenza</span><span>${nb}/10</span></div><div class="books">` + Object.entries(BOOKS).map(([k, B]) => hasBook(k) ? `<div class="bk ok"><div class="bi">${ico('libro_' + k)}</div><b>${B.n}</b><small>${B.d}</small><em class="bst ok">✔ Letto</em></div>` : `<div class="bk no"><div class="bi">${ico('libro_' + k)}<i>🔒</i></div><b>${B.n}</b><small>${B.d}</small><em class="bst">Non ancora trovato · si trova in: ${B.hint.toLowerCase()}</em></div>`).join('') + '</div>';
   return h;
 }

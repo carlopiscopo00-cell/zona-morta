@@ -523,14 +523,21 @@ svg.ci{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.24em;overf
 }
 .bk em.bst{grid-column:2}
 .dlg p{max-height:42vh;overflow:auto}
+/* appunti nel diario */
+.notes{display:grid;gap:7px;margin-bottom:10px}
+.nt{background:linear-gradient(#f3e6c4,#e8d6aa);color:#3a2a16;border-radius:6px;padding:7px 10px;box-shadow:0 2px 0 rgba(0,0,0,.35);transform:rotate(-.3deg)}
+.nt:nth-child(2n){transform:rotate(.35deg)}
+.nt small{display:block;font:800 10.5px "ZM";color:#8a5a2a;text-transform:uppercase;letter-spacing:.04em}
+.nt p{margin:2px 0 0;font:600 13px/1.35 "ZM";color:#3a2a16}
+@media (orientation:landscape) and (max-height:560px){.notes{grid-template-columns:1fr 1fr}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/SkeletonUtils.js"></script>
-<script src="icons.js?v=pt41926"></script>
-<script src="zicons.js?v=pt41926"></script>
+<script src="icons.js?v=nt43385"></script>
+<script src="zicons.js?v=nt43385"></script>
 <script>ZICO.watch(document.body)</script>
-<script src="audio.js?v=pt41926"></script>
-<script src="game.js?v=pt41926"></script>
+<script src="audio.js?v=nt43385"></script>
+<script src="game.js?v=nt43385"></script>
 </body>
 </html>

@@ -83,7 +83,7 @@ const PIECES = {
   porta: { n: 'Porta', c: { legno: 5, chiodi: 4, metallo: 1 }, hp: 170, d: 'Tu passi, loro no', bench: 1 },
   pavimento: { n: 'Pavimento', c: { legno: 3, chiodi: 1 }, hp: 999, d: 'Per una base ordinata', bench: 1 },
   cassa: { n: 'Cassa', c: { legno: 8, chiodi: 4 }, hp: 999, d: '16 posti per conservare', bench: 1 },
-  letto: { n: 'Letto', c: { legno: 6, stoffa: 4 }, hp: 999, d: 'Dormi, salta la notte e rinasci qui', bench: 1 },
+  letto: { n: 'Letto', c: { legno: 6, stoffa: 2 }, hp: 999, d: 'Dormi, salta la notte e rinasci qui', bench: 1 },
   sacco: { n: 'Sacco a pelo', c: { stoffa: 5 }, hp: 999, d: 'Dormi anche lontano da casa e rinasci qui' },
   punte: { n: 'Trappola a punte', c: { legno: 4, chiodi: 3 }, hp: 999, d: 'Ferisce e rallenta gli zombie che ci passano', book: 'trappole' },
   lattine: { n: 'Allarme di lattine', c: { metallo: 1, stoffa: 1, chiodi: 1 }, hp: 999, d: 'Suona quando qualcosa si avvicina', book: 'trappole' },
@@ -171,7 +171,7 @@ const sk = k => (G && G.sk && G.sk[k]) || 0;
 const xpNeed = L => 14 + L * 7;
 function gainXP(n, x, z) {
   if (!G || S.dead) return; if (partyHas('insegnante')) n = Math.round(n * 1.15 + .3); G.xp = (G.xp || 0) + n;
-  if (n >= 3 && x !== undefined) floater(x, 2.9, z, '+' + n + ' XP', '#9fe36a');
+  if (n >= 3 && x !== undefined) { S.xpAcc = (S.xpAcc || 0) + n; S.xpT = 2.2; } // l'XP compare tutta insieme a fine scontro
   let up = false; while (G.xp >= xpNeed(G.lvl || 0)) { G.xp -= xpNeed(G.lvl || 0); G.lvl = (G.lvl || 0) + 1; up = true; }
   if (up) { SFX.levelup(); toast('Livello ' + G.lvl + '! Spendilo al Tavolo del sopravvissuto', '#9fe36a'); }
   xpBar();
@@ -1488,7 +1488,7 @@ function killZombie(z, drop, byNpc) {
   z.icon.remove(); zs.splice(zs.indexOf(z), 1);
   if (drop || byNpc) {
     storyKill(z); killBurst(z.x, z.z);
-    if (!byNpc) { G.kills++; gainXP(z.T ? z.T.xp : 8, z.x, z.z); if (z.T && z.T.boss) { toast('Hai abbattuto il Colosso!', '#ffd36a'); SFX.levelup(); } } stain(z.x, z.z); floater(z.x, 2, z.z, '✕', '#ff6a5a');
+    if (!byNpc) { G.kills++; gainXP(z.T ? z.T.xp : 8, z.x, z.z); if (z.T && z.T.boss) { toast('Hai abbattuto il Colosso!', '#ffd36a'); SFX.levelup(); } } stain(z.x, z.z);
     const id = 'corpo' + (G.cid = (G.cid || 0) + 1);
     G.cont[id] = roll(z.T && (z.T.boss || z.type === 'brute') ? 'airdrop' : 'zombie');
     if (z.m.kind === 'mx') playA(z.m, 'death', .15, true); else { z.m.body.rotation.x = -PI / 2; z.m.body.position.y = .25; }
@@ -1600,7 +1600,7 @@ function renderDetail() {
   d.hidden = false;
 }
 function useItem(s, i) {
-  if (s.id === 'torcia') { G.torchT = 300; s.n--; if (!s.n) { G.inv[i] = null; sel = null; } SFX.fire ? SFX.fire() : SFX.craft(); toast('🔥 Torcia accesa: dura 5 minuti. La luce si vede da lontano!', '#ffb050'); if (!G.tipTorch) { G.tipTorch = 1; setTimeout(() => toast('Piantane una a terra (Zaino → Base): lì intorno di notte non nascono zombie', '#9fd67a'), 3500); } hotbar(); return; }
+  if (s.id === 'torcia') { G.torchT = 300; s.n--; if (!s.n) { G.inv[i] = null; sel = null; } SFX.fire ? SFX.fire() : SFX.craft(); toast('🔥 Torcia accesa: dura 5 minuti. La luce si vede da lontano!', '#ffb050'); if (!G.tipTorch) { G.tipTorch = 1; setTimeout(() => tipNote('Piantane una a terra (Zaino → Base): lì intorno di notte non nascono zombie', '#9fd67a'), 3500); } hotbar(); return; }
   if (s.id === 'pile') { const w = watch() || G.inv.find(x => x && x.id === 'smartwatch'); if (!w) { toast('Non hai uno smartwatch da ricaricare'); return; } if ((w.b || 0) >= 99) { toast('Lo smartwatch è già carico'); return; } w.b = Math.min(100, (w.b || 0) + 50); s.n--; if (!s.n) { G.inv[i] = null; sel = null; } toast('⌚ Smartwatch al ' + Math.round(w.b) + '%', '#6ad0ff'); SFX.pickup(); return; }
   const u = IT[s.id].use, p = G.p; if (G.tut && u && (u.hun || u.thi)) G.tut.eat = 1;
   if (s.id === 'acqua' && G.mode === 'storia') SF().drink = 1;
@@ -1803,7 +1803,7 @@ const buzz = ms => { if (SET.vib !== false && navigator.vibrate) try { navigator
 function hitFoe(z, dmg, sneaky, push) {
   buzz(18);
   const p = G.p; dmg = Math.round(dmg);
-  floater(z.x, 2.3, z.z, String(dmg), sneaky ? '#9fd67a' : '#ffd36a'); blood(z.x, z.z);
+  if (dmg >= 15 || sneaky) floater(z.x, 2.3, z.z, String(dmg), sneaky ? '#9fd67a' : '#ffd36a'); blood(z.x, z.z);
   if (z.isNpc) { npcHit(z, dmg, true); return; }
   if (z.isAn) { animalHit(z, dmg); return; }
   z.hp -= dmg; z.hit = .18; juiceHit(dmg, z.hp <= 0, z.T && (z.T.boss || z.type === 'brute'));
@@ -1951,8 +1951,8 @@ function act() {
   S.sw = .3; S.swing = (S.swing || 0) + 1;
   S.cd = .45;
   const R = c.tg; face(R.x, R.z);
-  if (c.k === 'chop') { SFX.chop(); FX.burst(R.x + (G.p.x - R.x) * .25, 1.2, R.z + (G.p.z - R.z) * .25, '#9a6a3a', 6, 2.2, 2); const ax = w && w.tool === 'axe'; if (!ax) { S.cd = .8; if (!S.tipAxe) { S.tipAxe = 1; toast('A mani nude raccogli solo qualche ramo: serve un\'ascia', '#ffd36a'); } if (RND() < .4) gain('legno', 1, R.x, R.z, 2.5); noise(p.x, p.z, 3, false); return; } gainXP(1); const n = 2; if (gain('legno', n, R.x, R.z, 2.5)) { R.hp -= n; wear(); } noise(p.x, p.z, 6, true); if (R.hp <= 0) { SFX.fell(); R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
-  else if (c.k === 'mine') { SFX.stone(); FX.burst(R.x + (G.p.x - R.x) * .3, .6, R.z + (G.p.z - R.z) * .3, '#9a9a94', 6, 2.4, 2.2); const pk = w && w.tool === 'pick'; if (!pk) { S.cd = .8; if (!S.tipPick) { S.tipPick = 1; toast('A mani nude raccogli solo qualche sasso: serve un piccone', '#ffd36a'); } if (RND() < .4) gain('pietra', 1, R.x, R.z, 1.5); noise(p.x, p.z, 3, false); return; } gainXP(1); const n = G.eq.mano.id === 'picconef' ? 3 : 2; if (gain('pietra', n, R.x, R.z, 1.5)) { R.hp -= n; wear(); } noise(p.x, p.z, 7, true); if (R.hp <= 0) { R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
+  if (c.k === 'chop') { SFX.chop(); FX.burst(R.x + (G.p.x - R.x) * .25, 1.2, R.z + (G.p.z - R.z) * .25, '#9a6a3a', 6, 2.2, 2); const ax = w && w.tool === 'axe'; if (!ax) { S.cd = .8; if (!S.tipAxe) { S.tipAxe = 1; tipNote('A mani nude raccogli solo qualche ramo: serve un\'ascia', '#ffd36a'); } if (RND() < .4) gain('legno', 1, R.x, R.z, 2.5); noise(p.x, p.z, 3, false); return; } gainXP(1); const n = 2; if (gain('legno', n, R.x, R.z, 2.5)) { R.hp -= n; wear(); } noise(p.x, p.z, 6, true); if (R.hp <= 0) { SFX.fell(); R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
+  else if (c.k === 'mine') { SFX.stone(); FX.burst(R.x + (G.p.x - R.x) * .3, .6, R.z + (G.p.z - R.z) * .3, '#9a9a94', 6, 2.4, 2.2); const pk = w && w.tool === 'pick'; if (!pk) { S.cd = .8; if (!S.tipPick) { S.tipPick = 1; tipNote('A mani nude raccogli solo qualche sasso: serve un piccone', '#ffd36a'); } if (RND() < .4) gain('pietra', 1, R.x, R.z, 1.5); noise(p.x, p.z, 3, false); return; } gainXP(1); const n = G.eq.mano.id === 'picconef' ? 3 : 2; if (gain('pietra', n, R.x, R.z, 1.5)) { R.hp -= n; wear(); } noise(p.x, p.z, 7, true); if (R.hp <= 0) { R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
   else if (c.k === 'pick') { SFX.rustle(); if (gain('bacche', 2 + ((RND() * 2) | 0), R.x, R.z, 1.4)) { R.berries = false; G.taken[R.id] = G.t; setInst(R, false, true); } noise(p.x, p.z, 1.5, false); }
   else if (c.k === 'drink') { if (G.tut) G.tut.eat = 1; if (G.mode === 'storia') SF().drink = 1; SFX.drink(); p.thi = Math.min(100, p.thi + 22); floater(p.x, 2.2, p.z, '+sete', '#5fb0d9'); S.cd = .7; noise(p.x, p.z, 2, false); }
 }
@@ -1987,7 +1987,7 @@ function finishSearch(c) {
   G.cont[c.id] = c.looted && RND() < .75 ? [] : roll(c.k);
   if (c.sealed) for (const s2 of roll(c.k)) addTo(G.cont[c.id], s2.id, s2.n, 6);
   if (isLocked(c)) { for (const s2 of roll(c.k)) addTo(G.cont[c.id], s2.id, s2.n, 6); if (!G.cont[c.id].length) G.cont[c.id] = roll(c.k); }
-  if (c.depot) { G.cont[c.id] = [{ id: 'libro_fabbro', n: 1 }, { id: 'fucile', n: 1, d: 140 }, { id: 'munizioni', n: 14 }, { id: 'medkit', n: 2 }, { id: 'cibo', n: 4 }, { id: 'tanica', n: 1 }]; if (G.mode === 'storia') SF().proof = 1; } G.contT = G.contT || {}; G.contT[c.id] = G.t; G.loots++; gainXP(3, c.x, c.z); if (c.looted && !G.cont[c.id].length && !S.tipLoot) { S.tipLoot = 1; toast('Qualcuno è passato prima di te…', '#c9c0aa'); }
+  if (c.depot) { G.cont[c.id] = [{ id: 'libro_fabbro', n: 1 }, { id: 'fucile', n: 1, d: 140 }, { id: 'munizioni', n: 14 }, { id: 'medkit', n: 2 }, { id: 'cibo', n: 4 }, { id: 'tanica', n: 1 }]; if (G.mode === 'storia') SF().proof = 1; } G.contT = G.contT || {}; G.contT[c.id] = G.t; G.loots++; gainXP(3, c.x, c.z); if (c.looted && !G.cont[c.id].length && !S.tipLoot) { S.tipLoot = 1; tipNote('Qualcuno è passato prima di te…', '#c9c0aa'); }
   if (c.mesh) c.mesh.geometry = GEO.crate[1];
   if (!G.cont[c.id].length) { toast('Vuoto. Niente di utile.'); floater(c.x, 2, c.z, 'vuoto', '#a89f8a'); save(); return; }
   openContainer(c, 6); save();
@@ -2349,7 +2349,7 @@ function step(dt) {
     if (Math.hypot(c.ix - p.x, c.iz - p.z) > 2.4) cancelSearch('Troppo lontano');
     else { if (s.nt <= 0) { s.nt = 1; noise(p.x, p.z, (c.force ? 9 : 3) * (1 - .12 * sk('furtivita')), false); if (c.force) SFX.hit(false); else SFX.rustle(); } bA.style.setProperty('--p', Math.min(100, s.t / s.dur * 100)); if (s.t >= s.dur) finishSearch(c); }
   }
-  const rs = 1 - .1 * sk('resistenza'); p.hun -= dt * .1 * rs; p.thi -= dt * .14 * rs;
+  const rs = (1 - .1 * sk('resistenza')) * (G.t < 2 * CYC ? .75 : 1); p.hun -= dt * .1 * rs; p.thi -= dt * .14 * rs;
   if (p.hun <= 0) { p.hun = 0; p.hp -= dt * 1.5; } if (p.thi <= 0) { p.thi = 0; p.hp -= dt * 1.8; }
   if (p.hun > 50 && p.thi > 50 && p.hp < 100) p.hp = Math.min(100, p.hp + dt * .5);
   let nearFire = false; for (const f of flames) if (!f.small && Math.hypot(f.x - p.x, f.z - p.z) < 4.5) nearFire = true;
@@ -2666,8 +2666,9 @@ function loop(now) {
   const gdt = S.hitstop > 0 ? (S.hitstop -= dt, dt * .08) : dt;
   if (G && !S.paused) step(gdt);
   if (G) {
+    if (S.xpT > 0) { S.xpT -= dt; if (S.xpT <= 0 && S.xpAcc) { floater(G.p.x, 2.9, G.p.z, '+' + S.xpAcc + ' XP', '#9fe36a'); S.xpAcc = 0; } }
     light(t); animate(gdt, t); if (S.intro) introTick(dt); if (S.cineL) cineTick(dt); dlgTick(dt); babTick(dt); questMark(); FX.tick(dt); S.ppT = (S.ppT || 0) - dt; if (S.ppT <= 0) { S.ppT = .3; partyHUD(); } SKY.tick(dt, G.t % CYC); SENSE.tick(dt); SENSE.houseView(dt); renderPreview(dt);
-    S.uiT -= dt; if (S.uiT <= 0) { S.uiT = .2; bars(); hotbar(); { const v = S.vt = vaultTarget(), sh = !!v; if (bV.hidden === sh) { bV.hidden = !sh; if (sh && !G.tipVault2) { G.tipVault2 = 1; toast('Tocca SCAVALCA per saltare staccionate, auto e finestre aperte', '#9fd67a'); } } } if (S.ctx) { const k = S.ctx.k; if (bA.dataset.k !== k) { bA.dataset.k = k; bA.innerHTML = `<em>${CTXI[k]}</em><small>${LABEL[k]}</small>`; bA.classList.toggle('off', k === 'none'); } }
+    S.uiT -= dt; if (S.uiT <= 0) { S.uiT = .2; bars(); hotbar(); { const v = S.vt = vaultTarget(), sh = !!v; if (bV.hidden === sh) { bV.hidden = !sh; if (sh && !G.tipVault2) { G.tipVault2 = 1; tipNote('Tocca SCAVALCA per saltare staccionate, auto e finestre aperte', '#9fd67a'); } } } if (S.ctx) { const k = S.ctx.k; if (bA.dataset.k !== k) { bA.dataset.k = k; bA.innerHTML = `<em>${CTXI[k]}</em><small>${LABEL[k]}</small>`; bA.classList.toggle('off', k === 'none'); } }
       const wid = G.eq.mano ? G.eq.mano.id : 'pugni', am = weapon() && weapon().gun ? count('munizioni') : -1, sig = wid + '|' + am; if (bK.dataset.s !== sig) { bK.dataset.s = sig; bK.innerHTML = (wid === 'pugni' ? '<em>' + ZICO.svg('fist') + '</em>' : ico(wid)) + (am >= 0 ? `<b class="ammo${am ? '' : ' no'}">${am}</b>` : ''); } }
     S.mapT -= dt; if (S.mapT <= 0) { S.mapT = .3; drawMap(); }
     if (S.inside && !S.drive) { houseWalls(S.inside, true); interiorCull(S.inside); } else if (ICULL.size) interiorRestore();
@@ -3112,7 +3113,7 @@ function worldTick(dt) {
 // segnalino dell'obiettivo sullo schermo: stella sul punto, o freccia sul bordo se è fuori vista
 function questMark() {
   let e = $('qmk'); if (!e) { e = document.createElement('div'); e.id = 'qmk'; e.innerHTML = '<i>' + ZICO.svg('star') + '</i><b></b><u></u>'; document.body.appendChild(e); }
-  const q = (S.sig || []).find(s => s.s === 'quest'); if (!q || S.dead || DLG || S.cineL || (G.intro && !G.intro.done)) { e.style.display = 'none'; return; }
+  const q = (S.sig || []).find(s => s.s === 'quest'); if (!q || S.dead || S.paused || DLG || S.cineL || (G.intro && !G.intro.done)) { e.style.display = 'none'; return; }
   const p = G.p, d = Math.hypot(q.x - p.x, q.z - p.z); if (d < 3) { e.style.display = 'none'; return; }
   PV.set(q.x, 1.6, q.z).project(cam); const W = innerWidth, H = innerHeight, m = 42; let x = (PV.x + 1) / 2 * W, y = (1 - PV.y) / 2 * H; const behind = PV.z > 1;
   const tp = H < 500 ? 70 : 120, bt = H < 500 ? 110 : 200, inside = !behind && x > m && x < W - m && y > tp && y < H - bt;
@@ -3869,6 +3870,7 @@ function diaryHtml() {
     const done = STORY.slice(0, G.story.ch).map(c => `<div class="qo ok">✔ ${c.title}</div>`).join(''); if (done) h += `<div class="qbox dim">${done}</div>`;
   } else if (G.mode !== 'storia') h += '<div class="empty" style="padding:6px 0">In questa modalità non c\'è una storia: solo tu e il mondo.</div>';
   const nb = Object.keys(G.books || {}).length;
+  if ((G.notes || []).length) h += `<div class="sec"><span>📝 Appunti</span><span>${G.notes.length}</span></div><div class="notes">` + G.notes.map(n => `<div class="nt"><small>Giorno ${n.d}${n.w ? ' · ' + n.w : ''}</small><p>${n.t.replace(/</g, '&lt;')}</p></div>`).join('') + '</div>';
   h += `<div class="sec"><span>📕 Libri di sopravvivenza</span><span>${nb}/10</span></div><div class="books">` + Object.entries(BOOKS).map(([k, B]) => hasBook(k) ? `<div class="bk ok"><div class="bi">${ico('libro_' + k)}</div><b>${B.n}</b><small>${B.d}</small><em class="bst ok">✔ Letto</em></div>` : `<div class="bk no"><div class="bi">${ico('libro_' + k)}<i>🔒</i></div><b>${B.n}</b><small>${B.d}</small><em class="bst">Non ancora trovato · si trova in: ${B.hint.toLowerCase()}</em></div>`).join('') + '</div>';
   return h;
 }
@@ -4072,7 +4074,7 @@ function exitCar() {
 }
 function driveTick(dt, jx, jy) {
   const c = S.drive, p = G.p, road = onRoad(c.x, c.z), vmax = c.moto ? (road ? 19 : 10) : road ? 15 : 8.5; c.steer = jx;
-  let acc = -jy; if (c.fuel <= 0 || c.hp <= 0) { acc = 0; if (!S.tipFuel) { S.tipFuel = 1; toast(c.hp <= 0 ? 'Il motore è morto' : 'Benzina finita!', '#ff6a5a'); } } else S.tipFuel = 0;
+  let acc = -jy; if (c.fuel <= 0 || c.hp <= 0) { acc = 0; if (!S.tipFuel) { S.tipFuel = 1; tipNote(c.hp <= 0 ? 'Il motore è morto' : 'Benzina finita!', '#ff6a5a'); } } else S.tipFuel = 0;
   c.v += acc * (acc * c.v < 0 ? 22 : c.moto ? 13 : 9) * dt; c.v -= c.v * (Math.abs(acc) < .1 ? 1.4 : .25) * dt; c.v = clamp(c.v, c.moto ? -2.5 : -5, vmax);
   if (Math.abs(c.v) < .05 && Math.abs(acc) < .1) c.v = 0;
   c.rot -= jx * dt * (c.moto ? 2.9 : 2.3) * clamp(Math.abs(c.v) / 5, 0, 1) * Math.sign(c.v || 1);
@@ -4179,7 +4181,7 @@ function houseTick(dt) {
     if (z.state !== 'chase' || z.d > 14) continue; let w = null, bd = 1.5; for (const q of H.wins) { const d = Math.hypot(q.ox - z.x, q.oz - z.z); if (d < bd) { bd = d; w = q; } } if (!w) { z.winT = 0; continue; }
     const hp = barrHp(w);
     if (hp > 0) { z.winT = (z.winT || 0) + dt; G.barr = G.barr || {}; G.barr[w.id] = hp - dt * 9 * (z.T ? z.T.bd || 1 : 1); if (z.winT > .9) { z.winT = 0; SENSE.ping(w.x, w.z, 'colpi', 1.5); SFX.hit(false); floater(w.x, 1.8, w.z, 'BANG', '#ffb48a'); } if (G.barr[w.id] <= 0) { G.barr[w.id] = 0; w.pre = false; dropBarrMesh(w); toast('Una barricata ha ceduto!', '#ff6a5a'); S.shake = Math.max(S.shake || 0, .35); } }
-    else { z.winT = (z.winT || 0) + dt; if (z.winT > 1.6) { z.winT = 0; z.x = w.ix; z.z = w.iz; SENSE.ping(w.x, w.z, 'colpi', 2.5); SFX.hit(true); floater(w.x, 1.8, w.z, 'CRASH!', '#ff6a5a'); S.shake = Math.max(S.shake || 0, .4); if (!S.tipWin) { S.tipWin = 1; toast('Entrano dalle finestre! Barricale con legno e chiodi', '#ffb48a'); } } }
+    else { z.winT = (z.winT || 0) + dt; if (z.winT > 1.6) { z.winT = 0; z.x = w.ix; z.z = w.iz; SENSE.ping(w.x, w.z, 'colpi', 2.5); SFX.hit(true); floater(w.x, 1.8, w.z, 'CRASH!', '#ff6a5a'); S.shake = Math.max(S.shake || 0, .4); if (!S.tipWin) { S.tipWin = 1; tipNote('Entrano dalle finestre! Barricale con legno e chiodi', '#ffb48a'); } } }
   }
   if (S.hT > 0) return; S.hT = 2; syncBarr();
   // casa sicura: tutte le porte rinforzate, tutte le finestre barricate, un letto dentro
@@ -4271,7 +4273,8 @@ const LIA_TIPS = [
   ['banco', () => cntB('falo') > 0 && cntB('banco') === 0, 'Adesso un banco da lavoro, sempre dalla scheda Base. Senza, non costruisci niente di serio.'],
   ['letto', () => cntB('banco') > 0 && cntB('letto') === 0, 'Ultima cosa prima del buio: un letto. Dormire ti fa saltare la notte, e se ti succede qualcosa ti svegli lì.'],
   ['zombie', () => zs.some(z => z.hp > 0 && Math.hypot(z.x - G.p.x, z.z - G.p.z) < 14), 'Zombie. Premi Furtivo e arrivagli alle spalle: se non ti vede, il primo colpo fa molto più male.'],
-  ['sera', () => (G.t % CYC) > 240 * DK && (G.t % CYC) < 290 * DK, 'Il cielo si sta arrossando. Fra poco è notte, e di notte escono in tanti. Restiamo vicino al fuoco.'],
+  ['sera', () => (G.t % CYC) > 240 * DK && (G.t % CYC) < 290 * DK, 'Il cielo si sta arrossando. Fra poco è notte, e di notte escono in tanti. Prepara una torcia o stai vicino al fuoco.'],
+  ['luce', () => nightW > .5, 'Il fuoco ci scalda, ma la luce li attira da lontano. Per dormire tranquilli serve una casa con porte e finestre sbarrate.'],
   ['sbarrata', () => !S.inside && (() => { for (const ch of chunks.values()) for (const h of ch.houses) if (h.sealed && Math.hypot(h.x - G.p.x, h.z - G.p.z) < 12) return true; return false; })(), 'Assi sulla porta: ci vuole un piede di porco. Fa rumore, ma lì dentro nessuno ha ancora rubato niente.'],
   ['libro', () => Object.keys(G.books || {}).length > 0, 'Un libro! Ti sembrerà strano, ma è quello che ti salverà la vita: ogni libro ti insegna qualcosa di nuovo.']
 ];
@@ -4282,7 +4285,23 @@ const LIA_TALK = [
   'Prima di tutto questo facevo la veterinaria. Curavo cani e gatti. Adesso curo te. Non è così diverso, sai?',
   'Non guardarmi così… mi fai arrossire. Va bene, va bene: anche a me piace stare con te.'
 ];
-function liaSay(t) { toast('💬 Lia: ' + t, '#ffc4d6'); SFX.click && SFX.click(); }
+// cosa manca per costruire qualcosa, detto a parole
+function missTxt(c) { const NM = { legno: 'legno', pietra: 'pietre', stoffa: 'stoffa', chiodi: 'chiodi', metallo: 'metallo' }, m = Object.entries(c).filter(([k, q]) => count(k) < q).map(([k, q]) => (q - count(k)) + ' ' + (NM[k] || IT[k].n.toLowerCase())); return m.length ? m.join(' e ') : ''; }
+const WHERE = { legno: 'dagli alberi', pietra: 'dai sassi grandi', stoffa: 'negli armadi, nei comodini e nei letti delle case', chiodi: 'nelle ferramenta, nei garage e negli scaffali', metallo: 'nelle auto e nei garage' };
+function liaAdvice(o) {
+  if (!o) return 'Per ora niente: tira il fiato. Esplora, fruga le case e tieni pieni cibo e acqua.';
+  const t = o.t, piece = t.includes('falò') ? 'falo' : t.includes('banco') ? 'banco' : t.includes('letto') ? 'letto' : t.includes('cassa') ? 'cassa' : null;
+  if (t.startsWith('Bevi')) return count('acqua') ? 'Hai una bottiglia nello zaino: aprilo e bevila. Subito, prima di tutto il resto.' : 'Ci serve acqua: frigoriferi nelle case, pozzi o un lago. Ti ho segnato il posto più vicino con la stella.';
+  if (piece) { const ms = missTxt(PIECES[piece].c), first = Object.entries(PIECES[piece].c).find(([k, q]) => count(k) < q);
+    if (!ms) return 'Hai tutto quello che serve: apri lo zaino, scheda Base, e costruiscilo qui vicino.';
+    return `Ci mancano ancora ${ms}. ${first ? first[0][0].toUpperCase() + first[0].slice(1) + ' lo trovi ' + (WHERE[first[0]] || 'in giro') + '.' : ''} Segui la stella.`; }
+  if (t.startsWith('Sopravvivi')) return 'Stanotte niente eroismi. Una casa con porte e finestre sbarrate è il posto più sicuro; il fuoco scalda, ma la luce li attira. Tieni pronta una torcia.';
+  return 'Adesso: ' + t.toLowerCase() + '. Un passo alla volta, la stella ti indica dove andare.';
+}
+/* il diario degli appunti: il personaggio si segna le cose importanti che impara */
+function note(k, t, who) { if (!G) return; G.notes = G.notes || []; if (G.notes.some(n => n.k === k)) return; G.notes.unshift({ k, t, w: who || '', d: Math.floor(G.t / CYC) + 1 }); if (G.notes.length > 60) G.notes.length = 60; if (!G.noteTip) { G.noteTip = 1; setTimeout(() => toast('📝 L\'hai annotato nel diario: lo ritrovi in Zaino → Diario', '#e8dcc0'), 2600); } }
+function tipNote(t, c) { toast(t, c); note(t.slice(0, 28), t.replace(/^\S*\s/, m => /[a-zA-Z]/.test(m) ? m : ''), ''); }
+function liaSay(t, k) { toast('💬 Lia: ' + t, '#ffc4d6'); SFX.click && SFX.click(); note(k || t.slice(0, 24), t, 'Lia'); }
 function spawnLia(near) {
   const a = (G.p.rot || 0) + PI * .6, x = G.p.x + Math.sin(a) * (near ? 2 : 9), z = G.p.z + Math.cos(a) * (near ? 2 : 9);
   const n = spawnNpc({ id: 'lia', chunk: 'follow', type: 'civ', name: 'Lia', kind: 'q_Characters_Lis', x, z, lia: 1, inv: [{ id: 'bende', n: 2 }], hp: 100, max: 100 });
@@ -4299,7 +4318,7 @@ function liaMeet() {
 function liaMenu(n) {
   const o = storyObj(), st = SF();
   dlgShow(n, st.liaFire ? 'Sono qui. Non vado da nessuna parte.' : ['Dimmi.', 'Sì?', 'Tutto bene?'][(G.t | 0) % 3], [
-    { t: 'Cosa devo fare adesso?', f: () => dlgShow(n, o ? 'Adesso: ' + o.t.toLowerCase() + '. Un passo alla volta.' : 'Per ora niente: tira il fiato.', [{ t: 'Ok', f: dlgClose }]) },
+    { t: 'Cosa devo fare adesso?', f: () => { const a = liaAdvice(o); note('consiglio_' + (o ? o.t : 'x'), a, 'Lia'); dlgShow(n, a, [{ t: 'Ok', f: dlgClose }]); } },
     { t: (st.liaTalk || 0) < LIA_TALK.length ? 'Raccontami di te' : 'Raccontami ancora di te', f: () => { const i = Math.min(LIA_TALK.length - 1, st.liaTalk || 0); st.liaTalk = i + 1; if (i >= 2) floater(n.x, 2.5, n.z, '❤', '#ff7aa8'); dlgShow(n, LIA_TALK[i], [{ t: i === LIA_TALK.length - 2 ? 'Anche a me piace stare con te' : 'Grazie, Lia', f: () => { if (i === LIA_TALK.length - 2) { st.liaTalk = LIA_TALK.length; floater(n.x, 2.6, n.z, '❤', '#ff7aa8'); dlgShow(n, LIA_TALK[LIA_TALK.length - 1], [{ t: '…', f: dlgClose }]); } else dlgClose(); } }]); } },
     { t: 'Zaino di Lia', f: () => followerMenu(n) },
     { t: 'Chiudi', f: dlgClose }]);
@@ -4374,7 +4393,7 @@ function liaTick(dt) {
   if (S.liaEv) { const E = S.liaEv; E.t += dt; if (!E.bit && (E.t > 9 || E.zz.some(z => z.hp > 0 && Math.hypot(z.x - G.p.x, z.z - G.p.z) < 2))) liaBite(); return; }
   S.liaT = (S.liaT || 0) - dt; if (S.liaT > 0 || S.paused || DLG) return; S.liaT = 2.5;
   st.tips = st.tips || {};
-  for (const [k, chk, txt] of LIA_TIPS) if (!st.tips[k] && chk()) { st.tips[k] = 1; liaSay(txt); S.liaT = 9; break; }
+  for (const [k, chk, txt] of LIA_TIPS) if (!st.tips[k] && chk()) { st.tips[k] = 1; liaSay(txt, 'lia_' + k); S.liaT = 9; break; }
   const f = builds.find(b => b.k === 'falo');
   if (!st.liaFire && nightW > .5 && f && Math.hypot(f.x - G.p.x, f.z - G.p.z) < 6) liaFire(n);
 }

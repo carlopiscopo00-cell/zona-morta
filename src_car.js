@@ -60,7 +60,7 @@ function exitCar() {
 }
 function driveTick(dt, jx, jy) {
   const c = S.drive, p = G.p, road = onRoad(c.x, c.z), vmax = c.moto ? (road ? 19 : 10) : road ? 15 : 8.5; c.steer = jx;
-  let acc = -jy; if (c.fuel <= 0 || c.hp <= 0) { acc = 0; if (!S.tipFuel) { S.tipFuel = 1; toast(c.hp <= 0 ? 'Il motore è morto' : 'Benzina finita!', '#ff6a5a'); } } else S.tipFuel = 0;
+  let acc = -jy; if (c.fuel <= 0 || c.hp <= 0) { acc = 0; if (!S.tipFuel) { S.tipFuel = 1; tipNote(c.hp <= 0 ? 'Il motore è morto' : 'Benzina finita!', '#ff6a5a'); } } else S.tipFuel = 0;
   c.v += acc * (acc * c.v < 0 ? 22 : c.moto ? 13 : 9) * dt; c.v -= c.v * (Math.abs(acc) < .1 ? 1.4 : .25) * dt; c.v = clamp(c.v, c.moto ? -2.5 : -5, vmax);
   if (Math.abs(c.v) < .05 && Math.abs(acc) < .1) c.v = 0;
   c.rot -= jx * dt * (c.moto ? 2.9 : 2.3) * clamp(Math.abs(c.v) / 5, 0, 1) * Math.sign(c.v || 1);

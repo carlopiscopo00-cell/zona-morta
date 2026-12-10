@@ -393,7 +393,7 @@ function worldTick(dt) {
 // segnalino dell'obiettivo sullo schermo: stella sul punto, o freccia sul bordo se è fuori vista
 function questMark() {
   let e = $('qmk'); if (!e) { e = document.createElement('div'); e.id = 'qmk'; e.innerHTML = '<i>' + ZICO.svg('star') + '</i><b></b><u></u>'; document.body.appendChild(e); }
-  const q = (S.sig || []).find(s => s.s === 'quest'); if (!q || S.dead || DLG || S.cineL || (G.intro && !G.intro.done)) { e.style.display = 'none'; return; }
+  const q = (S.sig || []).find(s => s.s === 'quest'); if (!q || S.dead || S.paused || DLG || S.cineL || (G.intro && !G.intro.done)) { e.style.display = 'none'; return; }
   const p = G.p, d = Math.hypot(q.x - p.x, q.z - p.z); if (d < 3) { e.style.display = 'none'; return; }
   PV.set(q.x, 1.6, q.z).project(cam); const W = innerWidth, H = innerHeight, m = 42; let x = (PV.x + 1) / 2 * W, y = (1 - PV.y) / 2 * H; const behind = PV.z > 1;
   const tp = H < 500 ? 70 : 120, bt = H < 500 ? 110 : 200, inside = !behind && x > m && x < W - m && y > tp && y < H - bt;
