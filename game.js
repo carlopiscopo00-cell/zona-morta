@@ -109,6 +109,8 @@ const LOOT = {
   airdrop: { n: 'Rifornimenti', empty: 0, t: [['pile', 2, 4, .6], ['munizioni', 6, 16, .8], ['pistola', 1, 1, .25], ['fucile', 1, 1, .15], ['medkit', 1, 2, .6], ['cibo', 2, 4, .7], ['acqua', 2, 4, .7], ['giubbotto', 1, 1, .2], ['elmetto', 1, 1, .25], ['zainog', 1, 1, .12], ['machete', 1, 1, .15], ['metallo', 3, 6, .4]] },
   zombie: { n: 'Zombie', empty: .45, t: [['stoffa', 1, 2, .5], ['cibo', 1, 1, .2], ['bende', 1, 1, .12], ['acqua', 1, 1, .12], ['chiodi', 1, 3, .15], ['cappello', 1, 1, .03], ['mazza', 1, 1, .02], ['pile', 1, 1, .06]] },
   super: { n: 'Scaffale del supermercato', empty: .12, t: [['cibo', 1, 4, .8], ['acqua', 1, 3, .7], ['bacche', 2, 5, .3], ['bende', 1, 2, .2], ['stoffa', 1, 2, .2]] },
+  ambulanza: { n: 'Ambulanza', empty: .1, t: [['bende', 1, 3, .85], ['medkit', 1, 1, .4], ['acqua', 1, 2, .35], ['stoffa', 1, 2, .3]] },
+  volante: { n: 'Auto della polizia', empty: .2, t: [['munizioni', 2, 8, .5], ['pistola', 1, 1, .08], ['bende', 1, 1, .3], ['acqua', 1, 1, .25], ['metallo', 1, 2, .4]] },
   farmacia: { n: 'Scaffale della farmacia', empty: .15, t: [['bende', 1, 3, .8], ['medkit', 1, 1, .35], ['acqua', 1, 2, .3]] },
   polizia: { n: 'Armadietto della polizia', empty: .15, t: [['munizioni', 3, 10, .55], ['pistola', 1, 1, .12], ['elmetto', 1, 1, .18], ['giubbotto', 1, 1, .1], ['bende', 1, 2, .3], ['scarponi', 1, 1, .12]] },
   ferramenta: { n: 'Scaffale della ferramenta', empty: .1, t: [['pile', 1, 3, .35], ['chiodi', 5, 15, .8], ['metallo', 2, 5, .7], ['legno', 2, 5, .4], ['asciaf', 1, 1, .08], ['picconef', 1, 1, .08], ['machete', 1, 1, .1], ['spranga', 1, 1, .12]] },
@@ -182,9 +184,17 @@ function wear() { const w = G.eq.mano; if (!w) return; if (partyHas('meccanico')
 const cv = $('c'), ren = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
 ren.setPixelRatio(Math.min(1.6, devicePixelRatio || 1)); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap;
 ren.outputEncoding = T.sRGBEncoding; ren.toneMapping = T.ACESFilmicToneMapping;
+// atmosfera da apocalisse: colori un po' spenti e polverosi, su tutto il mondo 3D (l'interfaccia resta com'è)
+T.ShaderChunk.tonemapping_fragment = T.ShaderChunk.tonemapping_fragment + `
+#if defined( TONE_MAPPING )
+{ float lum = dot( gl_FragColor.rgb, vec3( 0.299, 0.587, 0.114 ) );
+  gl_FragColor.rgb = mix( vec3( lum ), gl_FragColor.rgb, 0.74 );
+  gl_FragColor.rgb *= vec3( 1.04, 0.99, 0.88 );
+  gl_FragColor.rgb = ( gl_FragColor.rgb - 0.5 ) * 1.06 + 0.5; }
+#endif`;
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .5, 160);
 const L = c => new T.Color(c).convertSRGBToLinear();
-scene.fog = new T.Fog(L('#b9c7a8'), 26, 64);
+scene.fog = new T.Fog(L('#c4bda4'), 26, 64);
 /* ===== stile cartoon: materiali "toon" a gradini ===== */
 const TOON = true;
 const GRAD = (() => { const d = new Uint8Array([70, 70, 70, 150, 150, 150, 230, 230, 230, 255, 255, 255]); const t = new T.DataTexture(d, 4, 1, T.RGBFormat); t.minFilter = t.magFilter = T.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; })();
@@ -283,7 +293,7 @@ const GEO = {
   rock: [0, 1, 2].map(rockGeo),
   bush: merge([part(Ic(.5), '#335226', -.3, .35, 0), part(Ic(.55), '#2c4820', .3, .38, .1), part(Ic(.45), '#3a5c2a', 0, .55, -.25)]),
   berry: merge([[-.4, .5, .3], [.2, .75, .3], [.45, .4, -.2], [-.1, .6, -.45], [.05, .35, .5]].map(([x, y, z]) => part(new T.SphereGeometry(.09, 6, 4), '#d23a3a', x, y, z))),
-  grass: merge([part(Co(.07, .5, 3), '#6f8a34', 0, .25), part(Co(.06, .4, 3), '#5f7a2c', .12, .2, .05, .2), part(Co(.06, .42, 3), '#809a40', -.1, .21, -.06, -.2)]),
+  grass: merge([part(Co(.07, .5, 3), '#7f8a36', 0, .25), part(Co(.06, .4, 3), '#6a7430', .12, .2, .05, .2), part(Co(.06, .42, 3), '#a89a4a', -.1, .21, -.06, -.2)]),
   crate: [0, 1].map(o => merge([part(Bx(1, .8, .8), '#8a6232', 0, .4), part(Bx(1.04, .1, .84), '#5a3d1c', 0, .4), ...(o ? [part(Bx(1, .08, .8), '#8a6232', -.2, 1, -.35, -1.1)] : [part(Bx(1.04, .06, .84), '#6b4a26', 0, .82)])])),
   car: ['#4f7a78', '#8a4a2a', '#6a6a70', '#9a8a5a', '#3a4a6a'].map(carGeo),
   muro: merge([...[-.8, -.4, 0, .4, .8].map((x, i) => part(Cy(.19, .21, 2.1 + (i % 2) * .2, 6), i % 2 ? '#7d5a30' : '#6b4a26', x, 1.05)), ...[-.8, -.4, 0, .4, .8].map(x => part(Co(.19, .4, 6), '#8a6a3c', x, 2.35)), part(Bx(2, .14, .1), '#4a321a', 0, .7, .2), part(Bx(2, .14, .1), '#4a321a', 0, 1.6, .2)]),
@@ -424,9 +434,11 @@ GEO.oak = [0, 1].map(oakGeo); GEO.pine = [0, 1].map(pineGeo); GEO.bush = bushGeo
 // versione cartoon: chiome a palle morbide e pini a coni pieni
 const LEAFT = new T.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: GRAD }), TRUNKT = new T.MeshToonMaterial({ color: L('#7a4e2c'), vertexColors: true, gradientMap: GRAD });
 function tintG(g, col) { const c = L(col), a = g.attributes.color; for (let i = 0; i < a.count; i++) a.setXYZ(i, a.getX(i) * c.r, a.getY(i) * c.g, a.getZ(i) * c.b); return g; }
-function oakToon(v) { const R2 = rng(177 + v), ps = [], cols = v ? ['#e0a040', '#d8783a', '#c8b048'] : ['#5fae48', '#6cbc50', '#4f9a3e']; ps.push(tintG(leafBall(0, 3.1, 0, 1.35, v * 9 + 1, 1), cols[0])); for (let i = 0; i < 4; i++) { const a = i / 4 * 6.28 + R2(); ps.push(tintG(leafBall(Math.cos(a) * .9, 2.6 + R2() * .5, Math.sin(a) * .9, .85 + R2() * .3, v * 9 + i + 2, 1), cols[(i + 1) % 3])); } return mergeG([trunk(2.4, .3, .2, [[R2() * 6, 1.8, 1, .7]]), ps]); }
+function oakToon(v) { const R2 = rng(177 + v), ps = [], cols = v ? ['#c8963c', '#b8703a', '#b0a048'] : ['#6a9a44', '#7aa64c', '#5a8a3c']; ps.push(tintG(leafBall(0, 3.1, 0, 1.35, v * 9 + 1, 1), cols[0])); for (let i = 0; i < 4; i++) { const a = i / 4 * 6.28 + R2(); ps.push(tintG(leafBall(Math.cos(a) * .9, 2.6 + R2() * .5, Math.sin(a) * .9, .85 + R2() * .3, v * 9 + i + 2, 1), cols[(i + 1) % 3])); } return mergeG([trunk(2.4, .3, .2, [[R2() * 6, 1.8, 1, .7]]), ps]); }
 function pineToon(v) { const ps = []; for (let i = 0; i < 4; i++) { const t = i / 3, r = 1.5 - t * 1.05, h = 1.4 - t * .35, g = new T.ConeGeometry(r, h, 9, 1).toNonIndexed(); g.computeVertexNormals(); g.translate(0, 1.2 + t * 2.4, 0); const n = g.attributes.position.count, col = new Float32Array(n * 3), c = L(v ? '#3f8a4a' : '#4a9a50'); for (let k = 0; k < n; k++) { const s2 = g.attributes.position.getY(k) < 1.2 + t * 2.4 - h * .4 ? .72 : 1; col[k * 3] = c.r * s2; col[k * 3 + 1] = c.g * s2; col[k * 3 + 2] = c.b * s2; } g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2), 2)); ps.push(g); } return mergeG([trunk(3, .22, .14), ps]); }
-if (TOON) { GEO.oak = [0, 1].map(oakToon); GEO.pine = [0, 1].map(pineToon); GEO.bush = mergeG([[tintG(leafBall(-.3, .42, 0, .5, 5, 1), '#58a845'), tintG(leafBall(.32, .45, .1, .55, 6, 1), '#4f9a3e'), tintG(leafBall(0, .62, -.25, .45, 7, 1), '#66b650')]]); }
+// albero secco: rami nudi e poche foglie appassite
+function oakDead() { const R2 = rng(991), br = []; for (let i = 0; i < 4; i++) br.push([i * 1.6 + R2(), 1.5 + i * .35, 1 + R2() * .4, .7]); return mergeG([trunk(2.7, .28, .14, br), [tintG(leafBall(.7, 2.6, .3, .3, 31, 1), '#8a7a46'), tintG(leafBall(-.5, 2.9, -.4, .26, 32, 1), '#7a6a3e')]]); }
+if (TOON) { GEO.oak = [0, 1].map(oakToon); GEO.oak.push(oakDead()); GEO.pine = [0, 1].map(pineToon); GEO.bush = mergeG([[tintG(leafBall(-.3, .42, 0, .5, 5, 1), '#58a845'), tintG(leafBall(.32, .45, .1, .55, 6, 1), '#4f9a3e'), tintG(leafBall(0, .62, -.25, .45, 7, 1), '#66b650')]]); }
 GEO.car = ['#4f7a78', '#8a4a2a', '#6a6a70', '#9a8a5a', '#3a4a6a'].map(carGeo2);
 // macchie a terra: olio, pozzanghere, terra, sangue secco, foglie
 function blobTex(cols, n, soft) { return canvasTex(128, 128, (g, w, h) => { for (let i = 0; i < n; i++) { const a = TR() * 6.28, d = Math.pow(TR(), .7) * w * .36, x = w / 2 + Math.cos(a) * d, y = h / 2 + Math.sin(a) * d, r = (soft ? 10 : 5) + TR() * (soft ? 18 : 10); const gr = g.createRadialGradient(x, y, 0, x, y, r); const c = cols[(TR() * cols.length) | 0]; gr.addColorStop(0, c); gr.addColorStop(1, c.replace(/[\d.]+\)$/, '0)')); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.28); g.fill(); } }); }
@@ -513,8 +525,8 @@ const handL = new T.PointLight('#ffa040', 0, 12, 2); scene.add(handL);
 const HT = (() => { const g = new T.Group(), st = new T.Mesh(new T.CylinderGeometry(.03, .04, .62, 6), new T.MeshLambertMaterial({ color: '#6a4428' })); st.position.y = -.25; g.add(st); const w = new T.Mesh(new T.CylinderGeometry(.06, .05, .14, 7), new T.MeshLambertMaterial({ color: '#c8b088' })); g.add(w); g.fl = []; for (let i = 0; i < 5; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ color: '#ffffff', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); sp.userData = { ph: i / 5 }; g.fl.push(sp); scene.add(sp); } g.visible = false; scene.add(g); return g; })();
 const fireLights = [0, 1, 2].map(() => { const l = new T.PointLight('#ff7a2a', 0, 14, 2); scene.add(l); return l; });
 const PAL = {
-  day: { bg: new T.Color('#b9c7a8'), sky: L('#fff3dc'), gr: L('#5a6a3a'), sun: L('#fff1d6'), hi: .75, si: 2.1, exp: 1.05 },
-  dusk: { bg: new T.Color('#d99a68'), sky: L('#ffd2a1'), gr: L('#3a4a2a'), sun: L('#ffb070'), hi: .6, si: 1.6, exp: 1.05 },
+  day: { bg: new T.Color('#c4bda4'), sky: L('#f6e6c8'), gr: L('#5e5e3a'), sun: L('#ffe6c0'), hi: .75, si: 2.05, exp: 1.05 },
+  dusk: { bg: new T.Color('#c98a5c'), sky: L('#ffd2a1'), gr: L('#3a4a2a'), sun: L('#ffb070'), hi: .6, si: 1.6, exp: 1.05 },
   night: { bg: new T.Color('#0a0f1e'), sky: L('#4a5e8a'), gr: L('#0e140c'), sun: L('#8fabe6'), hi: .38, si: .45, exp: 1.25 }
 };
 const cBg = new T.Color(), cSky = new T.Color(), cGr = new T.Color(), cSun = new T.Color();
@@ -828,10 +840,19 @@ function biomeOf(cx, cz) {
 }
 const roadX = (cx, cz) => mod(cz, SG) === 0 || (settlementAt(cx, cz) === 'city' && mod(cz, 2) === 0);
 const roadZ = (cx, cz) => mod(cx, SG) === 0 || (settlementAt(cx, cz) === 'city' && mod(cx, 2) === 0);
-const GROUND = TOON ? { forest: ['#4f8a34', '#447a2e', '#5e9a3c'], field: ['#7aa83e', '#8ab448', '#9a9a48'], town: ['#7a9a50', '#8aa458', '#8a8a5a'], lake: ['#6a9a3e', '#7aaa46', '#a8a060'] } : { forest: ['#3d4f26', '#33441f', '#4a5a2c'], field: ['#62722f', '#72803a', '#55642a'], town: ['#5f6648', '#6b7050', '#585e42'], lake: ['#55662f', '#627236', '#7a7a50'] };
+const GROUND = TOON ? { forest: ['#4c7a34', '#41692c', '#6a7a3c'], field: ['#8a9a42', '#a09a4c', '#a8925a'], town: ['#8a8a58', '#8e8256', '#7a7258'], lake: ['#6a8a3e', '#7a9446', '#a8a060'] } : { forest: ['#3d4f26', '#33441f', '#4a5a2c'], field: ['#62722f', '#72803a', '#55642a'], town: ['#5f6648', '#6b7050', '#585e42'], lake: ['#55662f', '#627236', '#7a7a50'] };
 
 /* --- case --- */
 const HKD = { villa: [15, 13], campagna: [14.5, 12.5], palazzina: [17, 14] };
+// scritte sui muri, fatte con la bomboletta (atlante 4x3)
+const GRAFF_TXT = ['SOS', 'NON ENTRARE', 'INFETTI DENTRO', 'AIUTO', 'SIAMO VIVI', 'NO CIBO', 'VIA DI QUI', 'TUTTI A NORD', 'MORTI DENTRO', 'X', 'TORNO SUBITO', 'PERDONATECI'];
+TM.graffiti = new T.MeshLambertMaterial({ map: canvasTex(1024, 768, (g, w, h) => { const cw = w / 4, chh = h / 3; g.lineJoin = 'round';
+  GRAFF_TXT.forEach((t, i) => { const cx = (i % 4) * cw + cw / 2, cy = ((i / 4) | 0) * chh + chh / 2, col = ['#c8221a', '#1a1a1a', '#c8221a', '#2a3a8a', '#1a1a1a', '#c8221a', '#1a1a1a', '#2a6a2a', '#c8221a', '#c8221a', '#1a1a1a', '#1a1a1a'][i];
+    g.save(); g.translate(cx, cy); g.rotate((i % 3 - 1) * .06); let fs = t.length > 9 ? 30 : t.length > 5 ? 44 : 78; g.font = `900 ${fs}px Impact, "Arial Black", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (t === 'X') { g.strokeStyle = col; g.lineWidth = 16; g.beginPath(); g.moveTo(-60, -60); g.lineTo(60, 60); g.moveTo(60, -60); g.lineTo(-60, 60); g.stroke(); g.font = '900 26px Impact, sans-serif'; g.fillStyle = col; g.fillText('3', -70, 0); g.fillText('12/3', 0, -78); }
+    else { g.fillStyle = col; g.globalAlpha = .9; g.fillText(t, 0, 0); g.globalAlpha = .5; g.fillText(t, 2, 2); g.globalAlpha = .85; for (let k = 0; k < 7; k++) { const dx = (Math.random() - .5) * g.measureText(t).width, dl = 8 + Math.random() * 26; g.fillRect(dx, fs * .32, 3, dl); } }
+    g.restore(); }); }), transparent: true, alphaTest: .25, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, vertexColors: true });
+function graffPart(i, w, h, x, y, z, ry) { const g = new T.PlaneGeometry(w, h).toNonIndexed(), uv = g.attributes.uv, u0 = (i % 4) / 4, v0 = 1 - (((i / 4) | 0) + 1) / 3; for (let k = 0; k < uv.count; k++) uv.setXY(k, u0 + uv.getX(k) / 4, v0 + uv.getY(k) / 3); g.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(uv.count * 3).fill(1), 3)); g.rotateY(ry); g.translate(x, y, z); return g; }
 function genHouse(ch, r, hx, hz, rot, id, garage, spec, zroad, kind) {
   const SP = spec && SPEC[spec], big = spec === 'super' || spec === 'militare' || spec === 'motel'; if (SP || garage) kind = null;
   const W = kind ? HKD[kind][0] : garage ? 6 : big ? 12 : (r() < .5 ? 10.5 : 11.5), D = kind ? HKD[kind][1] : garage ? 6 : big ? 9.5 : (r() < .5 ? 9 : 10), H = SP && !garage ? 3 : 2.6, TH = .2;
@@ -840,6 +861,8 @@ function genHouse(ch, r, hx, hz, rot, id, garage, spec, zroad, kind) {
   if (SP) { wc = [SP.wall, '#4a4a4e']; wallM = SP.mat; }
   const flip = rot ? -1 : 1, wx = (lx) => hx + lx * flip, wz = (lz) => hz + lz * flip;
   const vr = rng(hi((hx * 10) | 0, (hz * 10) | 0, 91)), ruin = !SP && !garage && vr() < .12, looted = !SP && vr() < .3;
+  const br = rng(hi((hx * 10) | 0, (hz * 10) | 0, 555)), burnt = !SP && !garage && br() < (ch.biome === 'town' ? .16 : .07), graffOn = !SP && br() < (ch.biome === "town" ? .55 : .3); let gfDone = false;
+  if (burnt) wc = [wc[0] === '#ffffff' ? '#8a8078' : '#7a706a', '#2a2624'];
   const dr = rng(hi((hx * 10) | 0, (hz * 10) | 0, 77)), trim = SP ? '#3a3a3a' : ['#e8e0d0', '#4a3a2e', '#2f4a4a', '#6b2a22', '#3a3a3a'][(dr() * 5) | 0], aband = dr();
   // sporco: la parte bassa dei muri è più scura
   const grime = (g, h, k = .62) => { const p = g.attributes.position, c = g.attributes.color; for (let i = 0; i < p.count; i++) { const t = Math.min(1, Math.max(0, p.getY(i) / h)), m = k + (1 - k) * Math.pow(t, .6); c.setXYZ(i, c.getX(i) * m, c.getY(i) * m, c.getZ(i) * m); } return g; };
@@ -847,6 +870,12 @@ function genHouse(ch, r, hx, hz, rot, id, garage, spec, zroad, kind) {
     const T2 = TH + .08, ax = axis === 'x', B = (a, h, b, col, x, y, z) => full.add('vm', part(Bx(ax ? a : b, h, ax ? b : a), col, x, y, z)), wh = .95, y0 = 1.55;
     const st = dr(), boarded = !kind && st < .22 + aband * .2, broken = !boarded && st < .45 + aband * .25; wins.push({ lx, lz, ax: axis, ww, pre: boarded, broken });
     B(ww, wh, T2 - .04, broken ? '#0c0f12' : '#26343e', lx, y0, lz);
+    if (burnt) { full.add('vm', part(Bx(ax ? ww + .3 : T2 + .03, .32, ax ? T2 + .03 : ww + .3), '#2a2420', lx, y0 + wh / 2 + .2, lz)); full.add('vm', part(Bx(ax ? ww - .2 : T2 + .025, .3, ax ? T2 + .025 : ww - .2), '#4a403a', lx, y0 + wh / 2 + .5, lz)); }
+    // vista da dentro (muri tagliati): la parte bassa della finestra resta visibile, così si vede dove sono
+    { const C = (a, h, b, col, x, y, z) => cut.add('vm', part(Bx(ax ? a : b, h, ax ? b : a), col, x, y, z));
+      C(ww + .2, .07, T2 + .04, trim, lx, .955, lz); C(ww, .34, T2 - .06, broken ? '#14181c' : boarded ? '#b89a72' : '#8fc4e0', lx, 1.16, lz); C(ww + .2, .06, T2 + .02, trim, lx, 1.36, lz);
+      for (const sx of [-1, 1]) C(.09, .42, T2, trim, ax ? lx + sx * (ww / 2 + .05) : lx, 1.15, ax ? lz : lz + sx * (ww / 2 + .05));
+      if (!broken && !boarded) C(.05, .34, T2 - .03, trim, lx, 1.16, lz); }
     B(ww + .16, .09, T2, trim, lx, y0 + wh / 2 + .04, lz); B(ww + .16, .07, T2 + .1, trim, lx, y0 - wh / 2 - .03, lz);
     for (const sx of [-1, 1]) { const ox = ax ? lx + sx * (ww / 2 + .04) : lx, oz = ax ? lz : lz + sx * (ww / 2 + .04); B(.09, wh + .1, T2, trim, ox, y0, oz); }
     if (!broken) { B(.05, wh, T2 - .02, trim, lx, y0, lz); B(ww, .05, T2 - .02, trim, lx, y0 + .05, lz); }
@@ -900,6 +929,8 @@ function genHouse(ch, r, hx, hz, rot, id, garage, spec, zroad, kind) {
       cut.add(wm, tpart(wm === 'brick' ? 1.6 : 2.2, Bx(w, .9, d), tint, lx, .45, lz)); cut.add('vm', part(Bx(w + .02, .05, d + .02), '#e8e0d0', lx, .92, lz));
       if (ext && len > 1.8 && !(garage && SP)) { if (len > 4.2 && !garage) { const ww = 1; addWindow(axis, axis === 'x' ? lx - len / 4 : lx, axis === 'x' ? lz : lz - len / 4, ww); addWindow(axis, axis === 'x' ? lx + len / 4 : lx, axis === 'x' ? lz : lz + len / 4, ww); } else addWindow(axis, lx, lz, Math.min(1.1, len - .8)); }
       cols.push({ t: 'b', x: wx(lx), z: wz(lz), hw: w / 2, hd: d / 2 });
+      if (ext && graffOn && !gfDone && len > 2.6 && (len <= 4.2 || len > 5)) { gfDone = true; const out = axis === 'x' ? Math.sign(fixed) : Math.sign(fixed), off = TH / 2 + .03, gi = (br() * GRAFF_TXT.length) | 0, gw = len > 4.2 ? 1.5 : Math.min(1.5, len - 1.3), gy = len > 4.2 ? 1.55 : .62;
+        full.add('graffiti', axis === 'x' ? graffPart(gi, gw, gw * .75, lx, gy, lz + out * off, out > 0 ? 0 : PI) : graffPart(gi, gw, gw * .75, lx + out * off, gy, lz, out > 0 ? PI / 2 : -PI / 2)); }
     }
   }
   // pavimenti
@@ -974,7 +1005,7 @@ function genHouse(ch, r, hx, hz, rot, id, garage, spec, zroad, kind) {
     for (const w of house.wins) if (!w.pre) { w.sealed = true; barrMesh(ch, w); }
     for (const c of conts) { c.looted = false; c.sealed = 1; }
   }
-  ch.houses.push(house); ch.col.push(...cols); ch.conts.push(...conts);
+  house.burnt = burnt; house.graff = graffOn; ch.houses.push(house); ch.col.push(...cols); ch.conts.push(...conts);
   return house;
 }
 function forceHouse(h) {
@@ -985,6 +1016,85 @@ function forceHouse(h) {
   toast('Hai forzato le assi: dentro nessuno ha ancora frugato', '#9fd67a'); save();
 }
 
+// cartelli d'emergenza scritti di fretta
+const EVAC = [['EVACUAZIONE', 'CENTRO SOCCORSO ➜'], ['ZONA ROSSA', 'NON PROSEGUIRE'], ['ATTENZIONE', 'INFETTI IN ZONA'], ['COPRIFUOCO', 'DALLE 18:00'], ['PUNTO RACCOLTA', 'STADIO ➜']];
+function evacMat(i) { return textMat('ev|' + i, 256, 160, (g, w, h) => { if (i < 0) { g.fillStyle = '#8a8a8e'; g.fillRect(0, 0, w, h); return; }
+  g.fillStyle = i === 1 ? '#c8221a' : '#f2c218'; g.fillRect(0, 0, w, h); g.save(); g.beginPath(); g.rect(10, 10, w - 20, h - 20); g.clip(); g.restore();
+  g.fillStyle = '#1a1a1a'; for (let k = -2; k < 14; k++) { g.save(); g.translate(k * 26, 0); g.beginPath(); g.moveTo(0, 0); g.lineTo(13, 0); g.lineTo(13 - 10, 10); g.lineTo(-10, 10); g.fill(); g.beginPath(); g.moveTo(0, h - 10); g.lineTo(13, h - 10); g.lineTo(3, h); g.lineTo(-10, h); g.fill(); g.restore(); }
+  const [a, b] = EVAC[i]; g.fillStyle = i === 1 ? '#fff' : '#1a1a1a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 34px system-ui,sans-serif'; g.fillText(a, w / 2, h / 2 - 18, w - 24); g.font = '800 22px system-ui,sans-serif'; g.fillText(b, w / 2, h / 2 + 22, w - 24);
+  g.fillStyle = 'rgba(90,60,30,.3)'; for (let k = 0; k < 30; k++) g.fillRect(Math.random() * w, Math.random() * h, 3 + Math.random() * 9, 2 + Math.random() * 5); }); }
+// accampamento militare abbandonato (raro, fuori dalle città)
+function militaryCamp(ch, cx, cz, ok, occ) {
+  const R = rng(hi(cx, cz, G.seed + 4242)); if (R() > .035) return;
+  let x = 0, z = 0, found = false; for (let t = 0; t < 12 && !found; t++) { x = ch.ox + (R() - .5) * (CS - 16); z = ch.oz + (R() - .5) * (CS - 16); found = ok(x, z, 7); } if (!found) return;
+  occ.push({ x, z, hx: 7, hz: 7 }); const b = buckets(), add = (g, col) => b.add('vm', g);
+  for (const [tx, tz, ry] of [[-3, -2, 0], [2.5, -2.5, .3]]) { add(part(Cy(1.5, 1.5, 3.6, 3), '#5a6a3a', x + tx, .75, z + tz, 0, ry, PI / 2, 1, 1, .95)); add(part(Bx(.05, 1.2, 1.4), '#3a4628', x + tx + Math.cos(ry) * 1.8, .6, z + tz - Math.sin(ry) * 1.8, 0, ry, 0)); ch.col.push({ t: 'c', x: x + tx, z: z + tz, r: 1.5 }); }
+  // muretto di sacchi di sabbia a L (si può scavalcare)
+  for (let i = 0; i < 6; i++) for (let k = 0; k < 2; k++) { add(part(Bx(.62, .26, .38), k ? '#a8986a' : '#9a8a5a', x - 4 + i * .6 + (k ? .3 : 0), .14 + k * .26, z + 3.2, 0, (R() - .5) * .15, 0)); if (i < 4) add(part(Bx(.38, .26, .62), k ? '#a8986a' : '#9a8a5a', x + 3.6, .14 + k * .26, z + 3.2 - .6 - i * .6 - (k ? .3 : 0), 0, (R() - .5) * .15, 0)); }
+  for (let i = 0; i < 6; i += 2) ch.col.push({ t: 'c', x: x - 3.7 + i * .6, z: z + 3.2, r: .5, low: 1 }); for (let i = 0; i < 4; i += 2) ch.col.push({ t: 'c', x: x + 3.6, z: z + 2.3 - i * .6, r: .5, low: 1 });
+  // asta con la bandiera strappata
+  add(part(Cy(.05, .06, 4.5, 6), '#8a8a8e', x + .5, 2.25, z + 1)); add(part(Bx(1.1, .6, .03), '#7a8a4a', x + 1.06, 4, z + 1, 0, 0, -.1)); add(part(Bx(.5, .3, .03), '#7a8a4a', x + 1.75, 3.95, z + 1, 0, 0, .2));
+  // casse militari: si frugano
+  for (let k = 0; k < 2; k++) { const bx = x - .8 + k * 1.1, bz = z - .6; add(part(Bx(1, .6, .62), '#4a5a32', bx, .3, bz, 0, k * .3, 0)); add(part(Bx(1.04, .08, .66), '#3a4628', bx, .62, bz, 0, k * .3, 0)); add(part(Bx(.3, .1, .05), '#e8e0b0', bx, .35, bz + .32, 0, k * .3, 0)); ch.col.push({ t: 'c', x: bx, z: bz, r: .45, low: 1 }); ch.conts.push({ id: 'mil' + cx + ',' + cz + k, k: 'militare', x: bx, z: bz, ix: bx, iz: bz + 1 }); }
+  if (PROPS.q_Vehicle_Truck) { const pm = propInst('q_Vehicle_Truck', 2.6, 5.4), w2 = new T.Group(); pm.rotation.y = PI / 2; w2.add(pm); w2.position.set(x - 4.5, 0, z - 4.2); w2.rotation.y = .4; w2.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); ch.group.add(w2); ch.col.push({ t: 'c', x: x - 5.4, z: z - 4.6, r: 1.3 }, { t: 'c', x: x - 3.6, z: z - 3.8, r: 1.3 }); }
+  plane(ch, evacMat(4), 1.5, .95, x + 5, 1.6, z + 5, PI / 4); add(part(Cy(.05, .05, 2, 6), '#7a7a7e', x + 5.05, 1, z + 5.05));
+  const g = bucketGroup(b, ch); ch.group.add(g); ch.milCamp = { x, z };
+}
+// colonne di fumo: dalle auto bruciate (vicino) e dagli incendi lontani (all'orizzonte)
+const FUMO = (() => {
+  const far = [], mk = (n, col) => Array.from({ length: n }, (_, i) => { const sp = new T.Sprite(new T.SpriteMaterial({ map: SMOKE_TEX, color: col, transparent: true, depthWrite: false, fog: false, opacity: 0 })); sp.userData.ph = i / n; scene.add(sp); return sp; });
+  function init() { if (far.length) return; const R = rng(G.seed + 2024); for (let k = 0; k < 3; k++) far.push({ a: R() * 6.28, d: 240 + R() * 160, sp: mk(14, '#5a524c') }); for (const F of far) { F.x = Math.cos(F.a) * F.d; F.z = Math.sin(F.a) * F.d; } }
+  function tick(t) {
+    if (!G) return; init(); const p = G.p, vis = nightW < .85 ? 1 - nightW * .8 : .15;
+    for (const F of far) { const dx = F.x - p.x, dz = F.z - p.z, d = Math.hypot(dx, dz), k = d > 135 ? 135 / d : 1, bx = p.x + dx * k, bz = p.z + dz * k, sc = k;
+      F.sp.forEach(s2 => { const l = ((t * .02 + s2.userData.ph) % 1 + 1) % 1; s2.position.set(bx + Math.sin(t * .1 + s2.userData.ph * 9) * 2 * l * sc, (4 + l * 46) * sc, bz); s2.scale.setScalar((5 + l * 16) * sc); s2.material.opacity = (d < 60 ? 0 : 1) * vis * Math.min(1, l * 4) * (1 - l) * .75; }); }
+    for (const ch of chunks.values()) { if (!ch.carSmk) continue; if (!ch.smokeFx) ch.smokeFx = ch.carSmk.map(([x, z]) => ({ x, z, sp: Array.from({ length: 7 }, (_, i) => { const sp = new T.Sprite(new T.SpriteMaterial({ map: SMOKE_TEX, color: '#4a4440', transparent: true, depthWrite: false, opacity: 0 })); sp.userData.ph = i / 7; ch.group.add(sp); return sp; }) }));
+      if (!ch.group.visible) continue; for (const S2 of ch.smokeFx) S2.sp.forEach(s2 => { const l = ((t * .09 + s2.userData.ph) % 1 + 1) % 1; s2.position.set(S2.x + Math.sin(t * .7 + s2.userData.ph * 6) * .5 * l, .8 + l * 6, S2.z); s2.scale.setScalar(.9 + l * 3.2); s2.material.opacity = Math.min(1, l * 5) * (1 - l) * .55; }); }
+  }
+  return { tick };
+})();
+// strade dopo la fine del mondo: crepe, buche, erba, sabbia, spazzatura, auto bruciate, barriere, pali caduti
+function roadDecay(rb, ch, cx, cz, ox, oz, rX, rZ) {
+  const R = rng(hi(cx, cz, G.seed + 717)), town = ch.biome === 'town', lvl = town ? 1 : .45;
+  const lanes = []; if (rX) lanes.push(1); if (rZ) lanes.push(0);
+  for (const along of lanes) {
+    const P = (u, v) => along ? [ox + u, oz + v] : [ox + v, oz + u], A = along ? 0 : PI / 2, cross = rX && rZ;
+    const ok = u => !cross || Math.abs(u) > 4.5;
+    // crepe a zig-zag
+    for (let i = 0, n = 3 + Math.round(lvl * 6); i < n; i++) { let u = (R() - .5) * (CS - 2), v = (R() - .5) * 5, a = R() * 6.28; if (!ok(u)) continue;
+      for (let k = 0; k < 3; k++) { const l = .5 + R() * .9, [x0, z0] = P(u, v), [x1, z1] = P(u + Math.cos(a) * l, v + Math.sin(a) * l); rb.add('vm', part(Bx(l, .012, .07), '#3a3a3d', (x0 + x1) / 2, .047, (z0 + z1) / 2, 0, Math.atan2(-(z1 - z0), x1 - x0), 0)); u += Math.cos(a) * l * .95; v = clamp(v + Math.sin(a) * l * .95, -2.8, 2.8); a += (R() - .5) * 1.6;
+        if (R() < .5 * lvl + .2) { const [gx, gz] = P(u, v); for (let t = 0; t < 3; t++) rb.add('vm', part(Co(.05, .22 + R() * .15, 3), R() < .5 ? '#7a8a3a' : '#9a9446', gx + (R() - .5) * .2, .12, gz + (R() - .5) * .2, (R() - .5) * .4, R() * 3, (R() - .5) * .4)); } } }
+    // buche
+    for (let i = 0, n = Math.round(lvl * 3 * R()); i < n; i++) { const u = (R() - .5) * (CS - 4); if (!ok(u)) continue; const [x, z] = P(u, (R() - .5) * 4), r0 = .3 + R() * .35; rb.add('vm', part(Cy(r0 + .08, r0 + .08, .014, 9), '#55555a', x, .044, z)); rb.add('vm', part(Cy(r0, r0, .016, 9), '#232326', x, .047, z)); }
+    // sabbia e terra portate dal vento
+    for (let i = 0, n = 1 + (R() < .5 ? 1 : 0); i < n; i++) { const u = (R() - .5) * (CS - 6); if (!ok(u)) continue; const [x, z] = P(u, (R() < .5 ? -1 : 1) * (1.5 + R() * 1.6)); rb.add('vm', part(Cy(1, 1, .012, 10), R() < .5 ? '#9a8a62' : '#8a7c58', x, .046, z, 0, R() * 3, 0, 1 + R() * 1.3, 1, .5 + R() * .4)); }
+    // spazzatura e macerie sul marciapiede
+    for (let i = 0, n = Math.round(lvl * (2 + R() * 3)); i < n; i++) { const u = (R() - .5) * (CS - 3); if (!ok(u)) continue; const sd = R() < .5 ? -1 : 1, [x, z] = P(u, sd * (3.3 + R() * .5));
+      if (R() < .55) { rb.add('vm', part(new T.DodecahedronGeometry(.26, 0), R() < .7 ? '#26262a' : '#2e4a2e', x, .2, z, 0, R() * 3, 0, 1, .8, 1)); if (R() < .5) rb.add('vm', part(new T.DodecahedronGeometry(.2, 0), '#2a2a2e', x + .3, .15, z + .2, 0, R() * 3, 0, 1, .75, 1)); }
+      else for (let k = 0; k < 3; k++) rb.add('vm', part(Bx(.2 + R() * .25, .12 + R() * .12, .2 + R() * .2), R() < .5 ? '#9a948a' : '#8a6a52', x + (R() - .5) * .7, .08, z + (R() - .5) * .7, 0, R() * 3, 0)); }
+    // auto incidentata e bruciata sul bordo, di traverso
+    if (R() < .12 + .3 * lvl) { const u = (R() - .5) * (CS - 10); if (ok(u)) { const sd = R() < .5 ? -1 : 1, [x, z] = P(u, sd * 2.75), a = A + sd * (.5 + R() * .5) + (R() < .5 ? PI : 0), burnt = R() < .6;
+      const g = carGeo(burnt ? '#3b3532' : ['#6a5a4a', '#5a6a72', '#7a4a3a'][(R() * 3) | 0]).clone(); g.applyMatrix4(new T.Matrix4().makeRotationY(a)); g.translate(x, burnt ? -.12 : 0, z); rb.add('vm', g);
+      rb.add('vm', part(Cy(2.2, 2.2, .012, 12), burnt ? '#1e1c1a' : '#3a3530', x, .049, z, 0, a, 0, 1.2, 1, .7));
+      const fx = Math.cos(a), fz = -Math.sin(a); for (const k of [-1.1, 1.1]) ch.col.push({ t: 'c', x: x + fx * k, z: z + fz * k, r: 1, low: 1, car: 1 });
+      if (burnt && R() < .5) (ch.carSmk = ch.carSmk || []).push([x, z]); } }
+    // blocchi di cemento (in città)
+    if (town && R() < .35) { const u = (R() - .5) * (CS - 10); if (ok(u)) { const sd = R() < .5 ? -1 : 1; for (let k = 0; k < 2; k++) { const [x, z] = P(u + k * 2.1, sd * 2.6), a = A + (R() - .5) * .25; rb.add('vm', part(Bx(1.9, .45, .55), '#bdb6a6', x, .22, z, 0, a, 0)); rb.add('vm', part(Bx(1.9, .35, .3), '#c8c2b2', x, .62, z, 0, a, 0)); rb.add('vm', part(Bx(1.92, .06, .57), '#c84a2a', x, .5, z, 0, a, 0)); ch.col.push({ t: 'c', x, z, r: .6, low: 1 }); } } }
+    // mezzi di soccorso abbandonati: ambulanze e volanti con le portiere aperte (si possono frugare)
+    if (R() < (town ? .2 : .08)) { const u = (R() - .5) * (CS - 10); if (ok(u)) { const sd = R() < .5 ? -1 : 1, [x, z] = P(u, sd * 1.9), a = A + (R() - .5) * .5 + (R() < .5 ? PI : 0), amb = R() < .5 || !PROPS.n_car_Cop, fx = Math.cos(a), fz = -Math.sin(a), cid = 'em' + cx + ',' + cz + (along ? 'x' : 'z');
+      if (amb) { const g = merge([part(Bx(4.4, 1.7, 2), '#f2f0ea', 0, 1.15, 0), part(Bx(1.3, 1.1, 2), '#f2f0ea', 2.6, .85, 0), part(Bx(.9, .55, 1.8), '#1a2a34', 2.75, 1.25, 0), part(Bx(5.8, .25, 2.04), '#c8221a', .3, .95, 0), part(Bx(.4, .18, 1.3), '#2a5ad0', 2.2, 2.1, 0), part(Bx(.3, .18, .5), '#d02a1a', 2.2, 2.1, .7), part(Bx(.6, .6, .06), '#c8221a', -.4, 1.5, 1.03), part(Bx(.6, .2, .07), '#c8221a', -.4, 1.5, 1.03, 0, 0, PI / 2), part(Bx(.06, 1.5, .95), '#e8e6e0', -2.5, 1.1, 1.4, 0, -.9, 0), part(Bx(.06, 1.5, .95), '#e8e6e0', -2.5, 1.1, -1.4, 0, .9, 0)].concat([[1.6, 1], [-1.4, 1], [1.6, -1], [-1.4, -1]].map(([wx2, wz2]) => part(Cy(.42, .42, .3, 10), '#1c1c1a', wx2, .42, wz2, PI / 2))));
+        g.applyMatrix4(new T.Matrix4().makeRotationY(a)); g.translate(x, 0, z); rb.add('vm', g); }
+      else { const pm = propInst('n_car_Cop', 2, 4.5), w2 = new T.Group(); pm.rotation.y = PI / 2; w2.add(pm); const dg = new T.Mesh(merge([part(Bx(1, .8, .06), '#f4f4f4', .45, .75, 0), part(Bx(1, .3, .065), '#1a1a1a', .45, .55, 0)]), VM); dg.position.set(.5, 0, .95); dg.rotation.y = -1; w2.add(dg); w2.position.set(x, 0, z); w2.rotation.y = a; w2.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); ch.group.add(w2); }
+      for (const k of [-1.1, 1.1]) ch.col.push({ t: 'c', x: x + fx * k, z: z + fz * k, r: 1.05 });
+      ch.conts.push({ id: cid, k: amb ? 'ambulanza' : 'volante', x, z, ix: x - fx * (amb ? 3.3 : 2.6), iz: z - fz * (amb ? 3.3 : 2.6), car: 1 }); } }
+    // cartelli d'emergenza
+    if (R() < (town ? .22 : .1)) { const u = (R() - .5) * (CS - 8); if (ok(u)) { const sd = R() < .5 ? -1 : 1, [x, z] = P(u, sd * 4.1), i = (R() * EVAC.length) | 0, ry = along ? (sd > 0 ? PI : 0) : (sd > 0 ? -PI / 2 : PI / 2);
+      rb.add('vm', part(Cy(.05, .05, 2.4, 6), '#7a7a7e', x, 1.2, z)); plane(ch, evacMat(i), 1.5, .95, x - Math.sin(ry) * .04, 2.1, z - Math.cos(ry) * .04, ry); plane(ch, evacMat(-1), 1.5, .95, x + Math.sin(ry) * .04, 2.1, z + Math.cos(ry) * .04, ry + PI); } }
+    // palo della luce abbattuto
+    if (R() < .25 * lvl) { const u = (R() - .5) * (CS - 8); if (ok(u)) { const sd = R() < .5 ? -1 : 1, [bx, bz] = P(u, sd * 3.6), a = A + sd * (1 + R() * .5), L2 = 5;
+      const g = new T.Group(); const pole = merge([part(Cy(.08, .11, L2, 6), '#5a5a5e', L2 / 2, .12, 0, 0, 0, PI / 2), part(Bx(.6, .12, .25), '#3a3a3e', L2, .18, 0), part(Bx(.3, .08, .2), '#e8e0a0', L2 + .1, .12, 0), part(Cy(.18, .2, .3, 7), '#4a4a4e', 0, .15, 0)]); pole.applyMatrix4(new T.Matrix4().makeRotationY(a)); pole.translate(bx, 0, bz); rb.add('vm', pole); } }
+  }
+}
 function genChunk(cx, cz) {
   const ox = cx * CS, oz = cz * CS, biome = biomeOf(cx, cz), r = rng(hi(cx, cz, G.seed)), rX = roadX(cx, cz), rZ = roadZ(cx, cz);
   const ch = { cx, cz, ox, oz, biome, res: [], conts: [], cars: [], houses: [], col: [], water: null, group: new T.Group(), disp: [], zsp: false };
@@ -1004,6 +1114,7 @@ function genChunk(cx, cz) {
   const rb = buckets();
   if (rX) { rb.add('asphalt', tpart(5, Bx(CS, .04, 6), '#d8d8d8', ox, .02, oz)); rb.add('concrete', tpart(2, Bx(CS, .1, 1.1), '#ffffff', ox, .05, oz - 3.5)); rb.add('concrete', tpart(2, Bx(CS, .1, 1.1), '#ffffff', ox, .05, oz + 3.5)); for (let i = 0; i < 4; i++) rb.add('vm', part(Bx(3, .05, .16), '#c9b45a', ox - 12 + i * 8, .035, oz)); }
   if (rZ) { rb.add('asphalt', tpart(5, Bx(6, .045, CS), '#d8d8d8', ox, .025, oz)); for (let i = 0; i < 4; i++) rb.add('vm', part(Bx(.16, .055, 3), '#c9b45a', ox, .04, oz - 12 + i * 8)); }
+  if (TOON && (rX || rZ)) roadDecay(rb, ch, cx, cz, ox, oz, rX, rZ);
   { const rg = bucketGroup(rb, ch); rg.traverse(o => { if (o.isMesh) o.castShadow = false; }); ch.group.add(rg); }
   const occ = [], spawn0 = cx === 0 && cz === 0;
   const ok = (x, z, rad, onRoad) => {
@@ -1151,7 +1262,7 @@ function genChunk(cx, cz) {
     if (k === 'tree') ch.col.push({ t: 'c', x, z, r: .45 * s, res: R }); else if (k === 'rock') ch.col.push({ t: 'c', x, z, r: .85 * s, res: R });
     return R;
   };
-  for (let i = 0; i < N[0]; i++) { const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS, s = .8 + r() * .6; if (!ok(x, z, 1.2 * s)) continue; occ.push({ x, z, hx: 1.1 * s }); const pine = biome === 'forest' ? r() < .65 : r() < .45; addRes('tree', (pine ? 'pine' : 'oak') + ((r() * 2) | 0), x, z, s); }
+  for (let i = 0; i < N[0]; i++) { const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS, s = .8 + r() * .6; if (!ok(x, z, 1.2 * s)) continue; occ.push({ x, z, hx: 1.1 * s }); const pine = biome === 'forest' ? r() < .65 : r() < .45, v = r(); addRes('tree', (pine ? 'pine' : 'oak') + (!pine && TOON && v < (biome === 'town' ? .4 : .2) ? 2 : (v * 2) | 0), x, z, s); }
   for (let i = 0; i < N[1]; i++) { const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS, s = .45 + r() * .7; if (!ok(x, z, s)) continue; occ.push({ x, z, hx: s }); addRes('rock', 'rock' + ((r() * 3) | 0), x, z, s); }
   for (let i = 0; i < N[2]; i++) { const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS, s = .9 + r() * .4; if (!ok(x, z, .8)) continue; occ.push({ x, z, hx: .8 }); const R = addRes('bush', 'bush', x, z, s); R.berries = R.alive; R.alive = true; if (R.berries) (inst.berry = inst.berry || []).push(R); }
   for (const [x, z, t] of ch.orchard || []) { if (t === 'tree') addRes('tree', 'oak' + ((r() * 2) | 0), x, z, .8); else { const R = addRes('bush', 'bush', x, z, 1); R.berries = R.alive; R.alive = true; if (R.berries) (inst.berry = inst.berry || []).push(R); } }
@@ -1177,6 +1288,7 @@ function genChunk(cx, cz) {
       per.forEach((ms, v) => { if (!ms.length) return; const g2 = GEO_HI[set][v], im = new T.InstancedMesh(g2, g2.userData.mats, ms.length); ms.forEach((m4, i) => im.setMatrixAt(i, m4)); im.frustumCulled = false; im.receiveShadow = true; ch.hiG.add(im); }); }
   }
   ch.npcs = 1; genEncounter(ch, cx, cz, ok, occ);
+  if (TOON && !town && biome !== 'lake' && !spawn0 && Math.abs(cx) + Math.abs(cz) > 2) militaryCamp(ch, cx, cz, ok, occ);
   chunks.set(cx + ',' + cz, ch);
   return ch;
 }
@@ -2347,7 +2459,7 @@ const SKY = (() => {
   const blob = new T.SphereGeometry(1, 9, 6), clouds = [];
   for (let i = 0; i < 14; i++) { const c = new T.Group(), n = 3 + (Math.random() * 4 | 0); for (let j = 0; j < n; j++) { const b = new T.Mesh(blob, cm); b.scale.set(5 + Math.random() * 5, 2.2 + Math.random() * 1.6, 4 + Math.random() * 4); b.position.set(j * 5.5 - n * 2.7 + Math.random() * 2, Math.random() * 1.5, (Math.random() - .5) * 4); b.renderOrder = -7; b.frustumCulled = false; c.add(b); } c.userData = { a: Math.random() * 6.283, d: 45 + Math.random() * 70, h: 34 + Math.random() * 14, v: .4 + Math.random() * .5 }; c.rotation.y = Math.random() * 3; g.add(c); clouds.push(c); }
   scene.add(g);
-  const tmp = new T.Color(), blue = L('#3f7fd0'), nightTop = L('#070c1c'), V = new T.Vector3();
+  const tmp = new T.Color(), blue = L('#7a92a8'), nightTop = L('#070c1c'), V = new T.Vector3();
   function tick(dt, ph) {
     const show = camP < .985 || S.drive; g.visible = show; if (!show) return;
     g.position.copy(cam.position);
@@ -3215,7 +3327,7 @@ function folkSignals(sig) {
   for (const L of litHouses.values()) { if (!L) continue; const d = Math.hypot(L.h.x - p.x, L.h.z - p.z); if (d > 14 && d < 200) sig.push({ x: L.h.x, z: L.h.z, k: 'casa', known: false, s: 'light' }); }
 }
 function folkTick(dt) {
-  const p = G.p; houseLightAnim();
+  const p = G.p; houseLightAnim(); FUMO.tick(G.t);
   // auto che sobbalzano: dentro c'è qualcuno che batte
   for (const z of zs) if (z.state === 'trap' && z.trap) { const tc = z.trap; z.x = tc.x; z.z = tc.z; z.bang = (z.bang || 0) - dt; if (tc.g) tc.g.rotation.z = Math.sin(G.t * 26) * .02 * (z.bang > 1.4 ? 1 : 0);
     if (z.bang <= 0) { z.bang = 2 + RND() * 2.5; if ((z.d || 99) < 22) { SENSE.ping(z.x, z.z, 'colpi', 1.5); SFX.hit(false); setTimeout(() => SFX.hit(false), 160); if (RND() < .5) SFX.groan(z.d || 10, panOf(z)); } }
@@ -4279,6 +4391,6 @@ const FX = (() => {
   return { tick, burst };
 })();
 /*</fx>*/
-window.ZM = { spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { TM, roadX, roadZ, spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }

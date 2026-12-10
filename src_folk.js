@@ -81,7 +81,7 @@ function folkSignals(sig) {
   for (const L of litHouses.values()) { if (!L) continue; const d = Math.hypot(L.h.x - p.x, L.h.z - p.z); if (d > 14 && d < 200) sig.push({ x: L.h.x, z: L.h.z, k: 'casa', known: false, s: 'light' }); }
 }
 function folkTick(dt) {
-  const p = G.p; houseLightAnim();
+  const p = G.p; houseLightAnim(); FUMO.tick(G.t);
   // auto che sobbalzano: dentro c'è qualcuno che batte
   for (const z of zs) if (z.state === 'trap' && z.trap) { const tc = z.trap; z.x = tc.x; z.z = tc.z; z.bang = (z.bang || 0) - dt; if (tc.g) tc.g.rotation.z = Math.sin(G.t * 26) * .02 * (z.bang > 1.4 ? 1 : 0);
     if (z.bang <= 0) { z.bang = 2 + RND() * 2.5; if ((z.d || 99) < 22) { SENSE.ping(z.x, z.z, 'colpi', 1.5); SFX.hit(false); setTimeout(() => SFX.hit(false), 160); if (RND() < .5) SFX.groan(z.d || 10, panOf(z)); } }
