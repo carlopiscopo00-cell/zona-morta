@@ -94,6 +94,13 @@ window.SFX = (() => {
     },
     scream(dist, pan) { if (!ready) return; if (has('scream')) return void play('scream', Math.min(1, 7 / (dist + 3)), pan, .9); const o = out(Math.min(.7, 6 / (dist + 2)), pan); tone('sawtooth', 260, 640, .55, .9, o, .08); burst('bandpass', 1500, 2, .35, .8, o); },
     alarm() { if (!ready) return; const o = out(.35); for (let i = 0; i < 12; i++) setTimeout(() => tone('square', i % 2 ? 620 : 860, i % 2 ? 620 : 860, .4, .45, o), i * 500); },
+    // voce "blablabla": una sillaba breve con formanti diversi per vocale, tono diverso per personaggio
+    voice(base, ch) { if (!ready) return; const t = ctx.currentTime, V = { a: [800, 1200], e: [500, 1900], i: [320, 2300], o: [500, 900], u: [350, 800] }, f = V[ch] || V['aeiou'[(Math.random() * 5) | 0]], o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), b1 = ctx.createBiquadFilter(), b2 = ctx.createBiquadFilter(), d = .055 + Math.random() * .035, f0 = base * (.9 + Math.random() * .25);
+      o.type = 'sawtooth'; o2.type = 'triangle'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * (Math.random() < .5 ? 1.12 : .9), t + d); o2.frequency.value = f0 * 2;
+      b1.type = 'bandpass'; b1.frequency.value = f[0]; b1.Q.value = 5; b2.type = 'bandpass'; b2.frequency.value = f[1]; b2.Q.value = 7;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.55, t + .012); g.gain.exponentialRampToValueAtTime(.001, t + d);
+      const m = ctx.createGain(); m.gain.value = .5; o.connect(b1).connect(g); o.connect(b2).connect(m).connect(g); o2.connect(b1); g.connect(out(.5));
+      o.start(t); o2.start(t); o.stop(t + d + .02); o2.stop(t + d + .02); },
     tick() { if (!ready) return; tone('triangle', 520 + Math.random() * 120, 480, .035, .025, out(.25)); },
     click() { if (!ready) return; if (has('click')) return void play('click', .5, 0, 1, .04); tone('sine', 1200, 900, .15, .03, out(.3)); },
     levelup() { if (!ready) return; if (has('level')) return void play('level', .8, 0, 1, 0); const o = out(.45); [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone('triangle', f, f, .5, .25, o), i * 110)); },

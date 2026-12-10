@@ -106,8 +106,19 @@ function storyTick() {
   }
 }
 function storyObj() { const C = storyCh(); if (!C) return null; return C.obj.find(o => !o.chk()); }
-function storySig(sig) { const o = storyObj(); if (!o || !o.tgt) return; const t = o.tgt(); if (t) sig.unshift({ x: t[0], z: t[1], k: 'quest', known: true, s: 'quest' }); }
-function questLine() { const e = $('quest'); if (!e) return; const o = storyObj(); const txt = o ? '📖 ' + o.t + (o.cnt ? ' (' + o.cnt() + ')' : '') : ''; if (e.textContent !== txt) e.textContent = txt; e.hidden = !txt; }
+function storySig(sig) { const o = storyObj() || tutObj(); if (!o || !o.tgt) return; const t = o.tgt(); if (t) sig.unshift({ x: t[0], z: t[1], k: 'quest', known: true, s: 'quest' }); }
+/* primi minuti guidati (modalità libera ed estrema) */
+const nearRes = (k, max = 70) => { const p = G.p; let b = null, bd = max; for (const ch of chunks.values()) for (const R of ch.res) { if (R.k !== k || !R.alive) continue; const d = Math.hypot(R.x - p.x, R.z - p.z); if (d < bd) { bd = d; b = [R.x, R.z]; } } return b; };
+const nearCont = (max = 90) => { const p = G.p; let b = null, bd = max; for (const ch of chunks.values()) for (const c of ch.conts) { if (G.cont[c.id] || c.car || c.looted) continue; const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < bd) { bd = d; b = [c.ix, c.iz]; } } return b; };
+const TUT = [
+  { t: 'Apri lo zaino e mangia o bevi qualcosa', chk: () => G.tut.eat },
+  { t: 'Entra in una casa e fruga in un mobile', chk: () => G.tut.f, tgt: () => nearCont() },
+  { t: 'Raccogli 3 legno e 3 pietra', chk: () => (count('legno') >= 3 && count('pietra') >= 3) || G.tut.ax, cnt: () => Math.min(3, count('legno')) + Math.min(3, count('pietra')) + '/6', tgt: () => count('legno') < 3 ? nearRes('tree') : nearRes('rock') },
+  { t: "Crea un'ascia: Zaino → Crea", chk: () => G.tut.ax || count('ascia') || (G.eq.mano && G.eq.mano.id === 'ascia') },
+  { t: 'Accendi un falò per la notte: Zaino → Base', chk: () => builds.some(b => b.k === 'falo'), cnt: () => Math.min(5, count('legno')) + '/5 legno', tgt: () => count('legno') < 5 ? nearRes('tree') : null }
+];
+function tutObj() { if (!G.tut || G.tut.done || G.mode === 'storia') return null; while (G.tut.s < TUT.length && TUT[G.tut.s].chk()) { G.tut.s++; if (G.tut.s < TUT.length) { SFX.pickup && SFX.pickup(); toast('✔ Fatto! Prossimo obiettivo: ' + TUT[G.tut.s].t, '#9fe36a'); } } if (G.tut.s >= TUT.length) { G.tut.done = 1; SFX.levelup(); gainXP(30); sysDlg('✔ Sei pronto', 'Primi passi completati', 'Ora sai cavartela da solo. Esplora, trova un riparo sicuro e non farti sorprendere dalla notte.', [['Andiamo', () => dlgClose()]]); save(); return null; } const o = TUT[G.tut.s]; return { t: (G.tut.s + 1) + '/' + TUT.length + ' · ' + o.t, cnt: o.cnt, tgt: o.tgt && (() => (S.tgC && S.tgC.s === G.tut.s && G.t - S.tgC.t < 1 ? S.tgC.v : (S.tgC = { s: G.tut.s, t: G.t, v: o.tgt() }).v)) }; }
+function questLine() { const e = $('quest'); if (!e) return; const o = storyObj() || tutObj(); const txt = o ? '📖 ' + o.t + (o.cnt ? ' (' + o.cnt() + ')' : '') : ''; if (e.textContent !== txt) e.textContent = txt; e.hidden = !txt; }
 // pagine del registro: in tre luoghi diversi
 function pickPages() {
   const want = ['elicottero', 'campeggio', 'antenna', 'chiesa', 'torre', 'pozzo'], got = [], used = {};

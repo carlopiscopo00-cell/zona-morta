@@ -125,7 +125,7 @@ const S = { sneak: false, search: null, build: null, hold: false, cd: 0, sw: 0, 
 function newG(mode) {
   const g = { mode: mode || 'libera', marks: [], v: 2, cyc: CYC, seed: (Math.random() * 1e9) | 0, t: 20, bid: 1, p: { x: 6, z: 6, rot: PI, hp: 100, hun: 85, thi: 80 }, inv: [], eq: { testa: null, corpo: null, gambe: null, piedi: null, mano: null, zaino: null, polso: null }, cont: {}, taken: {}, builds: [], kills: 0, loots: 0, npcGone: {}, followers: [], xp: 0, lvl: 0, sk: {} };
   g.inv = Array(8).fill(null); g.inv[0] = { id: 'bacche', n: 3 }; g.inv[1] = { id: 'acqua', n: 1 };
-  g.p.x = ROCCA.P0[0]; g.p.z = ROCCA.P0[1];
+  g.p.x = ROCCA.P0[0]; g.p.z = ROCCA.P0[1]; g.tut = { s: 0 };
   return g;
 }
 
@@ -474,7 +474,8 @@ const FURN = {
   lavabo: { w: .7, d: .5, c: 'lavabo', p: [[Bx(.7, .8, .5), '#9aa8a8', 0, .4, 0], [Bx(.72, .08, .52), '#e8e8e2', 0, .84, 0], [Bx(.6, .6, .04), '#a8c0c8', 0, 1.4, -.23]] },
   scaffale: { w: 1.6, d: .5, c: 'garage', p: [[Bx(1.6, .05, .5), '#77776e', 0, .4, 0], [Bx(1.6, .05, .5), '#77776e', 0, 1.1, 0], [Bx(1.6, .05, .5), '#77776e', 0, 1.8, 0], ...[[-.78, -.23], [.78, -.23], [-.78, .23], [.78, .23]].map(([x, z]) => [Bx(.05, 1.9, .05), '#5a5a54', x, .95, z]), [Bx(.4, .3, .3), '#8a6232', -.4, .58, 0], [Bx(.3, .2, .3), '#6a3a2a', .4, 1.23, 0]] }
 };
-const ROOMS = { ripostiglio: ['scaffale', 'credenza'], soggiorno: ['divano', 'tv', 'libreria', 'tavolo'], cucina: ['frigo', 'credenza', 'tavolo', 'credenza'], camera: ['letto', 'armadio', 'comodino', 'libreria'], bagno: ['vasca', 'lavabo', 'wc'], garage: ['scaffale', 'scaffale', 'credenza'] };
+const ROOMS = { ripostiglio: ['scaffale', 'credenza'], soggiorno: ['divano', 'tv', 'tavolo'], cucina: ['frigo', 'credenza', 'tavolo'], camera: ['letto', 'armadio', 'comodino'], bagno: ['vasca', 'lavabo', 'wc'], garage: ['scaffale', 'scaffale', 'credenza'] };
+const ROOMS_X = { soggiorno: 'libreria', cucina: 'credenza', camera: 'libreria' }; // a volte un mobile in più
 /* luoghi speciali: edifici trasformati, con bottino e pericoli propri */
 const SPEC = {
   super: { n: 'Supermercato', sign: 'SUPERMERCATO', bg: '#b3261e', fg: '#fff6e0', wall: '#e4ecee', mat: 'plaster', floor: 'tiles', rooms: ['scaffale', 'frigo', 'scaffale', 'scaffale', 'frigo'], loot: 'super', z: [3, 5], col: '#ff5a4a', ic: 'S' },
@@ -824,10 +825,10 @@ const roadZ = (cx, cz) => mod(cx, SG) === 0 || (settlementAt(cx, cz) === 'city' 
 const GROUND = TOON ? { forest: ['#4f8a34', '#447a2e', '#5e9a3c'], field: ['#7aa83e', '#8ab448', '#9a9a48'], town: ['#7a9a50', '#8aa458', '#8a8a5a'], lake: ['#6a9a3e', '#7aaa46', '#a8a060'] } : { forest: ['#3d4f26', '#33441f', '#4a5a2c'], field: ['#62722f', '#72803a', '#55642a'], town: ['#5f6648', '#6b7050', '#585e42'], lake: ['#55662f', '#627236', '#7a7a50'] };
 
 /* --- case --- */
-const HKD = { villa: [14, 11], campagna: [13, 10], palazzina: [16, 12] };
+const HKD = { villa: [15, 13], campagna: [14.5, 12.5], palazzina: [17, 14] };
 function genHouse(ch, r, hx, hz, rot, id, garage, spec, zroad, kind) {
   const SP = spec && SPEC[spec], big = spec === 'super' || spec === 'militare' || spec === 'motel'; if (SP || garage) kind = null;
-  const W = kind ? HKD[kind][0] : garage ? 6 : big ? 12 : (r() < .5 ? 9 : 10), D = kind ? HKD[kind][1] : garage ? 6 : big ? 9.5 : (r() < .5 ? 7.5 : 8.5), H = SP && !garage ? 3 : 2.6, TH = .2;
+  const W = kind ? HKD[kind][0] : garage ? 6 : big ? 12 : (r() < .5 ? 10.5 : 11.5), D = kind ? HKD[kind][1] : garage ? 6 : big ? 9.5 : (r() < .5 ? 9 : 10), H = SP && !garage ? 3 : 2.6, TH = .2;
   let wc = [['#efe6d2', '#6b3a2a'], ['#dfe6da', '#4a4a4e'], ['#f0d8c4', '#4a3a2e'], ['#ffffff', '#7a5a3a']][(r() * 4) | 0];
   let wallM = !garage && r() < .35 ? 'brick' : 'plaster';
   if (SP) { wc = [SP.wall, '#4a4a4e']; wallM = SP.mat; }
@@ -853,16 +854,16 @@ function genHouse(ch, r, hx, hz, rot, id, garage, spec, zroad, kind) {
     rooms.push({ t: 'garage', x0: X0, x1: X1, z0: Z0, z1: Z1 });
     gaps.push({ x: 0, z: Z1, w: 2.6, ext: 1 });
   } else if (kind === 'villa') {
-    const sx = X0 + W * (.52 + r() * .06), lz = Z0 + D * .45, z1 = Z0 + D * .36, z2 = Z0 + D * .62, lc = (X0 + sx) / 2;
-    rooms.push({ t: 'soggiorno', x0: X0, x1: sx, z0: lz, z1: Z1 }, { t: 'cucina', x0: X0, x1: sx, z0: Z0, z1: lz }, { t: 'camera', x0: sx, x1: X1, z0: z2, z1: Z1 }, { t: 'bagno', x0: sx, x1: X1, z0: z1, z1: z2 }, { t: 'camera', x0: sx, x1: X1, z0: Z0, z1: z1 });
-    gaps.push({ x: lc, z: Z1, w: 1.5, ext: 1 }, { x: lc - 1, z: lz, w: 1.5 }, { x: sx, z: (z2 + Z1) / 2, w: 1.3, v: 1 }, { x: sx, z: (lz + z2) / 2 + .1, w: 1.1, v: 1 }, { x: sx, z: (Z0 + z1) / 2, w: 1.3, v: 1 });
+    const sx = X0 + W * (.52 + r() * .06), lz = Z0 + D * .45, zb = Z0 + D * .4, lc = (X0 + sx) / 2;
+    rooms.push({ t: 'soggiorno', x0: X0, x1: sx, z0: lz, z1: Z1 }, { t: 'cucina', x0: X0, x1: sx, z0: Z0, z1: lz }, { t: 'camera', x0: sx, x1: X1, z0: zb, z1: Z1 }, { t: 'bagno', x0: sx, x1: X1, z0: Z0, z1: zb });
+    gaps.push({ x: lc, z: Z1, w: 1.5, ext: 1 }, { x: lc - 1, z: lz, w: 1.5 }, { x: sx, z: (zb + Z1) / 2, w: 1.3, v: 1 }, { x: sx, z: (Z0 + zb) / 2, w: 1.2, v: 1 });
     if (r() < .6) gaps.push({ x: lc + 1, z: Z0, w: 1.3, ext: 1 });
-    wallLine('x', lz, X0, sx); wallLine('z', sx, Z0, Z1); wallLine('x', z2, sx, X1); wallLine('x', z1, sx, X1);
+    wallLine('x', lz, X0, sx); wallLine('z', sx, Z0, Z1); wallLine('x', zb, sx, X1);
   } else if (kind === 'campagna') {
-    const sx = X0 + W * .5, lz = Z0 + D * .5, mx = sx + (X1 - sx) * .55, lc = (X0 + sx) / 2;
-    rooms.push({ t: 'soggiorno', x0: X0, x1: sx, z0: lz, z1: Z1 }, { t: 'cucina', x0: X0, x1: sx, z0: Z0, z1: lz }, { t: 'camera', x0: sx, x1: X1, z0: lz, z1: Z1 }, { t: 'bagno', x0: sx, x1: mx, z0: Z0, z1: lz }, { t: 'ripostiglio', x0: mx, x1: X1, z0: Z0, z1: lz });
-    gaps.push({ x: lc, z: Z1, w: 1.5, ext: 1 }, { x: lc, z: Z0, w: 1.3, ext: 1 }, { x: lc, z: lz, w: 1.5 }, { x: sx, z: (lz + Z1) / 2, w: 1.3, v: 1 }, { x: sx, z: (Z0 + lz) / 2, w: 1.1, v: 1 }, { x: (mx + X1) / 2, z: lz, w: 1.1 });
-    wallLine('x', lz, X0, X1); wallLine('z', sx, Z0, Z1); wallLine('z', mx, Z0, lz);
+    const sx = X0 + W * .5, lz = Z0 + D * .5, lc = (X0 + sx) / 2;
+    rooms.push({ t: 'soggiorno', x0: X0, x1: sx, z0: lz, z1: Z1 }, { t: 'cucina', x0: X0, x1: sx, z0: Z0, z1: lz }, { t: 'camera', x0: sx, x1: X1, z0: lz, z1: Z1 }, { t: r() < .5 ? 'bagno' : 'ripostiglio', x0: sx, x1: X1, z0: Z0, z1: lz });
+    gaps.push({ x: lc, z: Z1, w: 1.5, ext: 1 }, { x: lc, z: Z0, w: 1.3, ext: 1 }, { x: lc, z: lz, w: 1.5 }, { x: sx, z: (lz + Z1) / 2, w: 1.3, v: 1 }, { x: sx, z: (Z0 + lz) / 2, w: 1.2, v: 1 });
+    wallLine('x', lz, X0, X1); wallLine('z', sx, Z0, Z1);
   } else if (kind === 'palazzina') {
     const lz = Z0 + D * .5;
     for (const hs of [-1, 1]) { const xa = hs < 0 ? X0 : 0, xb = hs < 0 ? 0 : X1, sx = xa + (xb - xa) * .55, lc = (xa + sx) / 2;
@@ -912,7 +913,7 @@ function genHouse(ch, r, hx, hz, rot, id, garage, spec, zroad, kind) {
   const gapPts = gaps.map(g => ({ x: g.x, z: g.z }));
   const rectPt = (rc, p) => Math.hypot(Math.max(0, Math.abs(p.x - rc.x) - rc.hx), Math.max(0, Math.abs(p.z - rc.z) - rc.hz));
   for (const rm of rooms) {
-    for (const k of SP ? SP.rooms : ROOMS[rm.t]) {
+    for (const k of SP ? SP.rooms : ROOMS_X[rm.t] && vr() < .3 ? ROOMS[rm.t].concat(ROOMS_X[rm.t]) : ROOMS[rm.t]) {
       const F = FURN[k];
       for (let tries = 0; tries < 14; tries++) {
         let x, z, ry, hx, hzz;
@@ -925,6 +926,7 @@ function genHouse(ch, r, hx, hz, rot, id, garage, spec, zroad, kind) {
         const rc = { x, z, hx, hz: hzz };
         if (x - hx < rm.x0 || x + hx > rm.x1 || z - hzz < rm.z0 || z + hzz > rm.z1) continue;
         if (gapPts.some(p => rectPt(rc, p) < 1.05)) continue;
+        if (wins.some(w => rectPt(rc, { x: w.lx, z: w.lz }) < 1)) continue; // le finestre restano libere
         if (placed.some(o => Math.abs(o.x - x) < o.hx + hx + .08 && Math.abs(o.z - z) < o.hz + hzz + .08)) continue;
         placed.push(rc);
         M4.compose(V3.set(x, 0, z), Q.setFromEuler(E.set(0, ry, 0)), SC.set(1, 1, 1));
@@ -1022,7 +1024,7 @@ function genChunk(cx, cz) {
   // case
   const hid = () => cx + ',' + cz + ',h' + ch.houses.length;
   const sr = rng(hi(cx, cz, G.seed + 911)), far = Math.hypot(cx, cz) > 2.5;
-  if (spawn0) { genHouse(ch, r, 9.5, -9, 0, hid()); occ.push({ x: 9.5, z: -9, hx: 6, hz: 5.5 }); }
+  if (spawn0) { genHouse(ch, r, 9.5, -9.5, 0, hid()); occ.push({ x: 9.5, z: -9.5, hx: 7, hz: 6.5 }); }
   else if (biome === 'town' && (rX ^ rZ)) {
     const st = settlementAt(cx, cz), along = rX;
     let shop = along && sr() < (st === 'city' ? .65 : .35) ? ['super', 'farmacia', 'farmacia', 'ferramenta', 'ferramenta', 'polizia'][(sr() * 6) | 0] : null;
@@ -1031,8 +1033,8 @@ function genChunk(cx, cz) {
       const kind = st === 'city' ? (r() < .6 ? 'palazzina' : 'villa') : (r() < .7 ? 'villa' : 'campagna'), garage = !shop && r() < .08;
       const sp = !garage && shop; if (sp) shop = null;
       const [W2, D2] = sp ? [sp === 'super' ? 12 : 10, 9] : garage ? [6, 6] : HKD[kind];
-      const off = D2 / 2 + (sp || garage ? 4.2 : 5), a = (r() - .5) * 4;
-      const x = along ? ox + a : ox + side * (W2 / 2 + 5), z = along ? oz + side * off : oz + a + (r() - .5) * 2;
+      const off = D2 / 2 + (sp || garage ? 4.2 : 4.5), a = (r() - .5) * 3;
+      const x = along ? ox + a : ox + side * (W2 / 2 + 4.5), z = along ? oz + side * off : oz + a + (r() - .5) * 2;
       if (!ok(x, z, 0)) continue;
       genHouse(ch, r, x, z, side > 0 ? 1 : 0, hid(), garage, sp, !along, sp || garage ? null : kind);
       occ.push({ x, z, hx: W2 / 2 + 3, hz: D2 / 2 + 4.5 });
@@ -1470,7 +1472,7 @@ function renderDetail() {
 }
 function useItem(s, i) {
   if (s.id === 'pile') { const w = watch() || G.inv.find(x => x && x.id === 'smartwatch'); if (!w) { toast('Non hai uno smartwatch da ricaricare'); return; } if ((w.b || 0) >= 99) { toast('Lo smartwatch è già carico'); return; } w.b = Math.min(100, (w.b || 0) + 50); s.n--; if (!s.n) { G.inv[i] = null; sel = null; } toast('⌚ Smartwatch al ' + Math.round(w.b) + '%', '#6ad0ff'); SFX.pickup(); return; }
-  const u = IT[s.id].use, p = G.p;
+  const u = IT[s.id].use, p = G.p; if (G.tut && u && (u.hun || u.thi)) G.tut.eat = 1;
   if (s.id === 'acqua' && G.mode === 'storia') SF().drink = 1;
   p.hp = Math.min(100, p.hp + (u.hp > 0 && hasBook('soccorso') && (s.id === 'bende' || s.id === 'medkit') ? u.hp * 2 : (u.hp || 0))); p.hun = Math.min(100, p.hun + (u.hun || 0)); p.thi = Math.min(100, p.thi + (u.thi || 0));
   (s.id === 'acqua' ? SFX.drink : SFX.eat)(); s.n--; if (!s.n) { G.inv[i] = null; sel = null; } toast(s.id === 'acqua' ? 'Bevi' : u.hp > 0 ? 'Ti curi le ferite' : 'Mangi'); bars();
@@ -1505,7 +1507,7 @@ $('pbody').addEventListener('click', e => {
   if (b.dataset.craft) {
     const r = RECIPES.find(x => x.id === b.dataset.craft); if (!hasAll(r.c) || (r.bench && !nearBench()) || (r.book && !hasBook(r.book)) || (r.fire && !nearFlame(4))) return;
     if (IT[r.id].st === 1 && G.inv.indexOf(null) < 0 && !Object.keys(r.c).some(k => count(k) === r.c[k])) { toast('Non hai spazio', '#ff6a5a'); return; }
-    for (const k in r.c) take(k, r.c[k]); SFX.craft(); gainXP(2);
+    for (const k in r.c) take(k, r.c[k]); SFX.craft(); gainXP(2); if (G.tut && r.id === 'ascia') G.tut.ax = 1;
     const left = addItem(r.id, r.n || 1); if (left) toast('Inventario pieno: ' + IT[r.id].n + ' persa', '#ff6a5a'); else toast(IT[r.id].n + ' pronta');
     noise(G.p.x, G.p.z, 3, false); renderPanel(); save(); return;
   }
@@ -1546,8 +1548,8 @@ $('hotbar').addEventListener('click', e => {
   hotSig = ''; hotbar(); save();
 });
 /* --- pausa e impostazioni --- */
-const SET = Object.assign({ q: 'media', sens: 1, dist: 1, vol: .8, mus: .6, view: 'spalla', sndfx: true, aim: 'assistita', joy: 'mobile', vib: true }, (() => { try { return JSON.parse(localStorage.getItem('zm_settings')) || {}; } catch (_) { return {}; } })());
-if (SET.aimV !== 2) { SET.aim = 'assistita'; SET.aimV = 2; } // si torna alla mira automatica sul più vicino
+const SET = Object.assign({ q: 'media', sens: 1, dist: 1.4, vol: .8, mus: .6, view: 'spalla', sndfx: true, aim: 'assistita', joy: 'mobile', vib: true }, (() => { try { return JSON.parse(localStorage.getItem('zm_settings')) || {}; } catch (_) { return {}; } })());
+if (SET.distV !== 1) { SET.dist = 1.4; SET.distV = 1; } if (SET.aimV !== 2) { SET.aim = 'assistita'; SET.aimV = 2; } // si torna alla mira automatica sul più vicino
 S.pitch = SET.view === 'alto' ? 1 : 0;
 function applySettings() {
   const dpr = devicePixelRatio || 1;
@@ -1682,19 +1684,22 @@ function blood(x, z) { FX.burst(x, 1.15, z, '#8a0e0a', 8, 2.6, 2.4); }
 /* ===== SCAVALCARE E SCHIVARE ===== */
 const lowCol = c => c.low || c.car; // solo staccionate e auto: i piccoli oggetti si aggirano, non si saltano
 function lowAt(x, z) { const e = { x, z }; for (const ch of chunks.values()) { if (Math.abs(ch.ox - x) > CS || Math.abs(ch.oz - z) > CS) continue; for (const c of ch.col) if (lowCol(c) && pushOut({ x, z }, .12, c)) return c; } for (const c of carCols()) if (pushOut({ x, z }, .12, c)) return c; return null; }
-function tryVault(bx, bz, px0, pz0) {
-  if (S.vaultCd > G.t) return; const p = G.p, d = S.mdir; if (!d) return;
-  const dl = Math.hypot(d.x, d.z) || 1, dx = d.x / dl, dz = d.z / dl;
-  // finestra aperta: entri o esci saltando dentro
-  const w = nearWin(p, .95);
-  if (w && barrHp(w) <= 0 && !w.sealed) { const inH = !!S.inside, tx = inH ? w.ox : w.ix, tz = inH ? w.oz : w.iz, vx = tx - p.x, vz = tz - p.z, vd = Math.hypot(vx, vz); if (vd > .3 && (vx * dx + vz * dz) / vd > .55 && !blockedAt(tx, tz, .3)) return startVault(tx, tz, .6); }
-  if (Math.hypot(bx, bz) < .03) { S.vPush = 0; return; } // non stai spingendo contro niente
-  S.vPush = (S.vPush || 0) + 1; if (S.vPush < 4) return; S.vPush = 0; // devi spingerci contro per un attimo, non solo sfiorarlo
-  const c = lowAt(p.x + dx * .6, p.z + dz * .6); if (!c) return;
+function vaultTarget() {
+  const p = G.p; if (S.drive || S.search || S.build || S.dead || S.vault || S.dodge) return null;
+  // finestra aperta (non barricata): salti dall'altra parte, solo se non c'è niente dietro
+  const w = nearWin(p, 1.25);
+  if (w && barrHp(w) <= 0 && !w.sealed) { const inH = Math.hypot(w.ix - p.x, w.iz - p.z) < Math.hypot(w.ox - p.x, w.oz - p.z), tx = inH ? w.ox : w.ix, tz = inH ? w.oz : w.iz; if (Math.hypot(tx - p.x, tz - p.z) > .3 && !blockedAt(tx, tz, .3) && !blockedAt((tx + w.x) / 2, (tz + w.z) / 2, .12)) return { x: tx, z: tz, dur: .6, win: 1 }; }
+  // staccionata o auto davanti a te (direzione in cui guardi, poi un po' di lato)
   const hp0 = houseAt(p.x, p.z);
-  for (let L = 1.1; L <= 3.2; L += .3) { const lx = p.x + dx * L, lz = p.z + dz * L; if (!blockedAt(lx, lz, .38) && houseAt(lx, lz) === hp0) return startVault(lx, lz, c.car ? .62 : .5); }
+  for (const da of [0, .45, -.45, .9, -.9]) {
+    const a = p.rot + da, dx = Math.sin(a), dz = Math.cos(a); let c = null;
+    for (const r of [.45, .7, .95]) { c = lowAt(p.x + dx * r, p.z + dz * r); if (c) break; } if (!c) continue;
+    for (let L = 1.1; L <= 3.2; L += .3) { const lx = p.x + dx * L, lz = p.z + dz * L; if (!blockedAt(lx, lz, .38) && houseAt(lx, lz) === hp0) return { x: lx, z: lz, dur: c.car ? .62 : .5 }; }
+  }
+  return null;
 }
-function startVault(x, z, dur) { const p = G.p; S.vault = { x0: p.x, z0: p.z, x1: x, z1: z, t: 0, dur }; S.vaultCd = G.t + .4; S.inv = Math.max(S.inv || 0, dur * .6); SFX.swing && SFX.swing(); noise(p.x, p.z, 4, false); if (!G.tipVault) { G.tipVault = 1; toast('Corri contro staccionate, auto e finestre aperte per scavalcarle', '#9fd67a'); } }
+function doVault() { if ((S.vaultCd || 0) > G.t) return; const v = vaultTarget(); if (!v) return; cancelSearch(); setAutoRun && S.autoRun && setAutoRun(false); startVault(v.x, v.z, v.dur); S.vt = null; }
+function startVault(x, z, dur) { const p = G.p; S.vault = { x0: p.x, z0: p.z, x1: x, z1: z, t: 0, dur }; S.vaultCd = G.t + dur + .35; S.inv = Math.max(S.inv || 0, dur * .6); SFX.swing && SFX.swing(); noise(p.x, p.z, 4, false); }
 function dodge() {
   if (!G || S.dead || S.paused || S.drive || S.search || S.vault || S.dodge || (S.dodgeCd || 0) > 0) return;
   const p = G.p; let d = S.mdir || S.lastDir; let dx, dz; if (d) { const l = Math.hypot(d.x, d.z) || 1; dx = d.x / l; dz = d.z / l; } else { dx = -Math.sin(p.rot); dz = -Math.cos(p.rot); }
@@ -1812,7 +1817,7 @@ function act() {
   if (c.k === 'chop') { SFX.chop(); FX.burst(R.x + (G.p.x - R.x) * .25, 1.2, R.z + (G.p.z - R.z) * .25, '#9a6a3a', 6, 2.2, 2); const ax = w && w.tool === 'axe'; if (!ax) { S.cd = .8; if (!S.tipAxe) { S.tipAxe = 1; toast('A mani nude raccogli solo qualche ramo: serve un\'ascia', '#ffd36a'); } if (RND() < .4) gain('legno', 1, R.x, R.z, 2.5); noise(p.x, p.z, 3, false); return; } gainXP(1); const n = 2; if (gain('legno', n, R.x, R.z, 2.5)) { R.hp -= n; wear(); } noise(p.x, p.z, 6, true); if (R.hp <= 0) { SFX.fell(); R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
   else if (c.k === 'mine') { SFX.stone(); FX.burst(R.x + (G.p.x - R.x) * .3, .6, R.z + (G.p.z - R.z) * .3, '#9a9a94', 6, 2.4, 2.2); const pk = w && w.tool === 'pick'; if (!pk) { S.cd = .8; if (!S.tipPick) { S.tipPick = 1; toast('A mani nude raccogli solo qualche sasso: serve un piccone', '#ffd36a'); } if (RND() < .4) gain('pietra', 1, R.x, R.z, 1.5); noise(p.x, p.z, 3, false); return; } gainXP(1); const n = G.eq.mano.id === 'picconef' ? 3 : 2; if (gain('pietra', n, R.x, R.z, 1.5)) { R.hp -= n; wear(); } noise(p.x, p.z, 7, true); if (R.hp <= 0) { R.alive = false; G.taken[R.id] = G.t; setInst(R, false); } }
   else if (c.k === 'pick') { SFX.rustle(); if (gain('bacche', 2 + ((RND() * 2) | 0), R.x, R.z, 1.4)) { R.berries = false; G.taken[R.id] = G.t; setInst(R, false, true); } noise(p.x, p.z, 1.5, false); }
-  else if (c.k === 'drink') { if (G.mode === 'storia') SF().drink = 1; SFX.drink(); p.thi = Math.min(100, p.thi + 22); floater(p.x, 2.2, p.z, '+sete', '#5fb0d9'); S.cd = .7; noise(p.x, p.z, 2, false); }
+  else if (c.k === 'drink') { if (G.tut) G.tut.eat = 1; if (G.mode === 'storia') SF().drink = 1; SFX.drink(); p.thi = Math.min(100, p.thi + 22); floater(p.x, 2.2, p.z, '+sete', '#5fb0d9'); S.cd = .7; noise(p.x, p.z, 2, false); }
 }
 function setSpawn(tg) { if (!tg) return; const was = G.spawn; G.spawn = { x: tg.x + .9, z: tg.z + .9 }; if (!was || Math.hypot(was.x - G.spawn.x, was.z - G.spawn.z) > 1.5) toast('🛏️ Punto di rinascita impostato', '#9fd67a'); }
 function sleep(tg) {
@@ -1840,7 +1845,7 @@ function roll(k) {
   return out;
 }
 function finishSearch(c) {
-  S.search = null; bA.style.setProperty('--p', 0); S.hold = false;
+  S.search = null; bA.style.setProperty('--p', 0); S.hold = false; if (G.tut) G.tut.f = 1;
   if (c.force) { forceHouse(c.force); return; }
   G.cont[c.id] = c.looted && RND() < .75 ? [] : roll(c.k);
   if (c.sealed) for (const s2 of roll(c.k)) addTo(G.cont[c.id], s2.id, s2.n, 6);
@@ -2030,7 +2035,7 @@ function portModel(n) {
 function dlgFrame(n, text, opts, title, tag, emo) {
   const fresh = !DLG; DLG = { n, opts, a: fresh ? null : DLG.a, tw: { s: text, i: 0 } };
   $('dName').textContent = title; $('dTag').textContent = tag;
-  const hasP = n && portModel(n); $('dCv').hidden = !hasP; $('dEmo').hidden = !!hasP; $('dEmo').textContent = emo || '❔';
+  const hasP = n && portModel(n); $('dCv').hidden = !hasP; $('dEmo').hidden = !!hasP; $('dEmo').innerHTML = ZICO.svg(ZICO.EM[(emo || '❔').replace('\uFE0F', '')] || 'question');
   let tr = ''; if (n && n.lia) tr = '❤'.repeat(Math.min(5, 1 + (SF().liaTalk || 0))); else if (n && n.follow) tr = '❤'.repeat(Math.max(1, Math.round((n.mor ?? 70) / 20))); else if (n) { const m = Math.max(1, Math.min(5, (mem(n).talks || 0) + (mem(n).fed ? 2 : 0))); tr = '●'.repeat(m) + '○'.repeat(5 - m); }
   $('dTrust').textContent = tr; $('dTrust').title = n && n.follow ? 'Morale' : 'Fiducia'; $('dTrust').className = 'dtrust' + (n && (n.follow || n.lia) ? ' love' : '');
   $('dText').textContent = ''; $('dlg').classList.remove('done');
@@ -2043,9 +2048,10 @@ function dlgShow(n, text, opts) {
 }
 function sysDlg(title, tag, text, opts) { const m = /^(\p{Extended_Pictographic}️?)\s*/u.exec(title); dlgFrame(null, text, opts.map(([t2, f2, cls]) => ({ t: t2, f: f2, cls })), m ? title.slice(m[0].length) : title, tag, m ? m[1] : '📜'); }
 function dlgClose() { $('dlg').hidden = true; S.paused = false; DLG = null; hotSig = ''; if (!S.cineL) document.body.classList.remove('cine'); save(); }
+function voicePitch(n) { if (n.vp) return n.vp; let h = 0; for (const c of n.name || '') h = (h * 31 + c.charCodeAt(0)) % 997; const f = n.lia || FEM.has(n.name) ? 230 : n.type === 'bandit' ? 105 : 125; return n.vp = n.lia ? 260 : f * (.88 + (h % 25) / 100); }
 function dlgTick(dt) {
-  if (!DLG || !DLG.tw) return; const T2 = DLG.tw;
-  if (T2.i < T2.s.length) { const k0 = T2.i | 0; T2.i = Math.min(T2.s.length, T2.i + dt * 55); const k1 = T2.i | 0; if (k1 !== k0) { $('dText').textContent = T2.s.slice(0, k1); if (((k1 / 4) | 0) !== ((k0 / 4) | 0) && SFX.tick) SFX.tick(); } if (T2.i >= T2.s.length) $('dlg').classList.add('done'); }
+  if (!DLG || !DLG.tw) return; const T2 = DLG.tw; T2.vt = (T2.vt || 0) - dt;
+  if (T2.i < T2.s.length) { const k0 = T2.i | 0; T2.i = Math.min(T2.s.length, T2.i + dt * 55); const k1 = T2.i | 0; if (k1 !== k0) { $('dText').textContent = T2.s.slice(0, k1); if (DLG.n && SFX.voice) { const seg = T2.s.slice(k0, k1); if (T2.vt <= 0 && /[a-zàèéìòù]/i.test(seg)) { const v = (T2.s.slice(k1 - 1, k1 + 3).match(/[aeiouàèéìòù]/i) || ['a'])[0].normalize('NFD')[0].toLowerCase(); SFX.voice(voicePitch(DLG.n), v); T2.vt = .085 + Math.random() * .04; } } else if (((k1 / 4) | 0) !== ((k0 / 4) | 0) && SFX.tick) SFX.tick(); } if (T2.i >= T2.s.length) $('dlg').classList.add('done'); }
   if (PORT && DLG.n && !$('dCv').hidden) { PORT.c.mixer.update(dt); PORT.r.render(PORT.sc, PORT.cm); }
 }
 $('dlg').addEventListener('pointerdown', e => { if (e.target.closest('button') || !DLG || !DLG.tw) return; DLG.tw.i = DLG.tw.s.length; $('dText').textContent = DLG.tw.s; $('dlg').classList.add('done'); });
@@ -2118,6 +2124,7 @@ const pEnd = e => { if (e.pointerId === jid) { jid = null; if (jLockArm) { jLock
 cv.addEventListener('pointerup', pEnd); cv.addEventListener('pointercancel', pEnd);
 bA.addEventListener('pointerdown', e => { e.preventDefault(); S.hold = true; act(); });
 for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) bA.addEventListener(ev, () => S.hold = false);
+const bV = $('bVault'); bV.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); doVault(); });
 const bK = $('bAtk');
 bK.addEventListener('pointerdown', e => { e.preventDefault(); S.atk = true; attack(); });
 for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) bK.addEventListener(ev, () => S.atk = false);
@@ -2127,6 +2134,7 @@ addEventListener('keydown', e => {
   if (k === 'f' && !e.repeat) { S.hold = true; act(); }
   if (k === 'c' && !e.repeat) $('bSneak').click();
   if (k === 'shift' && !e.repeat) dodge();
+  if (k === 'v' && !e.repeat) doVault();
   if (k === 'q') S.yaw += .06; if (k === 'e') S.yaw -= .06;
   if (k === 'i' && !e.repeat) $('bag').hidden ? openPanel('inv') : closePanel();
   if (k === 'b' && !e.repeat) $('bag').hidden ? openPanel('build') : closePanel();
@@ -2175,7 +2183,7 @@ function step(dt) {
     S.noiseT -= dt; if (S.noiseT <= 0 && !S.sneak) { S.noiseT = .5; noise(p.x, p.z, (jm > .7 ? 6 : 4) * (G.eq.piedi ? .75 : 1) * (1 - .12 * sk('furtivita')), false); }
   }
   if (!moving) S.mdir = null;
-  if (S.drive) driveTick(dt, jx, jy); else if (!S.vault && !S.dodge) { const ix0 = p.x, iz0 = p.z; collide(p, .36, false); if (moving && S.mdir && S.mdir.run) tryVault(ix0 - p.x, iz0 - p.z, pre0x, pre0z); }
+  if (S.drive) driveTick(dt, jx, jy); else if (!S.vault && !S.dodge) { const ix0 = p.x, iz0 = p.z; collide(p, .36, false); }
   if (p.hp < (S.lhp ?? p.hp) - 2) { buzz(Math.min(90, 30 + (S.lhp - p.hp) * 2)); S.shake = Math.max(S.shake || 0, Math.min(.6, (S.lhp - p.hp) / 30 + .25)); const hf = $('hurtFx'); hf.style.transition = 'none'; hf.style.opacity = Math.min(.75, .35 + (S.lhp - p.hp) / 40); requestAnimationFrame(() => { hf.style.transition = 'opacity .5s ease-out'; hf.style.opacity = 0; }); } S.lhp = p.hp;
   S.cd -= dt; S.sw -= dt; S.hurt -= dt;
   if (S.hold && !S.build && S.ctx && S.ctx.k !== 'none') act();
@@ -2454,8 +2462,8 @@ function loop(now) {
   if (G && !S.paused) step(gdt);
   if (G) {
     light(t); animate(gdt, t); if (S.intro) introTick(dt); if (S.cineL) cineTick(dt); dlgTick(dt); FX.tick(dt); S.ppT = (S.ppT || 0) - dt; if (S.ppT <= 0) { S.ppT = .3; partyHUD(); } SKY.tick(dt, G.t % CYC); SENSE.tick(dt); SENSE.houseView(dt); renderPreview(dt);
-    S.uiT -= dt; if (S.uiT <= 0) { S.uiT = .2; bars(); hotbar(); if (S.ctx) { const k = S.ctx.k; if (bA.dataset.k !== k) { bA.dataset.k = k; bA.innerHTML = `<em>${CTXI[k]}</em><small>${LABEL[k]}</small>`; bA.classList.toggle('off', k === 'none'); } }
-      const wid = G.eq.mano ? G.eq.mano.id : 'pugni', am = weapon() && weapon().gun ? count('munizioni') : -1, sig = wid + '|' + am; if (bK.dataset.s !== sig) { bK.dataset.s = sig; bK.innerHTML = (wid === 'pugni' ? '<em>👊</em>' : ico(wid)) + (am >= 0 ? `<b class="ammo${am ? '' : ' no'}">${am}</b>` : ''); } }
+    S.uiT -= dt; if (S.uiT <= 0) { S.uiT = .2; bars(); hotbar(); { const v = S.vt = vaultTarget(), sh = !!v; if (bV.hidden === sh) { bV.hidden = !sh; if (sh && !G.tipVault2) { G.tipVault2 = 1; toast('Tocca SCAVALCA per saltare staccionate, auto e finestre aperte', '#9fd67a'); } } } if (S.ctx) { const k = S.ctx.k; if (bA.dataset.k !== k) { bA.dataset.k = k; bA.innerHTML = `<em>${CTXI[k]}</em><small>${LABEL[k]}</small>`; bA.classList.toggle('off', k === 'none'); } }
+      const wid = G.eq.mano ? G.eq.mano.id : 'pugni', am = weapon() && weapon().gun ? count('munizioni') : -1, sig = wid + '|' + am; if (bK.dataset.s !== sig) { bK.dataset.s = sig; bK.innerHTML = (wid === 'pugni' ? '<em>' + ZICO.svg('fist') + '</em>' : ico(wid)) + (am >= 0 ? `<b class="ammo${am ? '' : ' no'}">${am}</b>` : ''); } }
     S.mapT -= dt; if (S.mapT <= 0) { S.mapT = .3; drawMap(); }
     ren.render(scene, cam);
   }
@@ -3511,8 +3519,19 @@ function storyTick() {
   }
 }
 function storyObj() { const C = storyCh(); if (!C) return null; return C.obj.find(o => !o.chk()); }
-function storySig(sig) { const o = storyObj(); if (!o || !o.tgt) return; const t = o.tgt(); if (t) sig.unshift({ x: t[0], z: t[1], k: 'quest', known: true, s: 'quest' }); }
-function questLine() { const e = $('quest'); if (!e) return; const o = storyObj(); const txt = o ? '📖 ' + o.t + (o.cnt ? ' (' + o.cnt() + ')' : '') : ''; if (e.textContent !== txt) e.textContent = txt; e.hidden = !txt; }
+function storySig(sig) { const o = storyObj() || tutObj(); if (!o || !o.tgt) return; const t = o.tgt(); if (t) sig.unshift({ x: t[0], z: t[1], k: 'quest', known: true, s: 'quest' }); }
+/* primi minuti guidati (modalità libera ed estrema) */
+const nearRes = (k, max = 70) => { const p = G.p; let b = null, bd = max; for (const ch of chunks.values()) for (const R of ch.res) { if (R.k !== k || !R.alive) continue; const d = Math.hypot(R.x - p.x, R.z - p.z); if (d < bd) { bd = d; b = [R.x, R.z]; } } return b; };
+const nearCont = (max = 90) => { const p = G.p; let b = null, bd = max; for (const ch of chunks.values()) for (const c of ch.conts) { if (G.cont[c.id] || c.car || c.looted) continue; const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < bd) { bd = d; b = [c.ix, c.iz]; } } return b; };
+const TUT = [
+  { t: 'Apri lo zaino e mangia o bevi qualcosa', chk: () => G.tut.eat },
+  { t: 'Entra in una casa e fruga in un mobile', chk: () => G.tut.f, tgt: () => nearCont() },
+  { t: 'Raccogli 3 legno e 3 pietra', chk: () => (count('legno') >= 3 && count('pietra') >= 3) || G.tut.ax, cnt: () => Math.min(3, count('legno')) + Math.min(3, count('pietra')) + '/6', tgt: () => count('legno') < 3 ? nearRes('tree') : nearRes('rock') },
+  { t: "Crea un'ascia: Zaino → Crea", chk: () => G.tut.ax || count('ascia') || (G.eq.mano && G.eq.mano.id === 'ascia') },
+  { t: 'Accendi un falò per la notte: Zaino → Base', chk: () => builds.some(b => b.k === 'falo'), cnt: () => Math.min(5, count('legno')) + '/5 legno', tgt: () => count('legno') < 5 ? nearRes('tree') : null }
+];
+function tutObj() { if (!G.tut || G.tut.done || G.mode === 'storia') return null; while (G.tut.s < TUT.length && TUT[G.tut.s].chk()) { G.tut.s++; if (G.tut.s < TUT.length) { SFX.pickup && SFX.pickup(); toast('✔ Fatto! Prossimo obiettivo: ' + TUT[G.tut.s].t, '#9fe36a'); } } if (G.tut.s >= TUT.length) { G.tut.done = 1; SFX.levelup(); gainXP(30); sysDlg('✔ Sei pronto', 'Primi passi completati', 'Ora sai cavartela da solo. Esplora, trova un riparo sicuro e non farti sorprendere dalla notte.', [['Andiamo', () => dlgClose()]]); save(); return null; } const o = TUT[G.tut.s]; return { t: (G.tut.s + 1) + '/' + TUT.length + ' · ' + o.t, cnt: o.cnt, tgt: o.tgt && (() => (S.tgC && S.tgC.s === G.tut.s && G.t - S.tgC.t < 1 ? S.tgC.v : (S.tgC = { s: G.tut.s, t: G.t, v: o.tgt() }).v)) }; }
+function questLine() { const e = $('quest'); if (!e) return; const o = storyObj() || tutObj(); const txt = o ? '📖 ' + o.t + (o.cnt ? ' (' + o.cnt() + ')' : '') : ''; if (e.textContent !== txt) e.textContent = txt; e.hidden = !txt; }
 // pagine del registro: in tre luoghi diversi
 function pickPages() {
   const want = ['elicottero', 'campeggio', 'antenna', 'chiesa', 'torre', 'pozzo'], got = [], used = {};
@@ -4037,6 +4056,6 @@ const FX = (() => {
   return { tick, burst };
 })();
 /*</fx>*/
-window.ZM = { dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }
