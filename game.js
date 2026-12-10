@@ -2049,6 +2049,10 @@ function dlgShow(n, text, opts) {
 function sysDlg(title, tag, text, opts) { const m = /^(\p{Extended_Pictographic}️?)\s*/u.exec(title); dlgFrame(null, text, opts.map(([t2, f2, cls]) => ({ t: t2, f: f2, cls })), m ? title.slice(m[0].length) : title, tag, m ? m[1] : '📜'); }
 function dlgClose() { $('dlg').hidden = true; S.paused = false; DLG = null; hotSig = ''; if (!S.cineL) document.body.classList.remove('cine'); save(); }
 function voicePitch(n) { if (n.vp) return n.vp; let h = 0; for (const c of n.name || '') h = (h * 31 + c.charCodeAt(0)) % 997; const f = n.lia || FEM.has(n.name) ? 230 : n.type === 'bandit' ? 105 : 125; return n.vp = n.lia ? 260 : f * (.88 + (h % 25) / 100); }
+/* voci anche nei sottotitoli delle scene (intro, falò, ecc.) */
+let BAB = null;
+function babble(who, text) { if (!text) { BAB = null; return; } const n = who && typeof who === 'object' ? who : npcs.find(m => m.name === who); const pitch = n ? voicePitch(n) : who === 'Lia' ? 260 : who === 'Tu' ? 140 : FEM.has(who) ? 225 : 120; BAB = { s: text, i: 0, vt: 0, pitch }; }
+function babTick(dt) { if (!BAB || !SFX.voice) return; const k0 = BAB.i | 0; BAB.i += dt * 55; BAB.vt -= dt; const k1 = Math.min(BAB.s.length, BAB.i | 0); if (k1 >= BAB.s.length) { BAB = null; return; } if (BAB.vt <= 0 && /[a-zàèéìòù]/i.test(BAB.s.slice(k0, k1 + 1))) { const v = (BAB.s.slice(k1, k1 + 4).match(/[aeiouàèéìòù]/i) || ['a'])[0].normalize('NFD')[0].toLowerCase(); SFX.voice(BAB.pitch, v); BAB.vt = .085 + Math.random() * .04; } }
 function dlgTick(dt) {
   if (!DLG || !DLG.tw) return; const T2 = DLG.tw; T2.vt = (T2.vt || 0) - dt;
   if (T2.i < T2.s.length) { const k0 = T2.i | 0; T2.i = Math.min(T2.s.length, T2.i + dt * 55); const k1 = T2.i | 0; if (k1 !== k0) { $('dText').textContent = T2.s.slice(0, k1); if (DLG.n && SFX.voice) { const seg = T2.s.slice(k0, k1); if (T2.vt <= 0 && /[a-zàèéìòù]/i.test(seg)) { const v = (T2.s.slice(k1 - 1, k1 + 3).match(/[aeiouàèéìòù]/i) || ['a'])[0].normalize('NFD')[0].toLowerCase(); SFX.voice(voicePitch(DLG.n), v); T2.vt = .085 + Math.random() * .04; } } else if (((k1 / 4) | 0) !== ((k0 / 4) | 0) && SFX.tick) SFX.tick(); } if (T2.i >= T2.s.length) $('dlg').classList.add('done'); }
@@ -2461,7 +2465,7 @@ function loop(now) {
   const gdt = S.hitstop > 0 ? (S.hitstop -= dt, dt * .08) : dt;
   if (G && !S.paused) step(gdt);
   if (G) {
-    light(t); animate(gdt, t); if (S.intro) introTick(dt); if (S.cineL) cineTick(dt); dlgTick(dt); FX.tick(dt); S.ppT = (S.ppT || 0) - dt; if (S.ppT <= 0) { S.ppT = .3; partyHUD(); } SKY.tick(dt, G.t % CYC); SENSE.tick(dt); SENSE.houseView(dt); renderPreview(dt);
+    light(t); animate(gdt, t); if (S.intro) introTick(dt); if (S.cineL) cineTick(dt); dlgTick(dt); babTick(dt); FX.tick(dt); S.ppT = (S.ppT || 0) - dt; if (S.ppT <= 0) { S.ppT = .3; partyHUD(); } SKY.tick(dt, G.t % CYC); SENSE.tick(dt); SENSE.houseView(dt); renderPreview(dt);
     S.uiT -= dt; if (S.uiT <= 0) { S.uiT = .2; bars(); hotbar(); { const v = S.vt = vaultTarget(), sh = !!v; if (bV.hidden === sh) { bV.hidden = !sh; if (sh && !G.tipVault2) { G.tipVault2 = 1; toast('Tocca SCAVALCA per saltare staccionate, auto e finestre aperte', '#9fd67a'); } } } if (S.ctx) { const k = S.ctx.k; if (bA.dataset.k !== k) { bA.dataset.k = k; bA.innerHTML = `<em>${CTXI[k]}</em><small>${LABEL[k]}</small>`; bA.classList.toggle('off', k === 'none'); } }
       const wid = G.eq.mano ? G.eq.mano.id : 'pugni', am = weapon() && weapon().gun ? count('munizioni') : -1, sig = wid + '|' + am; if (bK.dataset.s !== sig) { bK.dataset.s = sig; bK.innerHTML = (wid === 'pugni' ? '<em>' + ZICO.svg('fist') + '</em>' : ico(wid)) + (am >= 0 ? `<b class="ammo${am ? '' : ' no'}">${am}</b>` : ''); } }
     S.mapT -= dt; if (S.mapT <= 0) { S.mapT = .3; drawMap(); }
@@ -3378,7 +3382,7 @@ function introTick(dt) {
   const I = G.intro; if (!I || I.done) return; I.t += dt; const t = I.t, p = G.p, cp = introNpc('roccaCapo'), gd = introNpc('roccaGuardia'); if (cp) cp.d = 5; if (gd) gd.d = 5;
   // battute
   const L2 = introLines(I.normal); let cur = null; for (const l of L2) if (t >= l[0]) cur = l;
-  if (cur && I.line !== cur[0]) { I.line = cur[0]; $('cSp').textContent = cur[1]; $('cTx').textContent = cur[2]; $('cSub').hidden = !cur[2]; if (cur[1] === 'Il Capo' && cp) playA(cp.c, cur[0] > 6 ? 'no' : 'talk', .2, true, true); if (cur[1] === 'Tu') playA(hero, 'talk', .2, true, true); if (cur[1].startsWith('Guardia') && gd) playA(gd.c, 'talk', .2, true, true); }
+  if (cur && I.line !== cur[0]) { I.line = cur[0]; $('cSp').textContent = cur[1]; $('cTx').textContent = cur[2]; babble(cur[1] === 'Il Capo' ? cp : cur[1].startsWith('Guardia') ? gd : cur[1], cur[2]); $('cSub').hidden = !cur[2]; if (cur[1] === 'Il Capo' && cp) playA(cp.c, cur[0] > 6 ? 'no' : 'talk', .2, true, true); if (cur[1] === 'Tu') playA(hero, 'talk', .2, true, true); if (cur[1].startsWith('Guardia') && gd) playA(gd.c, 'talk', .2, true, true); }
   // il Capo e la guardia
   if (cp) { cp.x = ROCCA.gx; cp.z = ROCCA.gz - 6.4; cp.rot = 0; }
   if (gd) {
@@ -3930,7 +3934,7 @@ function cineLines(lines, onEnd, fn) { S.cineL = { lines, i: -1, t: 0, onEnd, fn
 function cineTick(dt) {
   const C = S.cineL; if (!C) return; C.t -= dt;
   if (C.t <= 0) { C.i++; const L2 = C.lines[C.i]; if (!L2) { S.cineL = null; $('cSub').hidden = true; $('cine').hidden = true; $('cSkip').hidden = false; document.body.classList.remove('cine'); S.paused = false; C.onEnd && C.onEnd(); return; }
-    $('cSp').textContent = L2[0]; $('cTx').textContent = L2[1]; $('cSub').hidden = false; C.t = L2[2] || Math.max(2.6, L2[1].length * .055); if (L2[3]) L2[3](); }
+    $('cSp').textContent = L2[0]; $('cTx').textContent = L2[1]; $('cSub').hidden = false; babble(C.fn && C.fn.name === L2[0] ? C.fn : L2[0], L2[1]); C.t = L2[2] || Math.max(2.6, L2[1].length * .055); if (L2[3]) L2[3](); }
 }
 /* --- la notte al fuoco --- */
 function liaFire(n, onEnd) {
@@ -4056,6 +4060,6 @@ const FX = (() => {
   return { tick, burst };
 })();
 /*</fx>*/
-window.ZM = { barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }
