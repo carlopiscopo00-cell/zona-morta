@@ -624,7 +624,7 @@ async function loadNature(GL) {
 }
 /* ===== ANIMALI ANIMATI: cervo, mucca, cane ===== */
 const ANM = {};
-const ANM_H = { cervo: 1.95, mucca: 1.55, cane: .8 };
+const ANM_H = { cervo: 1.95, mucca: 1.55, cane: .8, cavallo: 1.9 };
 async function loadAnimals(GL) {
   await Promise.all(Object.keys(ANM_H).map(k => new Promise(res => GL.load('assets/n/' + k + '.json', g => { const sc = g.scene; toonify(sc); sc.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
     sc.updateMatrixWorld(true); const b = new T.Box3().setFromObject(sc), s = b.getSize(new T.Vector3()); const clips = {}; for (const a of g.animations) clips[a.name.split('|').pop()] = a;
@@ -1624,7 +1624,7 @@ function context() {
   let best = null, bd = 1e9;
   if (S.drive) return { k: 'exit', tg: S.drive };
   for (const n of npcs) if (n.down != null && Math.hypot(n.x - p.x, n.z - p.z) < 2.2) return { k: 'revive', tg: n };
-  for (const n of npcs) { if (n.follow || n.down != null || n.hostile || n.stealing || (n.type === 'bandit' && !n.paid)) continue; const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 2.2 && d < bd) { bd = d; best = { k: 'talk', tg: n }; } } // ai compagni si parla dal loro ritratto
+  for (const n of npcs) { if (n.follow || n.down != null || n.hostile || n.stealing || n.type === 'bandit' || n.mount) continue; const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 2.2 && d < bd) { bd = d; best = { k: 'talk', tg: n }; } } // ai compagni si parla dal loro ritratto
   if (best) return best;
   bd = 2.4;
   for (const ch of chunks.values()) {
@@ -1664,7 +1664,7 @@ function context() {
 }
 
 /* ================= MIRA AUTOMATICA ================= */
-const isFoe = n => n.hostile || n.stealing || (n.type === 'bandit' && !n.paid);
+const isFoe = n => n.hostile || n.stealing || (n.type === 'bandit' && !n.follow);
 function wRange() { const w = weapon(); return w ? (w.gun && !count('munizioni') ? 1.6 : w.rng) : 1.6; }
 // sceglie il nemico: il più vicino, preferendo quello verso cui spingi il joystick
 function pickTarget(range) {
@@ -1806,7 +1806,7 @@ function act() {
     S.hold = false; return; }
   if (c.k === 'force') { S.hold = false; if (!count('spranga') && !(G.eq.mano && G.eq.mano.id === 'spranga')) { toast('Porta sbarrata. Serve una spranga per forzare le assi', '#ffb48a'); S.cd = .8; return; } startSearch(c.tg); return; }
   if (c.k === 'search') { startSearch(c.tg); return; }
-  if (c.k === 'open') { S.hold = false; if (!G.cont[c.tg.id]) G.cont[c.tg.id] = []; openContainer(c.tg, c.cap || 6); return; }
+  if (c.k === 'open') { S.hold = false; if (!G.cont[c.tg.id]) G.cont[c.tg.id] = []; if (c.tg.fav && FAVS) FAVS.opened = 1; openContainer(c.tg, c.cap || 6); return; }
   if (c.k === 'bench') { S.hold = false; openPanel('craft'); return; }
   if (c.k === 'table') { S.hold = false; openSkills(); return; }
   if (c.k === 'sleep') { S.hold = false; sleep(c.tg); return; }
@@ -1913,7 +1913,7 @@ function genEncounter(ch, cx, cz, ok, occ) {
   if (cx === 0 && cz === 0) return;
   const pickType = () => er() < .62 ? 'civ' : 'bandit';
   const id0 = cx + ',' + cz + ',n';
-  if (roll < .18 && ch.biome !== 'lake') {
+  if (roll < .05 && ch.biome !== 'lake') {
     for (let t = 0; t < 10; t++) {
       const x = ch.ox + (er() - .5) * (CS - 10), z = ch.oz + (er() - .5) * (CS - 10); if (!ok(x, z, 3.5)) continue;
       occ.push({ x, z, hx: 3.5 });
@@ -1929,7 +1929,7 @@ function genEncounter(ch, cx, cz, ok, occ) {
       }
       return;
     }
-  } else if (roll < .28 && (roadX(cx, cz) || roadZ(cx, cz))) {
+  } else if (roll < .075 && (roadX(cx, cz) || roadZ(cx, cz))) {
     const id = id0 + 'w'; if (G.npcGone[id] || npcs.some(q => q.id === id)) return;
     const type = pickType(), along = roadX(cx, cz), x = along ? ch.ox + (er() - .5) * 20 : ch.ox + 2, z = along ? ch.oz + 2 : ch.oz + (er() - .5) * 20;
     spawnNpc({ id, chunk: cx + ',' + cz, type, name: type === 'bandit' ? BANDIT_NAMES[(er() * BANDIT_NAMES.length) | 0] : NAMES[(er() * NAMES.length) | 0], x, z, hx: x, hz: z, roam: 1, weapon: type === 'bandit' ? 'mazza' : null });
@@ -1944,7 +1944,7 @@ function npcHit(n, dmg, byPlayer) {
   if (n.type === 'guard') { if (byPlayer) floater(n.x, 2.3, n.z, 'Ehi! Giù le mani!', '#ffb48a'); return; }
   if (n.follow && !byPlayer) dmg *= .6;
   n.hp -= dmg; n.hit = .2; floater(n.x, 2.3, n.z, '-' + Math.round(dmg), '#ffb48a');
-  if (byPlayer && n.type === 'bandit') npcs.forEach(q => { if (q.type === 'bandit' && Math.hypot(q.x - n.x, q.z - n.z) < 14) { q.hostile = true; q.sit = false; } });
+  if ((byPlayer || n.type === 'bandit') && n.type === 'bandit') npcs.forEach(q => { if (q.type === 'bandit' && Math.hypot(q.x - n.x, q.z - n.z) < 14) { q.hostile = true; q.sit = false; q.paid = false; if (q.mount) raidDismount(q); } });
   if (byPlayer && !n.hostile && !n.stealing) { n.hostile = true; n.follow = false; if (n.type !== 'bandit') toast(n.name + ' ora è ostile!', '#ff6a5a'); }
   if (n.down != null) { if (byPlayer) n.down -= 5; return; }
   if (n.lia) { if (n.hp < 25) n.hp = 60; return; }
@@ -1969,25 +1969,38 @@ function betray(n) {
   floater(n.x, 2.4, n.z, 'Grazie per le provviste!', '#ff6a5a'); hotSig = ''; saveFollowers(); save();
 }
 const followers = () => npcs.filter(n => n.follow);
-function saveFollowers() { if (G) G.followers = followers().map(n => ({ id: n.id, type: n.type, name: n.name, kind: n.kind, hp: Math.max(1, n.hp), max: n.max, weapon: n.weapon, mode: n.mode, betrayT: n.betrayT, inv: n.inv, mor: n.mor, miss: n.miss, lastMeal: n.lastMeal, lia: n.lia })); }
+function saveFollowers() { if (G) G.followers = followers().map(n => ({ id: n.id, type: n.type, name: n.name, kind: n.kind, hp: Math.max(1, n.hp), max: n.max, weapon: n.weapon, mode: n.mode, betrayT: n.betrayT, inv: n.inv, mor: n.mor, miss: n.miss, lastMeal: n.lastMeal, lia: n.lia, freeUntil: n.freeUntil })); }
 function updateNpcs(dt, night, hidden) {
-  const p = G.p, bench = builds.find(b => b.k === 'banco');
+  S.hiddenNow = hidden; const p = G.p, bench = builds.find(b => b.k === 'banco');
+  let bf = null, bw = null;
   for (let i = npcs.length - 1; i >= 0; i--) {
     const n = npcs[i], dx = p.x - n.x, dz = p.z - n.z, d = Math.hypot(dx, dz); n.d = d; n.cd -= dt; n.hit = (n.hit || 0) - dt;
     if (n.ride) continue;
+    if (n.mount) { n.x = n.mount.x; n.z = n.mount.z; n.rot = n.mount.rot; playA(n.c, 'pick', .3); continue; }
     if (n.down != null) { n.down -= dt; if (n.down <= 0) { n.down = null; npcDie(n); } continue; }
-    if (d > 60 && !n.follow) { if (n.stealing) G.npcGone[n.id] = 1; removeNpc(n); continue; }
+    if (d > 60 && !n.follow && !(n.raid && RAID)) { if (n.stealing) G.npcGone[n.id] = 1; removeNpc(n); continue; }
     let tx = null, tz = null, sp = 0, st = n.sit ? 'sit' : 'idle';
     let zt = null, zd = n.follow ? 9 : 6; for (const z of zs) { const q = Math.hypot(z.x - n.x, z.z - n.z); if (q < zd) { zd = q; zt = z; } }
     if (n.stealing) { const k = 1 / (d || 1); tx = n.x - dx * k * 5; tz = n.z - dz * k * 5; sp = 4.8; st = 'run'; }
     else if (n.type === 'bandit' && n.hostile) {
-      n.sit = false; tx = p.x; tz = p.z; sp = d > 2 ? 4.2 : 0; st = sp ? 'run' : 'idle';
-      if (d < 1.6) { n.rot = Math.atan2(dx, dz); if (n.cd <= 0) { n.cd = 1; n.atkT = .5; playA(n.c, 'attack', .08, true, true); n.c.acts.attack && (n.c.acts.attack.timeScale = 2.2); const dmg = Math.round(12 * takenMul()); p.hp -= dmg; S.hurt = .3; SFX.hurt(); floater(p.x, 2.2, p.z, '-' + dmg, '#ff6a5a'); cancelSearch(); noise(p.x, p.z, 6, false); } }
+      n.sit = false; let fo = null, fd = d - .8; for (const q of npcs) if (q.follow && q.down == null && !q.ride) { const qd = Math.hypot(q.x - n.x, q.z - n.z); if (qd < fd) { fd = qd; fo = q; } }
+      if (fo) { tx = fo.x; tz = fo.z; sp = fd > 1.6 ? 4.2 : 0; st = sp ? 'run' : 'idle'; if (fd < 1.7) { n.rot = Math.atan2(fo.x - n.x, fo.z - n.z); if (n.cd <= 0) { n.cd = 1.1; n.atkT = .5; playA(n.c, 'attack', .08, true, true); fo.hp -= 10; fo.hit = .2; floater(fo.x, 2.3, fo.z, '-10', '#ff9a8a'); if (fo.hp <= 0) downNpc(fo); } } }
+      else { tx = p.x; tz = p.z; sp = d > 2 ? 4.2 : 0; st = sp ? 'run' : 'idle'; }
+      if (!fo && d < 1.6) { n.rot = Math.atan2(dx, dz); if (n.cd <= 0) { n.cd = 1; n.atkT = .5; playA(n.c, 'attack', .08, true, true); n.c.acts.attack && (n.c.acts.attack.timeScale = 2.2); const dmg = Math.round(12 * takenMul()); p.hp -= dmg; S.hurt = .3; SFX.hurt(); floater(p.x, 2.2, p.z, '-' + dmg, '#ff6a5a'); cancelSearch(); noise(p.x, p.z, 6, false); } }
     } else if (n.type === 'bandit' && !n.paid) {
-      if (!n.alert && npcSees(n, d, night, hidden)) { n.alert = true; n.sit = false; floater(n.x, 2.5, n.z, '!', '#ff6a5a'); }
+      if (!n.alert && npcSees(n, d, night, hidden)) { n.alert = true; n.sit = false; floater(n.x, 2.5, n.z, '!', '#ff6a5a'); if (n.favGuard) npcs.forEach(q => { if (q.favGuard) { q.hostile = true; q.sit = false; } }); }
       if (n.alert) { if (d > 3.2) { tx = p.x; tz = p.z; sp = 3.2; st = 'walk'; } else if (!n.demanded) { n.demanded = true; S.hold = false; openDialog(n, 'demand'); } }
       else if (n.travel) { tx = n.x + n.travel.dx * 3; tz = n.z + n.travel.dz * 3; sp = 1.6; st = 'walk'; }
-    } else if (n.paid) { tx = n.hx + 30; tz = n.hz + 30; sp = 2; st = 'walk'; }
+    } else if (n.paid) { if (n.raid && RAID) { const v = raidHome(n); tx = v.x; tz = v.z; sp = 2.6; st = 'walk'; if (Math.hypot(v.x - n.x, v.z - n.z) < 1.6) raidBoard(n); } else { tx = n.hx + 30; tz = n.hz + 30; sp = 2; st = 'walk'; } }
+    else if (n.follow && !n.lia_off && (bf = npcs.find(q => q.type === 'bandit' && q.hostile && !q.mount && q.hp > 0 && Math.hypot(q.x - n.x, q.z - n.z) < 16))) {
+      // i compagni difendono il gruppo dai banditi
+      const bd2 = Math.hypot(bf.x - n.x, bf.z - n.z); n.sit = false; tx = bf.x; tz = bf.z; sp = bd2 > 1.5 ? 4.4 : 0; st = sp ? 'run' : 'idle';
+      if (bd2 < 1.7 && n.cd <= 0) { n.cd = .95; n.atkT = .5; playA(n.c, 'attack', .08, true, true); n.c.acts.attack && (n.c.acts.attack.timeScale = 2.4); n.rot = Math.atan2(bf.x - n.x, bf.z - n.z); npcHit(bf, (n.weapon ? 18 : 10) * ({ cacciatore: 1.4, poliziotto: 1.3 }[bio(n).job.k] || 1), false); SFX.hit(false); }
+    } else if (n.follow && (bw = npcs.find(q => q.type === 'bandit' && q.alert && !q.paid && !q.hostile && Math.hypot(q.x - p.x, q.z - p.z) < 10))) {
+      // banditi che minacciano: i compagni si mettono al tuo fianco, pronti
+      const sx = p.x + (bw.z - p.z) * .25 * (n.id.length % 2 ? 1 : -1), sz = p.z - (bw.x - p.x) * .25 * (n.id.length % 2 ? 1 : -1), sd = Math.hypot(sx - n.x, sz - n.z); if (sd > .8) { tx = sx; tz = sz; sp = 4.2; st = 'run'; } n.rot = Math.atan2(bw.x - n.x, bw.z - n.z);
+      if (!n.warned) { n.warned = 1; floater(n.x, 2.5, n.z, n.lia ? 'Stammi vicino!' : 'Ci sono io', '#9fd67a'); }
+    }
     else if (zt && (n.follow || zd < 4)) {
       n.sit = false; tx = zt.x; tz = zt.z; sp = zd > 1.4 ? 3.8 : 0; st = sp ? 'run' : 'idle';
       if (zd < 1.6 && n.cd <= 0) { n.cd = .9; n.atkT = .5; playA(n.c, 'attack', .08, true, true); n.c.acts.attack && (n.c.acts.attack.timeScale = 2.4); n.rot = Math.atan2(zt.x - n.x, zt.z - n.z); zt.hp -= (n.weapon ? 20 : 11) * (n.follow ? ({ cacciatore: 1.5, poliziotto: 1.25 }[bio(n).job.k] || 1) : 1); zt.hit = .18; if (zt.state !== 'chase') { zt.state = 'inv'; zt.tx = n.x; zt.tz = n.z; } noise(n.x, n.z, 5, false); if (zt.hp <= 0) killZombie(zt, false, true); }
@@ -2022,9 +2035,9 @@ function updateNpcs(dt, night, hidden) {
 }
 function animNpcs(dt) {
   for (const n of npcs) {
-    n.c.g.position.set(n.x, n.hit > 0 ? .1 : 0, n.z); n.c.g.rotation.y = n.rot;
+    n.c.g.position.set(n.x, n.mount ? .92 : n.hit > 0 ? .1 : 0, n.z); n.c.g.rotation.y = n.rot;
     if (n.d < 45) n.c.mixer.update(dt);
-    const show = n.d < 14 && !S.paused;
+    const show = n.d < 14 && !S.paused && !n.ride;
     if (show) {
       const col = n.hostile || n.stealing ? '#ff6a5a' : n.lia ? '#ffb0cc' : n.follow ? '#9fd67a' : n.type === 'bandit' && n.alert ? '#ffb48a' : '#efe6d2';
       const txt = n.name + (n.follow ? ' ★' : '');
@@ -2095,6 +2108,7 @@ function openDialog(n, mode) {
       { t: 'Rifiuta e combatti', cls: 'red', f: () => { npcs.filter(q => q.type === 'bandit' && Math.hypot(q.x - n.x, q.z - n.z) < 12).forEach(q => { q.hostile = true; q.sit = false; }); dlgClose(); toast('Preparati a combattere!', '#ff6a5a'); } }
     ]);
   }
+  if (n.type === 'bandit') return dlgShow(n, n.paid ? 'Hai già pagato. Ora sparisci, prima che cambi idea.' : 'Cosa guardi? Fila via.', [{ t: 'Vattene', f: dlgClose }, { t: 'Attaccali', cls: 'red', f: () => { npcs.filter(q => q.type === 'bandit' && Math.hypot(q.x - n.x, q.z - n.z) < 14).forEach(q => { q.hostile = true; q.sit = false; q.paid = false; }); dlgClose(); toast('Preparati a combattere!', '#ff6a5a'); } }]);
   if (n.lia && n.follow) return liaMenu(n);
   if (n.follow) return followerMenu(n);
   if (n.type === 'guard') return guardTalk(n);
@@ -2225,7 +2239,7 @@ function step(dt) {
   if (S.sneak) for (const c2 of chunks.values()) for (const h of c2.hide || []) if (p.x > h.x0 && p.x < h.x1 && p.z > h.z0 && p.z < h.z1) hidden = true;
   if (S.sneak) for (const c2 of chunks.values()) { if (Math.abs(c2.ox - p.x) > CS || Math.abs(c2.oz - p.z) > CS) continue; for (const R of c2.res) if (R.k === 'bush' && Math.abs(R.x - p.x) < 1.3 && Math.abs(R.z - p.z) < 1.3 && Math.hypot(R.x - p.x, R.z - p.z) < 1.2) { hidden = true; break; } if (hidden) break; }
   const ch = chunkAt(p.x, p.z), night = nightW > .5, hard = G.mode === 'estrema' ? 1.4 : 1, want = Math.min(night ? 16 : 12, Math.round(((night ? 10 : 3) + (ch && ch.biome === 'town' ? 2 : 0) + Math.floor(G.t / CYC / 2)) * hard));
-  corpseFly(dt); liaTick(dt); houseTick(dt); eventTick(dt); watchTick(dt); worldTick(dt); lifeTick(dt); folkTick(dt); partyTick(dt); carTick(dt); trapTick(dt);
+  corpseFly(dt); liaTick(dt); houseTick(dt); eventTick(dt); watchTick(dt); worldTick(dt); lifeTick(dt); folkTick(dt); partyTick(dt); carTick(dt); raidTick(dt); favorTick(dt); trapTick(dt);
   S.stT = (S.stT || 0) - dt; if (S.stT <= 0) { S.stT = .5; storyTick(); pageTick(); depotTick(); questLine(); }
   // torcia in mano: si consuma, poi se ne accende un'altra se ce l'hai
   if (G.torchT > 0) { G.torchT -= dt; if (G.torchT <= 0) { const k = G.inv.findIndex(x => x && x.id === 'torcia'); if (k >= 0 && night) { useItem(G.inv[k], k); } else toast('La torcia si è spenta', '#ffb050'); } }
@@ -2517,7 +2531,7 @@ function clearWorld() { clearCars(); if (hero && hero.g) hero.g.visible = true;
   for (const [k, ch] of chunks) dropChunk(k, ch);
   while (zs.length) killZombie(zs[0], false); while (builds.length) removeBuild(builds[0]);
   fls.forEach(f => f.e.remove()); fls.length = 0; S.inside = null; for (const k in evObjs) { scene.remove(evObjs[k].g); delete evObjs[k]; } S.horde = null; const he = $('horde'); if (he) he.hidden = true;
-  while (corpses.length) scene.remove(corpses.pop().z.m.g);
+  favorClear(); raidEnd(); while (corpses.length) scene.remove(corpses.pop().z.m.g);
   while (npcs.length) removeNpc(npcs[0]); clearAnimals(); clearFolk();
 }
 function begin(g) {
@@ -2947,7 +2961,7 @@ function questMark() {
   PV.set(q.x, 1.6, q.z).project(cam); const W = innerWidth, H = innerHeight, m = 42; let x = (PV.x + 1) / 2 * W, y = (1 - PV.y) / 2 * H; const behind = PV.z > 1;
   const inside = !behind && x > m && x < W - m && y > 120 && y < H - 200;
   if (!inside) { let dx = x - W / 2, dy = y - H / 2; if (behind) { dx = -dx; dy = -dy; } const k = Math.min((W / 2 - m) / Math.abs(dx || 1e-3), (H / 2 - 160) / Math.abs(dy || 1e-3)); x = W / 2 + dx * k; y = H / 2 + dy * k; e.lastChild.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`; }
-  e.className = inside ? '' : 'edge'; e.style.display = 'block'; e.style.transform = `translate(${x | 0}px,${y | 0}px)`; e.children[1].textContent = Math.round(d) + ' m';
+  if (!inside && x < W * .3 && $('party').childElementCount) { x = Math.max(x, 104); } e.className = inside ? '' : 'edge'; e.style.display = 'block'; e.style.transform = `translate(${x | 0}px,${y | 0}px)`; e.children[1].textContent = Math.round(d) + ' m';
 }
 function compassMarks() {
   const box = $('compass'); if (!box || box.hidden) return; const sig = S.sig || [], p = G.p, cy = Math.cos(camYaw), sy = Math.sin(camYaw);
@@ -3160,12 +3174,12 @@ function nearestRoad(x, z) {
   return best;
 }
 // viaggiatori sulle strade e pattuglie di banditi
-function spawnTraveler() {
+function spawnTraveler(civ) {
   const p = G.p, R = nearestRoad(p.x, p.z); if (!R) return;
   const ox = R.cx * CS, oz = R.cz * CS, along = R.ax, dir = RND() < .5 ? 1 : -1, back = 42;
   const x = along ? p.x - dir * back : ox + (RND() < .5 ? -1.5 : 1.5), z = along ? oz + (RND() < .5 ? -1.5 : 1.5) : p.z - dir * back;
   if (Math.hypot(x - p.x, z - p.z) < 25 || blockedAt(x, z, .5)) return;
-  const bandit = RND() < .35, n = bandit ? 2 + (RND() < .4 ? 1 : 0) : 1 + (RND() < .3 ? 1 : 0), id0 = 'tr' + Math.round(G.t);
+  const bandit = !civ && RND() < .35, n = bandit ? 2 + (RND() < .4 ? 1 : 0) : 1 + (RND() < .3 ? 1 : 0), id0 = 'tr' + Math.round(G.t);
   for (let k = 0; k < n; k++) {
     const tx = x - (along ? dir * k * 1.6 : 0), tz = z - (along ? 0 : dir * k * 1.6);
     const nn = spawnNpc({ id: id0 + k, chunk: 'tr', type: bandit ? 'bandit' : 'civ', name: bandit ? BANDIT_NAMES[(RND() * BANDIT_NAMES.length) | 0] : NAMES[(RND() * NAMES.length) | 0], x: tx, z: tz, hx: tx, hz: tz, weapon: bandit ? (RND() < .5 ? 'chiodata' : 'mazza') : (RND() < .4 ? 'ascia' : null), travel: { dx: along ? dir : 0, dz: along ? 0 : dir } });
@@ -3179,7 +3193,7 @@ function houseLights() {
   const p = G.p;
   for (const ch of chunks.values()) for (const h of ch.houses) {
     if (h.spec || h.ruin || litHouses.has(h.id)) continue;
-    if ((hi(Math.round(h.x * 10), Math.round(h.z * 10), G.seed + 808) >>> 0) % 100 >= 9) { litHouses.set(h.id, null); continue; }
+    if ((hi(Math.round(h.x * 10), Math.round(h.z * 10), G.seed + 808) >>> 0) % 100 >= 4) { litHouses.set(h.id, null); continue; }
     const sp = new T.Sprite(new T.SpriteMaterial({ map: GLOW_TEX, color: '#ffc870', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); sp.scale.set(7, 7, 1); sp.position.set(h.x, 2.2, h.z); scene.add(sp);
     const sm = []; for (let i = 0; i < 6; i++) { const s2 = new T.Sprite(new T.SpriteMaterial({ map: SMOKE_TEX, color: '#9a948c', transparent: true, depthWrite: false, opacity: 0 })); s2.userData.ph = i / 6; scene.add(s2); sm.push(s2); }
     litHouses.set(h.id, { h, sp, sm, ch });
@@ -3219,7 +3233,8 @@ function folkTick(dt) {
   G.migrD = G.migrD || {}; const day = Math.floor(G.t / CYC);
   if (day >= 1 && !town && !S.inside && G.migrD[day] == null) G.migrD[day] = RND() < .45 ? 1 : 0;
   if (G.migrD[day] === 1 && nightW < .6 && RND() < .02 && !zs.some(z => z.migr)) { G.migrD[day] = 2; spawnMigration(); }
-  if (!npcs.some(n => n.travel) && RND() < .06) spawnTraveler();
+  if (!RAID && !npcs.some(n => n.travel) && RND() < .009) { const town2 = biomeOf(pcx, pcz) === 'town', R0 = nearestRoad(p.x, p.z), nearRoad = R0 && (R0.ax ? Math.abs(R0.cz * CS - p.z) : Math.abs(R0.cx * CS - p.x)) < 30;
+    const r = RND(); if (r < .45) spawnTraveler(true); else if (nearRoad && (r < .8 || town2)) raidStart('car'); else if (!town2 && ANM.cavallo && nightW < .5) raidStart('horse'); else spawnTraveler(true); }
   // spari lontani: qualcuno, da qualche parte, sta combattendo
   S.shotT = (S.shotT || 60 + RND() * 90) - 2; if (S.shotT <= 0) { S.shotT = 70 + RND() * 160; const ga = RND() * 6.283, gx = G.p.x + Math.cos(ga) * 150, gz = G.p.z + Math.sin(ga) * 150, pan = panOf({ x: gx, z: gz }) * 1.6, n = 1 + ((RND() * 5) | 0), rifle = RND() < .3; for (let k = 0; k < n; k++) setTimeout(() => { SFX.distantGun && SFX.distantGun(rifle, pan); SENSE.ping(gx, gz, 'spari', 1.6, 'gun'); }, k * (250 + RND() * 600)); }
   // i luoghi saccheggiati, col tempo, tornano a riempirsi (e gli zombie tornano)
@@ -3297,11 +3312,13 @@ function joinParty(n, gift) {
   saveFollowers(); gainXP(10, n.x, n.z); toast(n.name + ' si unisce a te', '#9fd67a');
 }
 function recruitMenu(n) {
+  if (n.type === 'bandit') return dlgShow(n, 'Con te? Mai.', [{ t: 'Chiudi', f: dlgClose }]);
   if (followers().filter(q => !q.lia).length >= MAXF) return talkMenu(n, 'Siete già in due con te. Troppe bocche da sfamare: per altri servirà una base vera.');
   if (n.free) { joinParty(n); dlgShow(n, 'Mi hai salvato la vita. Vengo con te, e non lo dimentico.', [{ t: 'Andiamo', f: dlgClose }]); return; }
   if (n.type === 'trait') return dlgShow(n, 'Certo, volentieri! Non serve niente, davvero. Allora… dove tieni le tue scorte?', [
     { t: 'Andiamo', f: () => { joinParty(n); n.betrayT = 120 + RND() * 200; dlgClose(); } },
     { t: 'Ci ho ripensato', f: () => talkMenu(n, 'Peccato. Sarà per un\'altra volta.') }]);
+  if (!mem(n).favOk && n.type === 'civ' && !n.rescued) return favorOffer(n);
   const can = count('cibo') >= 2 && count('acqua') >= 1;
   dlgShow(n, 'Vengo con te, ma ho bisogno di mangiare: due scatolette e una bottiglia d\'acqua. Le tengo nel mio zaino per i prossimi pasti.', [
     { cls: 'trade', t: `<span class="trr"><span class="tri">${ico('cibo')}<b>×2</b></span><span class="tri">${ico('acqua')}<b>×1</b></span><em>→</em><span class="tri">🤝</span></span><small>Dai 2 scatolette e 1 acqua</small>`, dis: !can, f: () => { take('cibo', 2); take('acqua', 1); joinParty(n, [['cibo', 2], ['acqua', 1]]); dlgClose(); } },
@@ -3342,7 +3359,8 @@ function partyTick(dt) {
     if (n.hp < (n.max || 80) * .45) { const k = P2.find(s => s && (s.id === 'bende' || s.id === 'medkit')); if (k) { k.n--; if (!k.n) P2.splice(P2.indexOf(k), 1); n.hp = Math.min(n.max || 80, n.hp + (k.id === 'bende' ? 30 : 75)); floater(n.x, 2.4, n.z, '+cura', '#9fd67a'); } }
     // pasti: due al giorno (il cuoco uno)
     const key = day + meal;
-    if (meal && !n.lia && n.lastMeal !== key && !(b.job.k === 'cuoco' && meal === 'm')) {
+    if (n.freeUntil && G.t >= n.freeUntil) { n.freeUntil = 0; toast(n.name + ': da adesso mi servono cibo e acqua nel mio zaino', '#ffd36a'); saveFollowers(); }
+    if (meal && !n.lia && !(n.freeUntil > G.t) && n.lastMeal !== key && !(b.job.k === 'cuoco' && meal === 'm')) {
       n.lastMeal = key; let ate = false;
       const f = P2.find(s => s && (s.id === 'cibo' || s.id === 'carnecotta')) || P2.find(s => s && s.id === 'bacche' && s.n >= 2);
       if (f) { const q = f.id === 'bacche' ? 2 : 1; f.n -= q; if (f.n <= 0) P2.splice(P2.indexOf(f), 1); ate = true; }
@@ -3571,7 +3589,7 @@ function storyTick() {
   }
 }
 function storyObj() { const C = storyCh(); if (!C) return null; return C.obj.find(o => !o.chk()); }
-function storySig(sig) { const o = storyObj() || tutObj(); if (!o) return; const f = o.tgt || STORY_TGT[o.t]; if (!f) return; const t = o.tgt ? f() : (S.sgC && S.sgC.o === o && G.t - S.sgC.t < 1 ? S.sgC.v : (S.sgC = { o, t: G.t, v: f() }).v); if (t) sig.unshift({ x: t[0], z: t[1], k: 'quest', known: true, s: 'quest' }); }
+function storySig(sig) { const o = favorObj() || storyObj() || tutObj(); if (!o) return; const f = o.tgt || STORY_TGT[o.t]; if (!f) return; const t = o.tgt ? f() : (S.sgC && S.sgC.o === o && G.t - S.sgC.t < 1 ? S.sgC.v : (S.sgC = { o, t: G.t, v: f() }).v); if (t) sig.unshift({ x: t[0], z: t[1], k: 'quest', known: true, s: 'quest' }); }
 /* primi minuti guidati (modalità libera ed estrema) */
 const nearRes = (k, max = 70) => { const p = G.p; let b = null, bd = max; for (const ch of chunks.values()) for (const R of ch.res) { if (R.k !== k || !R.alive) continue; const d = Math.hypot(R.x - p.x, R.z - p.z); if (d < bd) { bd = d; b = [R.x, R.z]; } } return b; };
 const nearCont = (max = 90) => { const p = G.p; let b = null, bd = max; for (const ch of chunks.values()) for (const c of ch.conts) { if (G.cont[c.id] || c.car || c.looted) continue; const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < bd) { bd = d; b = [c.ix, c.iz]; } } return b; };
@@ -3600,10 +3618,10 @@ const TUT = [
   { t: "Crea un'ascia: Zaino → Crea", chk: () => G.tut.ax || count('ascia') || (G.eq.mano && G.eq.mano.id === 'ascia') },
   { t: 'Accendi un falò per la notte: Zaino → Base', chk: () => builds.some(b => b.k === 'falo'), cnt: () => Math.min(5, count('legno')) + '/5 legno', tgt: () => count('legno') < 5 ? nearRes('tree') : null }
 ];
-function tutAsk() { if (!G.tut || !G.tut.ask || G.mode === 'storia' || DLG || S.cineL || (G.intro && !G.intro.done) || S.dead) return; G.tut.ask = 0;
+function tutAsk() { if (!G.tut || !G.tut.ask || G.tut.done || G.mode === 'storia' || DLG || S.cineL || (G.intro && !G.intro.done) || S.dead) return; G.tut.ask = 0;
   sysDlg('📖 Primi passi', 'Guida facoltativa', "Vuoi una guida veloce per i primi minuti? Ti indica cosa fare con 5 piccoli obiettivi. Se conosci già il gioco puoi saltarla.", [['✔ Sì, guidami', () => { dlgClose(); questLine(); }], ['Lo so già fare', () => { G.tut.done = 1; dlgClose(); save(); }]]); }
 function tutObj() { if (!G.tut || G.tut.done || G.tut.ask || G.mode === 'storia') return null; while (G.tut.s < TUT.length && TUT[G.tut.s].chk()) { G.tut.s++; if (G.tut.s < TUT.length) { SFX.pickup && SFX.pickup(); toast('✔ Fatto! Prossimo obiettivo: ' + TUT[G.tut.s].t, '#9fe36a'); } } if (G.tut.s >= TUT.length) { G.tut.done = 1; SFX.levelup(); gainXP(30); sysDlg('✔ Sei pronto', 'Primi passi completati', 'Ora sai cavartela da solo. Esplora, trova un riparo sicuro e non farti sorprendere dalla notte.', [['Andiamo', () => dlgClose()]]); save(); return null; } const o = TUT[G.tut.s]; return { t: (G.tut.s + 1) + '/' + TUT.length + ' · ' + o.t, cnt: o.cnt, tgt: o.tgt && (() => (S.tgC && S.tgC.s === G.tut.s && G.t - S.tgC.t < 1 ? S.tgC.v : (S.tgC = { s: G.tut.s, t: G.t, v: o.tgt() }).v)) }; }
-function questLine() { const e = $('quest'); if (!e) return; tutAsk(); const o = storyObj() || tutObj(); const txt = o ? '📖 ' + o.t + (o.cnt ? ' (' + o.cnt() + ')' : '') : ''; if (e.textContent !== txt) e.textContent = txt; e.hidden = !txt; }
+function questLine() { const e = $('quest'); if (!e) return; tutAsk(); const o = favorObj() || storyObj() || tutObj(); const txt = o ? '📖 ' + o.t + (o.cnt ? ' (' + o.cnt() + ')' : '') : ''; if (e.textContent !== txt) e.textContent = txt; e.hidden = !txt; }
 // pagine del registro: in tre luoghi diversi
 function pickPages() {
   const want = ['elicottero', 'campeggio', 'antenna', 'chiesa', 'torre', 'pozzo'], got = [], used = {};
@@ -3703,6 +3721,139 @@ GEO.punte = merge([part(Bx(1.8, .16, .35), '#6a4a2e', 0, .08, 0), part(Bx(.35, .
 GEO.lattine = merge([part(Cy(.05, .05, 1.1, 6), '#6a4a2e', -.9, .55, 0), part(Cy(.05, .05, 1.1, 6), '#6a4a2e', .9, .55, 0), part(Bx(1.8, .015, .015), '#e8e0cc', 0, .8, 0), ...[-.5, -.15, .2, .55].map((a, i) => part(Cy(.07, .07, .16, 8), i % 2 ? '#c8302a' : '#b8bcc0', a, .66, 0))]);
 GEO.orto = merge([part(Bx(1.8, .35, 1.1), '#7a5434', 0, .17, 0), part(Bx(1.65, .06, .95), '#4a3020', 0, .36, 0), ...[-.55, 0, .55].flatMap(a => [part(Ic(.2), '#5aa83a', a, .5, -.2), part(Ic(.18), '#6ab84a', a + .1, .48, .25), part(Ic(.05), '#d23a3a', a + .12, .62, -.1)])]);
 /*</story>*/
+/*<favor>*/
+/* ================= IL FAVORE: prima di unirsi a te, un sopravvissuto ti chiede aiuto ================= */
+let FAVS = null; // oggetti del luogo del favore (non salvati: si ricreano quando ti avvicini)
+function favorOffer(n) {
+  const M = mem(n); if (G.fav && G.fav.id !== n.id) return dlgShow(n, 'Prima finisci quello che hai promesso a ' + G.fav.name + '. Poi ne parliamo.', [{ t: 'Va bene', f: dlgClose }]);
+  if (G.fav && G.fav.id === n.id) { if (G.fav.got) return favorDone(n); return dlgShow(n, G.fav.k === 'banda' ? 'Le mie cose sono ancora al campo dei banditi. Ti prego, recuperale.' : 'La mia auto è ancora circondata dagli zombie. Il mio zaino è nel bagagliaio.', [{ t: 'Ci vado', f: dlgClose }]); }
+  const R = rng(strHash(n.id + 'fav')), k = R() < .5 ? 'banda' : 'auto';
+  const txt = k === 'banda' ? 'Verrei con te… ma dei banditi mi hanno preso lo zaino. Sono accampati qui vicino, intorno a un fuoco. Se mi riporti le mie cose, ti seguo: e per un giorno intero non ti chiedo niente da mangiare.'
+    : 'Verrei con te… ma la mia roba è rimasta nella mia auto, qui vicino, ed è circondata dagli zombie. Se la recuperi, ti seguo: e per un giorno intero non ti chiedo niente da mangiare.';
+  dlgShow(n, txt, [{ t: '✔ Ti aiuto', f: () => { favorStart(n, k); dlgClose(); } }, { t: 'Non ora', f: () => talkMenu(n, 'Capisco. Io resto qui, se cambi idea.') }]);
+}
+function favorStart(n, k) {
+  const p = G.p; let x = 0, z = 0;
+  for (let t = 0; t < 40; t++) { const a = RND() * 6.28, d = 45 + RND() * 35; x = n.x + Math.cos(a) * d; z = n.z + Math.sin(a) * d; if (!houseAt(x, z) && !inRocca(x, z) && !blockedAt(x, z, 3) && Math.hypot(x - p.x, z - p.z) > 30) break; }
+  G.fav = { id: n.id, name: n.name, k, x, z, hx: n.hx ?? n.x, hz: n.hz ?? n.z, got: 0 }; toast('📍 Favore per ' + n.name + ': segui la stella', '#ffd36a'); questLine(); save();
+}
+function favorDone(n) {
+  const fv = G.fav; G.fav = null; favorClear(); mem(n).favOk = 1;
+  if (followers().filter(q => !q.lia).length >= MAXF) return dlgShow(n, 'Grazie davvero. Però siete già in troppi: passa a trovarmi quando avrai posto.', [{ t: 'Va bene', f: dlgClose }]);
+  joinParty(n); n.freeUntil = G.t + CYC; saveFollowers(); gainXP(15, n.x, n.z);
+  dlgShow(n, 'Le mie cose! Grazie. Da adesso vengo con te: per un giorno intero non ti chiedo niente. Poi però mi serviranno cibo e acqua nel mio zaino.', [{ t: 'Andiamo', f: dlgClose }]);
+}
+function favorClear() { if (!FAVS) return; for (const o of FAVS.objs) scene.remove(o); FAVS.objs.length = 0; const i = corpses.indexOf(FAVS.bag); if (i >= 0) corpses.splice(i, 1); FAVS = null; }
+function favorTick(dt) {
+  const f = G.fav; if (!f) { if (FAVS) favorClear(); return; }
+  const p = G.p, d = Math.hypot(f.x - p.x, f.z - p.z);
+  if (!FAVS && d < 110 && !f.got) favorBuild(f);
+  if (FAVS && d > 150) favorClear();
+  if (FAVS && !f.got && G.cont[FAVS.bag.c.id] && FAVS.opened) { f.got = 1; toast('✔ Hai recuperato le cose di ' + f.name + ': torna da lui', '#9fe36a'); questLine(); save(); }
+}
+function favorBuild(f) {
+  const objs = [], id = 'fav' + f.id; FAVS = { objs, bag: null, opened: 0 };
+  if (f.k === 'banda') {
+    const fm = new T.Mesh(GEO.falo, VM); fm.position.set(f.x, 0, f.z); scene.add(fm); objs.push(fm);
+    const fl = new T.Mesh(Co(.3, .9, 6), new T.MeshBasicMaterial({ color: '#ff8a2a' })); fl.position.set(f.x, .6, f.z); scene.add(fl); objs.push(fl);
+    const tm = new T.Mesh(merge([part(Cy(1.2, 1.2, 2.4, 3), '#5a5a48', 0, .6, 0, 0, 0, PI / 2, 1, 1, .9)]), VM); tm.position.set(f.x + 2.6, 0, f.z - 1); tm.castShadow = true; scene.add(tm); objs.push(tm);
+    if (!f.cleared) { const n = 2 + (RND() < .5 ? 1 : 0), used = new Set(); for (let k = 0; k < n; k++) { const a = k * 2.3, nx = f.x + Math.cos(a) * 1.8, nz = f.z + Math.sin(a) * 1.8; let nm; do nm = BANDIT_NAMES[(RND() * BANDIT_NAMES.length) | 0]; while (used.has(nm) && used.size < BANDIT_NAMES.length); used.add(nm);
+      const b = spawnNpc({ id: id + 'b' + k, chunk: 'fav', type: 'bandit', name: nm, x: nx, z: nz, hx: f.x, hz: f.z, sit: true, weapon: RND() < .5 ? 'chiodata' : 'mazza' }); if (b) b.favGuard = 1; } }
+  } else {
+    const L2 = [...CAR_Q, ...N_CARS.filter(n => n !== 'n_car_Cop')], q = L2[(strHash(f.id) >>> 0) % L2.length], pm = PROPS[q] && propInst(q, 2.1, 4.6);
+    if (pm) { const g = new T.Group(); pm.rotation.y = PI / 2; g.add(pm); g.position.set(f.x, 0, f.z); g.rotation.y = strHash(f.id) % 6; pm.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(g); objs.push(g); }
+    if (!f.cleared) { const n = 5 + Math.min(3, dayN()); for (let i = 0; i < n; i++) { const a = RND() * 6.28, r = 3 + RND() * 5; const zo = spawnZombie(f.x + Math.sin(a) * r, f.z + Math.cos(a) * r, 'idle'); if (zo) { zo.guard = 1; zo.favG = 1; } } }
+  }
+  // lo zaino da recuperare
+  const bg = new T.Mesh(merge([part(Bx(.5, .6, .32), '#8a5a2a', 0, .3, 0), part(Bx(.42, .22, .3), '#a8743a', 0, .72, 0), part(Bx(.3, .2, .06), '#6a4422', 0, .3, .19)]), VM); const bx = f.x + (f.k === 'banda' ? -1.6 : 2.2), bz = f.z + (f.k === 'banda' ? 1.2 : 0); bg.position.set(bx, 0, bz); bg.castShadow = true; scene.add(bg); objs.push(bg);
+  if (!G.cont[id]) G.cont[id] = roll('npc').concat([{ id: 'cibo', n: 1 }]);
+  FAVS.bag = { z: { m: { g: bg }, x: bx, z: bz }, t: 1e9, c: { id, k: 'fav', fav: 1, x: bx, z: bz, ix: bx, iz: bz, corpse: 1, title: 'Zaino di ' + f.name } }; corpses.push(FAVS.bag);
+}
+function favorObj() {
+  const f = G.fav; if (!f) return null;
+  if (!f.got) { if (FAVS && !f.cleared) { const left = f.k === 'banda' ? npcs.filter(q => q.favGuard).length : zs.filter(z => z.favG).length; if (!left && Math.hypot(f.x - G.p.x, f.z - G.p.z) < 40) f.cleared = 1; }
+    return { t: (f.k === 'banda' ? 'Recupera lo zaino di ' + f.name + ' dai banditi' : 'Recupera lo zaino di ' + f.name + ' dall\'auto'), tgt: () => [f.x, f.z] }; }
+  return { t: 'Torna da ' + f.name, tgt: () => { const n = npcs.find(q => q.id === f.id); return n ? [n.x, n.z] : [f.hx, f.hz]; } };
+}
+/*</favor>*/
+/*<raid>*/
+/* ================= BANDITI IN AUTO (sulle strade) E A CAVALLO (nei boschi) ================= */
+let RAID = null;
+const raidCrew = () => RAID ? RAID.crew.filter(n => npcs.includes(n)) : [];
+function raidStart(kind) {
+  const p = G.p; if (S.inside || S.drive) return;
+  if (kind === 'car') {
+    const R = nearestRoad(p.x, p.z); if (!R) return; const along = R.ax, dir = RND() < .5 ? 1 : -1, lane = along ? R.cz * CS + dir * 1.7 : R.cx * CS - dir * 1.7;
+    const x = along ? p.x - dir * 80 : lane, z = along ? lane : p.z - dir * 80; if (Math.hypot(x - p.x, z - p.z) < 50) return;
+    const L2 = [...CAR_Q, ...N_CARS.filter(n => n !== 'n_car_Cop')], c = { id: 'raid' + Math.round(G.t), x, z, rot: along ? (dir > 0 ? PI / 2 : -PI / 2) : (dir > 0 ? 0 : PI), q: L2[(RND() * L2.length) | 0], w: 4, bat: 1, fuel: 4 + ((RND() * 6) | 0), hp: 70, bandit: 1 };
+    G.cars[c.id] = c; RAID = { kind, c, v: 14, dir, along, st: 'go', crew: [], t: 0 };
+  } else {
+    const a0 = RND() * 6.28, sx = p.x + Math.cos(a0) * 75, sz = p.z + Math.sin(a0) * 75, side = (RND() - .5) * 40, ex = p.x - Math.cos(a0) * 75 + Math.sin(a0) * side, ez = p.z - Math.sin(a0) * 75 - Math.cos(a0) * side;
+    const n = 2 + (RND() < .45 ? 1 : 0), horses = [];
+    for (let k = 0; k < n; k++) { const A = mkAnimal('cavallo'); if (!A.mix) { scene.remove(A.g); return; } const ox = (k - (n - 1) / 2) * 2.2; A.x = sx + Math.sin(a0) * ox - Math.cos(a0) * k * 1.5; A.z = sz - Math.cos(a0) * ox - Math.sin(a0) * k * 1.5; A.rot = Math.atan2(ex - sx, ez - sz); A.y = 0; A.ox = ox; scene.add(A.g); horses.push(A); }
+    RAID = { kind, horses, tx: ex, tz: ez, st: 'go', crew: [], t: 0, v: 8.5 };
+  }
+  const n = RAID.kind === 'car' ? 2 + (RND() < .4 ? 1 : 0) : RAID.horses.length, id0 = 'rd' + Math.round(G.t);
+  for (let k = 0; k < n; k++) {
+    const H = RAID.horses && RAID.horses[k], x = H ? H.x : RAID.c.x, z = H ? H.z : RAID.c.z;
+    const nn = spawnNpc({ id: id0 + k, chunk: 'tr', type: 'bandit', name: BANDIT_NAMES[(RND() * BANDIT_NAMES.length) | 0], x, z, hx: x, hz: z, weapon: RND() < .5 ? 'chiodata' : 'mazza' }); if (!nn) continue;
+    nn.raid = 1; if (H) { nn.mount = H; H.rider = nn; } else { nn.ride = 1; nn.c.g.visible = false; } RAID.crew.push(nn);
+  }
+}
+function raidHome(n) { if (!RAID) return n; if (RAID.kind === 'car') return RAID.c; return RAID.horses.find(h => h.rider === n || (!h.rider && !h.gone)) || RAID.horses[0]; }
+function raidBoard(n) { if (RAID.kind === 'car') { n.ride = 1; n.c.g.visible = false; n.lab.style.display = 'none'; } else { const H = raidHome(n); if (H.rider && H.rider !== n) return; H.rider = n; n.mount = H; } }
+function raidDismount(n) { const H = n.mount; if (!H) return; n.mount = null; n.x = H.x + Math.cos(H.rot) * 1.2; n.z = H.z - Math.sin(H.rot) * 1.2; H.rider = null; }
+function raidEnd(keepCar) {
+  if (!RAID) return;
+  for (const n of RAID.crew) if (npcs.includes(n) && (n.ride || n.mount || Math.hypot(n.x - G.p.x, n.z - G.p.z) > 40)) removeNpc(n); else { n.raid = 0; n.ride = 0; n.mount = null; n.c.g.visible = true; }
+  if (RAID.kind === 'car' && !keepCar) { const m = CARM_.get(RAID.c.id); if (m) scene.remove(m); CARM_.delete(RAID.c.id); delete G.cars[RAID.c.id]; }
+  if (RAID.horses) for (const H of RAID.horses) scene.remove(H.g);
+  SFX.farEngine && SFX.farEngine(0, 0); RAID = null;
+}
+function raidTick(dt) {
+  // un raid rimasto a metà in un salvataggio: l'auto dei banditi sparisce
+  if (!RAID) { for (const c of Object.values(G.cars || {})) if (c.bandit) { const m = CARM_.get(c.id); if (m) scene.remove(m); CARM_.delete(c.id); delete G.cars[c.id]; } return; }
+  const p = G.p, R = RAID; R.t += dt; const crew = raidCrew(), hidden = S.hiddenNow;
+  const pos = R.kind === 'car' ? R.c : R.horses[0], d = Math.hypot(pos.x - p.x, pos.z - p.z);
+  if (d > 140 || R.t > 300 || S.dead) return raidEnd();
+  if (R.st === 'go') {
+    // ti vedono? arrivano dritti verso di te
+    if (d < (nightW > .5 ? 22 : 34) && !S.inside && !hidden && !S.drive) { R.st = 'chase'; floater(pos.x, 2.8, pos.z, '!', '#ff6a5a'); toast(R.kind === 'car' ? '🚗 Un\'auto di banditi ti ha visto e sta arrivando!' : '🐎 Banditi a cavallo ti hanno visto!', '#ff6a5a'); SENSE.ping(pos.x, pos.z, 'passi', 2); }
+  }
+  if (R.kind === 'car') {
+    const c = R.c; let goal = null;
+    if (R.st === 'chase') { const fx = Math.sin(c.rot), fz = Math.cos(c.rot), ahead = (p.x - c.x) * fx + (p.z - c.z) * fz; goal = ahead - 6; if (goal <= .3) { R.st = 'stop'; R.v = 0; dismountCar(); } }
+    if (R.st === 'go') { R.v = Math.min(15, R.v + dt * 4); const fx = Math.sin(c.rot), fz = Math.cos(c.rot); if ((c.x - p.x) * fx + (c.z - p.z) * fz > 70) return raidEnd(); }
+    if (R.st === 'chase') R.v = Math.max(2, Math.min(15, goal * 1.4));
+    if (R.st === 'leave') { R.v = Math.min(16, R.v + dt * 5); const fx = Math.sin(c.rot), fz = Math.cos(c.rot); if (d > 70 && (c.x - p.x) * fx + (c.z - p.z) * fz > 0) return raidEnd(); }
+    if (R.st !== 'stop') { c.x += Math.sin(c.rot) * R.v * dt; c.z += Math.cos(c.rot) * R.v * dt; placeCarMesh(c);
+      if (Math.hypot(c.x - p.x, c.z - p.z) < 2 && R.v > 4 && !S.inv) { const dmg = Math.round(R.v * 1.6); p.hp -= dmg; S.hurt = .4; SFX.hurt(); floater(p.x, 2.2, p.z, '-' + dmg, '#ff6a5a'); S.shake = .6; } }
+    SFX.farEngine && !S.drive && SFX.farEngine(R.st === 'stop' ? 0 : .12 * Math.max(0, 1 - d / 60), R.v);
+  } else {
+    for (const H of R.horses) {
+      let tx = R.tx + H.ox * .5, tz = R.tz, sp = R.v;
+      if (R.st === 'chase') { tx = p.x + Math.cos(H.ox) * 1.5; tz = p.z + Math.sin(H.ox) * 1.5; const hd = Math.hypot(tx - H.x, tz - H.z); sp = hd > 7 ? 9 : 0; if (hd <= 7 && H.rider) { raidDismount(H.rider); H.stop = 1; } }
+      if (R.st === 'stop' || H.stop) sp = 0;
+      if (R.st === 'leave') { tx = H.x + Math.sin(H.rot) * 20; tz = H.z + Math.cos(H.rot) * 20; sp = H.rider || H.flee ? 9.5 : 0; if (!H.rider && !H.flee) H.rot += angDiff(Math.atan2(H.x - p.x, H.z - p.z), H.rot) * Math.min(1, dt * 3); }
+      if (H.flee) { tx = H.x + (H.x - p.x); tz = H.z + (H.z - p.z); sp = 10; }
+      const vx = tx - H.x, vz = tz - H.z, vd = Math.hypot(vx, vz); if (sp && vd > .5) { H.x += vx / vd * sp * dt; H.z += vz / vd * sp * dt; H.rot += angDiff(Math.atan2(vx, vz), H.rot) * Math.min(1, dt * 4); const e = { x: H.x, z: H.z }; collide(e, .6, true); H.x = e.x; H.z = e.z; }
+      H.g.position.set(H.x, 0, H.z); H.g.rotation.y = H.rot; animalAnim(H, sp > 6 ? 'Gallop' : sp > 0 ? 'Walk' : 'Idle', dt);
+      if (sp > 6 && Math.hypot(H.x - p.x, H.z - p.z) < 25 && RND() < dt * 3) SFX.step && SFX.step('grass', true);
+    }
+    if (R.st === 'chase' && R.horses.every(H => H.stop || !H.rider)) { R.st = 'stop'; for (const n of crew) { n.alert = true; n.sit = false; } }
+    if (R.st === 'go' && Math.hypot(R.tx - R.horses[0].x, R.tz - R.horses[0].z) < 4) return raidEnd();
+  }
+  if (R.st === 'stop' || R.st === 'leave') {
+    if (!crew.length) { // tutti a terra
+      if (R.kind === 'car') { delete R.c.bandit; toast('🚗 I banditi sono a terra: la loro auto ora è tua!', '#9fe36a'); gainXP(20); RAID.crew = []; return raidEnd(true); }
+      if (R.st !== 'leave') { R.st = 'leave'; for (const H of R.horses) { H.flee = 1; H.stop = 0; } }
+      return;
+    }
+    if (R.st === 'stop' && crew.every(n => n.paid && (n.ride || n.mount))) { R.st = 'leave'; R.v = 0; if (R.horses) for (const H of R.horses) H.stop = 0; }
+  }
+}
+function dismountCar() { const c = RAID.c, fx = Math.sin(c.rot), fz = Math.cos(c.rot); RAID.crew.forEach((n, k) => { if (!npcs.includes(n)) return; n.ride = 0; n.c.g.visible = true; const sd = (k % 2 ? 1 : -1) * 1.5; n.x = c.x + fz * sd - fx * (k > 1 ? 1.5 : 0); n.z = c.z - fx * sd - fz * (k > 1 ? 1.5 : 0); n.alert = true; n.rot = Math.atan2(G.p.x - n.x, G.p.z - n.z); }); floater(c.x, 2.6, c.z, 'SCRIIIC!', '#ffb48a'); }
+/*</raid>*/
 /*<car>*/
 /* ================= VEICOLI: auto da riparare e guidare ================= */
 const CARM_ = new Map(); // id -> mesh
@@ -4128,6 +4279,6 @@ const FX = (() => {
   return { tick, burst };
 })();
 /*</fx>*/
-window.ZM = { stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }

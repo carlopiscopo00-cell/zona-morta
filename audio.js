@@ -120,6 +120,10 @@ window.SFX = (() => {
     caw(dist, pan) { if (!ready || dist > 40) return; const o = out(Math.min(.5, 6 / (dist + 4)), pan); for (let i = 0; i < 3; i++) setTimeout(() => { tone('sawtooth', 820 + Math.random() * 120, 560, .32, .16, o, .01); burst('bandpass', 1400, 3, .25, .12, o); }, i * 230 + Math.random() * 80); },
     growl(dist, pan) { if (!ready || dist > 45) return; const o = out(Math.min(.7, 8 / (dist + 4)), pan); tone('sawtooth', 92, 70, .55, .9, o, .08); burst('lowpass', 420, 1.2, .35, .8, o); },
     distantGun(rifle, pan) { if (!ready) return; const g = rifle ? 'rifle' : 'pistol'; if (!has(g)) return; const L = GRP[g].filter(n => BUF[n]), src = ctx.createBufferSource(), f = ctx.createBiquadFilter(); src.buffer = BUF[L[(Math.random() * L.length) | 0]]; src.playbackRate.value = .8 + Math.random() * .15; f.type = 'lowpass'; f.frequency.value = 900; src.connect(f).connect(out(.22 + Math.random() * .12, pan)); src.start(); },
+    // motore di un'auto non tua: il volume dipende dalla distanza
+    farEngine(vol, speed) { if (!ready) return; const t = ctx.currentTime;
+      if (!api._feng) { const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 340; g.gain.value = 0; o.connect(f).connect(g).connect(out(1)); o.start(); api._feng = { o, f, g }; }
+      const E = api._feng; E.g.gain.setTargetAtTime(Math.max(0, Math.min(.12, vol)), t, .2); E.o.frequency.setTargetAtTime(34 + speed * 5, t, .15); E.f.frequency.setTargetAtTime(260 + speed * 30, t, .2); },
     engine(on, speed) {
       if (!ready) return; const t = ctx.currentTime;
       if (!api._eng) { const o = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 380; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g).connect(out(1)); o.start(); o2.start(); api._eng = { o, o2, g, f }; }

@@ -40,12 +40,12 @@ function nearestRoad(x, z) {
   return best;
 }
 // viaggiatori sulle strade e pattuglie di banditi
-function spawnTraveler() {
+function spawnTraveler(civ) {
   const p = G.p, R = nearestRoad(p.x, p.z); if (!R) return;
   const ox = R.cx * CS, oz = R.cz * CS, along = R.ax, dir = RND() < .5 ? 1 : -1, back = 42;
   const x = along ? p.x - dir * back : ox + (RND() < .5 ? -1.5 : 1.5), z = along ? oz + (RND() < .5 ? -1.5 : 1.5) : p.z - dir * back;
   if (Math.hypot(x - p.x, z - p.z) < 25 || blockedAt(x, z, .5)) return;
-  const bandit = RND() < .35, n = bandit ? 2 + (RND() < .4 ? 1 : 0) : 1 + (RND() < .3 ? 1 : 0), id0 = 'tr' + Math.round(G.t);
+  const bandit = !civ && RND() < .35, n = bandit ? 2 + (RND() < .4 ? 1 : 0) : 1 + (RND() < .3 ? 1 : 0), id0 = 'tr' + Math.round(G.t);
   for (let k = 0; k < n; k++) {
     const tx = x - (along ? dir * k * 1.6 : 0), tz = z - (along ? 0 : dir * k * 1.6);
     const nn = spawnNpc({ id: id0 + k, chunk: 'tr', type: bandit ? 'bandit' : 'civ', name: bandit ? BANDIT_NAMES[(RND() * BANDIT_NAMES.length) | 0] : NAMES[(RND() * NAMES.length) | 0], x: tx, z: tz, hx: tx, hz: tz, weapon: bandit ? (RND() < .5 ? 'chiodata' : 'mazza') : (RND() < .4 ? 'ascia' : null), travel: { dx: along ? dir : 0, dz: along ? 0 : dir } });
@@ -59,7 +59,7 @@ function houseLights() {
   const p = G.p;
   for (const ch of chunks.values()) for (const h of ch.houses) {
     if (h.spec || h.ruin || litHouses.has(h.id)) continue;
-    if ((hi(Math.round(h.x * 10), Math.round(h.z * 10), G.seed + 808) >>> 0) % 100 >= 9) { litHouses.set(h.id, null); continue; }
+    if ((hi(Math.round(h.x * 10), Math.round(h.z * 10), G.seed + 808) >>> 0) % 100 >= 4) { litHouses.set(h.id, null); continue; }
     const sp = new T.Sprite(new T.SpriteMaterial({ map: GLOW_TEX, color: '#ffc870', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); sp.scale.set(7, 7, 1); sp.position.set(h.x, 2.2, h.z); scene.add(sp);
     const sm = []; for (let i = 0; i < 6; i++) { const s2 = new T.Sprite(new T.SpriteMaterial({ map: SMOKE_TEX, color: '#9a948c', transparent: true, depthWrite: false, opacity: 0 })); s2.userData.ph = i / 6; scene.add(s2); sm.push(s2); }
     litHouses.set(h.id, { h, sp, sm, ch });
@@ -99,7 +99,8 @@ function folkTick(dt) {
   G.migrD = G.migrD || {}; const day = Math.floor(G.t / CYC);
   if (day >= 1 && !town && !S.inside && G.migrD[day] == null) G.migrD[day] = RND() < .45 ? 1 : 0;
   if (G.migrD[day] === 1 && nightW < .6 && RND() < .02 && !zs.some(z => z.migr)) { G.migrD[day] = 2; spawnMigration(); }
-  if (!npcs.some(n => n.travel) && RND() < .06) spawnTraveler();
+  if (!RAID && !npcs.some(n => n.travel) && RND() < .009) { const town2 = biomeOf(pcx, pcz) === 'town', R0 = nearestRoad(p.x, p.z), nearRoad = R0 && (R0.ax ? Math.abs(R0.cz * CS - p.z) : Math.abs(R0.cx * CS - p.x)) < 30;
+    const r = RND(); if (r < .45) spawnTraveler(true); else if (nearRoad && (r < .8 || town2)) raidStart('car'); else if (!town2 && ANM.cavallo && nightW < .5) raidStart('horse'); else spawnTraveler(true); }
   // spari lontani: qualcuno, da qualche parte, sta combattendo
   S.shotT = (S.shotT || 60 + RND() * 90) - 2; if (S.shotT <= 0) { S.shotT = 70 + RND() * 160; const ga = RND() * 6.283, gx = G.p.x + Math.cos(ga) * 150, gz = G.p.z + Math.sin(ga) * 150, pan = panOf({ x: gx, z: gz }) * 1.6, n = 1 + ((RND() * 5) | 0), rifle = RND() < .3; for (let k = 0; k < n; k++) setTimeout(() => { SFX.distantGun && SFX.distantGun(rifle, pan); SENSE.ping(gx, gz, 'spari', 1.6, 'gun'); }, k * (250 + RND() * 600)); }
   // i luoghi saccheggiati, col tempo, tornano a riempirsi (e gli zombie tornano)
