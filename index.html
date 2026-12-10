@@ -114,6 +114,7 @@ body.driving #bAtk,body.driving #bSneak{display:none!important}
   <div class="joy" id="joy"><i></i><div class="jlock" id="jLock">🔒</div></div>
 </div>
 <div class="vig"></div>
+<div id="rotate"><div><i>📱</i><b>Gira il telefono</b><span>Zona Morta si gioca in orizzontale</span></div></div>
 <div id="fx"></div>
 <div id="toast"></div>
 <div id="hurtFx"></div>
@@ -183,7 +184,7 @@ body.driving #bAtk,body.driving #bSneak{display:none!important}
   <div class="set">
     <label>Qualità grafica<div class="seg" id="segQ"><button data-q="bassa">Bassa</button><button data-q="media">Media</button><button data-q="alta">Alta</button></div></label>
     <label>Sensibilità telecamera<input type="range" id="rSens" min="0.4" max="2" step="0.1"></label>
-    <label>Visuale preferita<div class="seg" id="segV"><button data-v="spalla">Dietro le spalle</button><button data-v="alto">Dall'alto</button></div></label>
+    <label hidden>Visuale preferita<div class="seg" id="segV"><button data-v="spalla">Dietro le spalle</button><button data-v="alto">Dall'alto</button></div></label>
     <label>Joystick<div class="seg" id="segJ"><button data-j="mobile">Mobile</button><button data-j="fisso">Fisso</button></div></label>
     <label>Vibrazione<div class="seg" id="segV2"><button data-v2="1">Sì</button><button data-v2="0">No</button></div></label>
     <label>Mira con le armi da fuoco<div class="seg" id="segA"><button data-a="libera">Libera</button><button data-a="assistita">Assistita</button></div></label>
@@ -474,14 +475,62 @@ svg.ci{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.24em;overf
 .bar2 .bar em{position:absolute;right:5px;top:50%;transform:translateY(-50%);font-size:11px!important;line-height:1;pointer-events:none}
 /* il segnalino non copre i ritratti del gruppo */
 #qmk.edge.lft{margin-left:62px}
+/* ===== ORIZZONTALE ===== */
+.invL,.invA,.invB{display:contents}
+#rotate{display:none;position:fixed;inset:0;z-index:99;background:radial-gradient(circle at 50% 40%,#3a2a1a,#0c0805);align-items:center;justify-content:center;text-align:center;color:var(--bone)}
+#rotate div{display:grid;gap:10px;justify-items:center}
+#rotate i{font-style:normal;font-size:64px;animation:rot 2.2s ease-in-out infinite}
+#rotate b{font:900 26px "ZM";color:#ffd36a;text-shadow:var(--out)}
+#rotate span{font:600 15px "ZM";opacity:.85}
+@keyframes rot{0%,30%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
+@media (orientation:landscape) and (max-height:560px){
+ .party{flex-direction:row!important;flex-wrap:wrap;max-width:46vw}
+ .pp small{display:none}
+ .panel{max-width:min(94vw,880px)!important;max-height:94vh!important}
+ .invL{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:14px;align-items:start}
+ .invA,.invB{display:block}
+ .invA .eqw{margin-top:0}
+ .invA .fig{max-height:170px}
+ .stats{flex-wrap:wrap}
+ .dlg{max-width:700px!important;margin-top:56px!important;padding:24px 12px 10px!important}
+ .dlg p{margin-top:16px!important;min-height:2.2em!important;font-size:15px!important;padding:8px 10px!important;margin-bottom:8px!important}
+ .dopts{grid-template-columns:1fr 1fr;gap:7px!important}
+ .dport{width:78px!important;height:92px!important;top:-62px!important}
+ #qmk{margin-top:-18px}
+}
+@media (orientation:landscape) and (max-height:560px){
+ #start .card,#dead .card,#load .card{max-width:min(96vw,900px)!important;max-height:96vh;overflow:auto;padding:12px 16px!important}
+ #start h1{font-size:30px!important;margin:0!important;line-height:1}
+ #start h1 br{display:none}
+ #start .card>p{margin:4px 0 8px!important}
+ #start .modes{display:grid!important;grid-template-columns:repeat(3,1fr);gap:10px}
+ #start .mode{display:flex;flex-direction:column;padding:10px!important}
+ #start .mode small{flex:1;font-size:12px!important}
+ #start .mode .go2{min-height:40px!important;font-size:13px!important}
+}
+#map{pointer-events:auto;cursor:pointer}
+#dText{white-space:pre-line}
+/* libri: tutti visibili, quelli da trovare in grigio con il lucchetto */
+.bk.no .bi{position:relative;filter:grayscale(1) brightness(.6)}
+.bk.no .bi i{position:absolute;right:-4px;bottom:-4px;font-style:normal;font-size:16px;filter:none}
+.bk.no b{color:#b8ad96}
+.bk em.bst{display:block;font:800 11px "ZM";font-style:normal;margin-top:3px;color:#c9a05a}
+.bk em.bst.ok{color:#9fe36a}
+@media (orientation:landscape) and (max-height:560px){
+ .acts{bottom:calc(env(safe-area-inset-bottom) + 12px)!important}
+ #map{width:118px!important;height:118px!important}
+}
+.bk em.bst{grid-column:2}
+.dlg p{max-height:42vh;overflow:auto}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/SkeletonUtils.js"></script>
-<script src="icons.js?v=ap39059"></script>
-<script src="zicons.js?v=ap39059"></script>
+<script src="icons.js?v=ls40897"></script>
+<script src="zicons.js?v=ls40897"></script>
 <script>ZICO.watch(document.body)</script>
-<script src="audio.js?v=ap39059"></script>
-<script src="game.js?v=ap39059"></script>
+<script src="audio.js?v=ls40897"></script>
+<script src="game.js?v=ls40897"></script>
 </body>
 </html>

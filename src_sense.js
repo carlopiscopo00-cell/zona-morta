@@ -59,7 +59,7 @@ const SENSE = (() => {
   }
   function houseView(dt) {
     const h = S.inside && !S.drive ? S.inside : null;
-    shA = lerp(shA, h ? .8 : 0, Math.min(1, dt * 4)); shM.opacity = shA;
+    shA = lerp(shA, 0, Math.min(1, dt * 4)); // ora il buio fuori lo fa interiorCull shM.opacity = shA;
     if (h) { const sig = h.id + '|' + (h.wins || []).map(w => barrHp(w) > 0 ? 1 : 0).join('') + '|' + builds.filter(b => b.k === 'porta').length;
       if (sig !== shSig || h !== shH) { if (shroud) { scene.remove(shroud); shroud.geometry.dispose(); } shroud = buildShroud(h); scene.add(shroud); shSig = sig; shH = h; } }
     if (shroud) { shroud.visible = shA > .02; const hh = shH || h, ddx = cam.position.x - (hh ? hh.x : G.p.x), ddz = cam.position.z - (hh ? hh.z : G.p.z), kk = SHY / Math.max(3, cam.position.y); shroud.position.set(ddx * kk, SHY, ddz * kk); if (!shroud.visible && !h) { scene.remove(shroud); shroud.geometry.dispose(); shroud = null; shH = null; shSig = ''; } }
