@@ -530,14 +530,30 @@ svg.ci{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.24em;overf
 .nt small{display:block;font:800 10.5px "ZM";color:#8a5a2a;text-transform:uppercase;letter-spacing:.04em}
 .nt p{margin:2px 0 0;font:600 13px/1.35 "ZM";color:#3a2a16}
 @media (orientation:landscape) and (max-height:560px){.notes{grid-template-columns:1fr 1fr}}
+/* orizzontale: tutto più compatto e proporzionato */
+@media (orientation:landscape) and (max-height:560px){
+ .hud .top{zoom:.78}
+ .hotbar{zoom:.8}
+ .xp{zoom:.8}
+ .acts{zoom:.8}
+ .vlt{zoom:1}
+ #dlg .dlg{zoom:.8}
+ #bag .panel{zoom:.86}
+ #toast{font-size:16px!important}
+ .fl{font-size:13px!important}
+ #qmk{zoom:.85}
+ #cSub{zoom:.8}
+}
+@media (orientation:landscape) and (max-height:560px){#quest{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48vw}}
+@media (orientation:landscape) and (max-height:560px){#bPause{zoom:.78}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/SkeletonUtils.js"></script>
-<script src="icons.js?v=nt43385"></script>
-<script src="zicons.js?v=nt43385"></script>
+<script src="icons.js?v=mu44101"></script>
+<script src="zicons.js?v=mu44101"></script>
 <script>ZICO.watch(document.body)</script>
-<script src="audio.js?v=nt43385"></script>
-<script src="game.js?v=nt43385"></script>
+<script src="audio.js?v=mu44101"></script>
+<script src="game.js?v=mu44101"></script>
 </body>
 </html>

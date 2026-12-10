@@ -2398,7 +2398,7 @@ function step(dt) {
     if (hidden && !(z.state === 'chase' && d < 2.5)) range = 0;
     const zh = houseAt(z.x, z.z); if (zh !== inH && d > 2.5 && z.state !== 'chase') range = 0;
     const seen = d < range && (Math.abs(angDiff(Math.atan2(dx, dz), z.rot)) < 1.05 || d < 2 || z.state === 'chase');
-    if (seen) { if (z.state !== 'chase' && z.T && z.T.scream) { z.scream = 1.6; SFX.scream(d, panOf(z)); SENSE.ping(z.x, z.z, 'grido', 2); let nC = 0; for (const o of zs) if (o !== z && Math.hypot(o.x - z.x, o.z - z.z) < 30) { o.state = 'chase'; o.tx = p.x; o.tz = p.z; o.last = G.t; nC++; } toast('Un urlatore ha chiamato ' + nC + ' zombie!', '#ff6a5a'); }
+    if (seen) { if (z.state !== 'chase' && z.T && z.T.scream) { z.scream = 1.6; SFX.scream(d, panOf(z)); SENSE.ping(z.x, z.z, 'grido', 2); let nC = 0; for (const o of zs) if (o !== z && Math.hypot(o.x - z.x, o.z - z.z) < 30) { o.state = 'chase'; o.tx = p.x; o.tz = p.z; o.last = G.t; nC++; } toast(nC ? (nC === 1 ? 'Un urlatore ha chiamato uno zombie!' : 'Un urlatore ha chiamato ' + nC + ' zombie!') : 'Un urlatore ti ha visto e urla!', '#ff6a5a'); }
       if (z.state !== 'chase') { floater(z.x, 2.6, z.z, '!', '#ff6a5a'); noise(z.x, z.z, 6, false); if (d > 5 && RND() < .5) { z.scream = 1.4; SFX.scream(d, panOf(z)); SENSE.ping(z.x, z.z, 'grido', 2); } else SFX.groan(d, panOf(z)); } z.state = 'chase'; z.tx = p.x; z.tz = p.z; z.last = G.t; }
     z.d = d; if (z.scream > 0) z.scream -= dt;
     else if (z.state === 'chase' && G.t - z.last > 3.5) z.state = 'inv';
@@ -2431,7 +2431,9 @@ function step(dt) {
   if (ans.some(a => a.state === 'chase')) chasing++;
   S.grT = (S.grT || 0) - dt; if (S.grT <= 0) { S.grT = 2 + RND() * 3; let nz = null, nd = 99; for (const z of zs) { const d = Math.hypot(z.x - p.x, z.z - p.z); if (d < nd) { nd = d; nz = z; } } if (nz) SENSE.ping(nz.x, nz.z, 'verso', 1.4); if (nz) SFX.groan(nd, panOf(nz)); }
   let fd = 99; for (const f of flames) fd = Math.min(fd, Math.hypot(f.x - p.x, f.z - p.z)); SFX.fire(fd);
-  SFX.update(dt, nightW, chasing > 0, p.hp);
+  // livello della musica: 0 esplori, 1 ti notano, 2 combatti, 3 boss o orda
+  { let ml = 0; if (sus > 0 || zs.some(z => z.hp > 0 && Math.hypot(z.x - p.x, z.z - p.z) < 10)) ml = 1; if (chasing >= 1) ml = Math.max(ml, chasing >= 3 || npcs.some(n => n.hostile && n.d < 20) ? 2 : 1); if (chasing >= 2 && zs.some(z => z.state === 'chase' && Math.hypot(z.x - p.x, z.z - p.z) < 6)) ml = 2; if (S.horde || zs.some(z => z.T && z.T.boss && z.hp > 0 && Math.hypot(z.x - p.x, z.z - p.z) < 30)) ml = 3; if (S.inside && ml < 2 && !chasing) ml = 0;
+    SFX.update(dt, nightW, chasing > 0, p.hp, ml); }
   if (chasing) setStealth('Ti hanno visto!', 'bad'); else if (hidden) setStealth('Nascosto', 'ok'); else if (sus) setStealth('Sospetto…', 'warn'); else setStealth(S.sneak ? 'Furtivo' : 'Visibile', S.sneak ? 'ok' : '');
   if (p.hp <= 0) die();
   for (let i = rings.length - 1; i >= 0; i--) { const R = rings[i]; R.t += dt * 1.6; const s = Math.max(.01, R.r * R.t); R.m.scale.set(s, s, 1); R.m.material.opacity = .55 * (1 - R.t); if (R.t >= 1) { scene.remove(R.m); R.m.geometry.dispose(); R.m.material.dispose(); rings.splice(i, 1); } }
@@ -2516,15 +2518,17 @@ let camYaw = .75, camP = 0, camF = 1, camIn = 0, camHx = 0, camHz = 0;
 /* la telecamera bassa non deve finire dietro chiome e muri: se qualcosa copre il personaggio si avvicina */
 function camOcc(px, pz, cp) {
   const dx = cp.x - px, dz = cp.z - pz, len = Math.hypot(dx, dz); if (len < 1) return 1;
-  const near = []; const x0 = Math.min(px, cp.x) - 3, x1 = Math.max(px, cp.x) + 3, z0 = Math.min(pz, cp.z) - 3, z1 = Math.max(pz, cp.z) + 3;
-  for (const ch of chunks.values()) { if (ch.ox + CS / 2 < x0 || ch.ox - CS / 2 > x1 || ch.oz + CS / 2 < z0 || ch.oz - CS / 2 > z1) continue; for (const c of ch.col) { if (c.water || (c.res && !c.res.alive) || c.x < x0 || c.x > x1 || c.z < z0 || c.z > z1) continue; near.push(c); } }
-  if (!near.length) return 1;
-  for (let t = 1.4; t <= len; t += .45) {
+  const near = [], hs = []; const x0 = Math.min(px, cp.x) - 3, x1 = Math.max(px, cp.x) + 3, z0 = Math.min(pz, cp.z) - 3, z1 = Math.max(pz, cp.z) + 3;
+  for (const ch of chunks.values()) { if (ch.ox + CS / 2 < x0 || ch.ox - CS / 2 > x1 || ch.oz + CS / 2 < z0 || ch.oz - CS / 2 > z1) continue; for (const c of ch.col) { if (c.water || c.low || c.car || (c.res && !c.res.alive) || c.x < x0 || c.x > x1 || c.z < z0 || c.z > z1) continue; near.push(c); } for (const h of ch.houses) if (h.x + h.hw > x0 - 4 && h.x - h.hw < x1 + 4 && h.z + h.hd > z0 - 4 && h.z - h.hd < z1 + 4) hs.push(h); }
+  if (!near.length && !hs.length) return 1;
+  for (let t = .6; t <= len; t += .4) {
     const x = px + dx * t / len, z = pz + dz * t / len, y = 1.7 + (cp.y - 1.7) * t / len;
     for (const c of near) {
-      if (c.t === 'c') { const tree = c.res && c.res.k === 'tree', rr = tree ? c.r * 4.2 : c.r + .3, hh = tree ? 7 : 2.6; if (y < hh && (x - c.x) ** 2 + (z - c.z) ** 2 < rr * rr) return Math.max(.45, (t - .9) / len); }
-      else if (y < 3.3 && Math.abs(x - c.x) < c.hw + .25 && Math.abs(z - c.z) < c.hd + .25) return Math.max(.45, (t - .9) / len);
+      if (c.t === 'c') { const tree = c.res && c.res.k === 'tree', rr = tree ? c.r * 4.2 : c.r + .3, hh = tree ? 7 : 2.6; if (y < hh && (x - c.x) ** 2 + (z - c.z) ** 2 < rr * rr) return Math.max(tree ? .45 : .2, (t - .9) / len); }
+      else if (y < 3.3 && Math.abs(x - c.x) < c.hw + .25 && Math.abs(z - c.z) < c.hd + .25) return Math.max(.08, (t - .5) / len);
     }
+    // dentro il volume di una casa (muri e tetto): la telecamera si avvicina a te
+    for (const h of hs) if (h !== S.inside && y < 2.6 + h.hd * .55 + .6 && Math.abs(x - h.x) < h.hw + .35 && Math.abs(z - h.z) < h.hd + .35) return Math.max(.08, (t - .5) / len);
   }
   return 1;
 }
@@ -2592,7 +2596,7 @@ function animate(dt, t) {
   const sy0 = Math.sin(camYaw), cy0 = Math.cos(camYaw), side = (1 - k) * (port ? .55 : .9) * (S.drive ? 0 : 1);
   cam.position.set(fx + sy0 * Math.cos(el) * r + cy0 * side, Math.max(1.2, Math.sin(el) * r + (1 - k) * 1.4), fz + cy0 * Math.cos(el) * r - sy0 * side);
   if (k < .75 && !S.inside) { const f = camOcc(p.x, p.z, cam.position); camF = f < camF ? lerp(camF, f, Math.min(1, dt * 14)) : lerp(camF, f, Math.min(1, dt * 2.5)); } else camF = lerp(camF, 1, Math.min(1, dt * 3));
-  if (camF < .999) { cam.position.x = fx + (cam.position.x - fx) * camF; cam.position.z = fz + (cam.position.z - fz) * camF; cam.position.y = 1.7 + (cam.position.y - 1.7) * camF; }
+  if (camF < .999) { cam.position.x = fx + (cam.position.x - fx) * camF; cam.position.z = fz + (cam.position.z - fz) * camF; cam.position.y = 1.7 + (cam.position.y - 1.7) * camF; if (camF < .32) cam.position.y += (1 - camF / .32) * 3.4; } // muro subito dietro: la telecamera sale e guarda dall'alto
   const fv = port ? lerp(64, 50, k) : lerp(58, 38, k); if (Math.abs(cam.fov - fv) > .05) { cam.fov = fv; cam.updateProjectionMatrix(); }
   tgtMark(dt, t);
   if (S.cineL && S.cineL.fn) { const C = S.cineL, n = C.fn, mx = (n.x + p.x) / 2, mz = (n.z + p.z) / 2; C.a += dt * .06; cam.position.set(mx + Math.sin(C.a) * 6.5, 3.4, mz + Math.cos(C.a) * 6.5); cam.lookAt(mx, 1, mz); if (Math.abs(cam.fov - 45) > .05) { cam.fov = 45; cam.updateProjectionMatrix(); } return; }

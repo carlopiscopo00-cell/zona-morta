@@ -27,6 +27,7 @@ window.SFX = (() => {
     // musica di tensione
     droneGain = ctx.createGain(); droneGain.gain.value = 0; const dlp = ctx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 420; droneGain.connect(dlp).connect(mus);
     drone = [55, 55.7, 82.4].map(f => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(droneGain); o.start(); return o; });
+    musInit();
     ready = true;
     loadPack();
   }
@@ -64,6 +65,35 @@ window.SFX = (() => {
   function tone(type, f0, f1, peak, dur, dest, att) {
     const t = ctx.currentTime, o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
     const g = ctx.createGain(); env(g, t, att || .005, peak, dur); o.connect(g).connect(dest); o.start(t); o.stop(t + dur + .05);
+  }
+
+  /* ===== MUSICA ADATTIVA: cresce con il pericolo =====
+     0 esplori: accordi morbidi e qualche nota sparsa
+     1 tensione (ti notano): basso pulsante e charleston
+     2 combattimento: batteria, basso incalzante, arpeggio
+     3 boss/orda: ottoni e tempo più veloce */
+  const MZ = { lvl: 0, want: 0, hold: 0, next: 0, step: 0, g: {} };
+  const CH = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]; // la minore, fa, do, sol
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  function musInit() { for (const k of ['pad', 'pluck', 'bass', 'perc', 'lead']) { const g = ctx.createGain(); g.gain.value = 0; g.connect(mus); MZ.g[k] = g; } }
+  function mnote(dest, type, f, t, dur, peak, att, cut) { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; const g = ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + (att || .01)); g.gain.exponentialRampToValueAtTime(.0001, t + dur); let n = o; if (cut) { const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = cut; o.connect(fl); n = fl; } n.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + .05); }
+  function mdrum(k, t) { const d = MZ.g.perc;
+    if (k === 'kick') { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + .18); g.gain.setValueAtTime(.9, t); g.gain.exponentialRampToValueAtTime(.001, t + .28); o.connect(g).connect(d); o.start(t); o.stop(t + .3); }
+    else { const s = noiseSrc(), f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = k === 'hat' ? 'highpass' : 'bandpass'; f.frequency.value = k === 'hat' ? 7000 : 1700; f.Q.value = k === 'hat' ? .7 : .9; const pk = k === 'hat' ? .18 : .5, dec = k === 'hat' ? .045 : .16; g.gain.setValueAtTime(pk, t); g.gain.exponentialRampToValueAtTime(.001, t + dec); s.connect(f).connect(g).connect(d); s.start(t, Math.random()); s.stop(t + dec + .05); if (k === 'snare') mnote(d, 'triangle', 190, t, .1, .25, .002); } }
+  function musTick(dt, want) {
+    // sale subito, scende solo dopo qualche secondo di calma
+    if (want >= MZ.lvl) { MZ.lvl = want; MZ.hold = 6; } else { MZ.hold -= dt; if (MZ.hold <= 0) { MZ.lvl = Math.max(want, MZ.lvl - 1); MZ.hold = 3; } }
+    const L = MZ.lvl, t = ctx.currentTime, G2 = MZ.g, set = (k, v) => G2[k].gain.setTargetAtTime(v, t, L >= 2 ? .4 : 1.5);
+    set('pad', L >= 2 ? .55 : .8); set('pluck', L === 0 ? .9 : L === 1 ? .5 : 0); set('bass', L >= 1 ? (L >= 2 ? .9 : .6) : 0); set('perc', L >= 1 ? (L >= 2 ? .8 : .45) : 0); set('lead', L >= 2 ? (L >= 3 ? .9 : .6) : 0);
+    const spb = 60 / (L >= 3 ? 146 : L >= 2 ? 132 : L === 1 ? 100 : 84) / 2;
+    if (MZ.next < t) MZ.next = t + .05;
+    while (MZ.next < t + .2) { const s = MZ.step, ch = CH[Math.floor(s / 16) % 4], tt = MZ.next;
+      if (s % 16 === 0) for (const m of ch) mnote(G2.pad, 'triangle', mtof(m - 12), tt, spb * 16, .045, .9, 900);
+      if (L <= 1 && s % 4 === 0 && Math.random() < .55) mnote(G2.pluck, 'triangle', mtof(ch[((s / 4) | 0) % 3] + 12), tt, .7, .05, .005);
+      if (L >= 1) { if (s % 4 === 0) mnote(G2.bass, 'sawtooth', mtof(ch[0] - 24), tt, spb * 1.8, .12, .01, 320); if (s % 2 === 1) mdrum('hat', tt); }
+      if (L >= 2) { if (s % 4 === 0) mdrum('kick', tt); if (s % 8 === 4) mdrum('snare', tt); if (s % 4 !== 0) mnote(G2.bass, 'sawtooth', mtof(ch[0] - 24 + (s % 2 ? 12 : 0)), tt, spb * .9, .08, .005, 420); if (s % 2 === 0) mnote(G2.lead, 'square', mtof(ch[((s / 2) | 0) % 3] + 12), tt, spb * .8, .025, .005, 1700); }
+      if (L >= 3 && s % 8 === 0) for (const m of ch) mnote(G2.lead, 'sawtooth', mtof(m), tt, spb * 5, .045, .03, 1300);
+      MZ.step++; MZ.next += spb; }
   }
   const api = {
     init,
@@ -133,13 +163,12 @@ window.SFX = (() => {
     zdie(dist, pan) { if (ready && has('zdie') && dist < 25) play('zdie', Math.min(.8, 5 / (dist + 2)), pan, .75, .1); },
     reload() { if (ready && has('reload')) play('reload', .6); },
     // aggiornamento continuo: notte, inseguimento, battito
-    update(dt, night, chase, hp) {
-      if (!ready) return; const t = ctx.currentTime;
+    update(dt, night, chase, hp, lvl) {
+      if (!ready) return; const t = ctx.currentTime; musTick(dt, lvl == null ? (chase ? 2 : 0) : lvl);
       crickGain.gain.setTargetAtTime(LOOP.ambnight ? 0 : night * .05, t, 1.5);
       if (LOOP.ambday) { LOOP.ambday.gain.setTargetAtTime(.45 * (1 - night), t, 3); LOOP.ambnight.gain.setTargetAtTime(.5 * night, t, 3); }
       windGain.gain.setTargetAtTime(.08 + night * .06, t, 2);
-      droneGain.gain.setTargetAtTime(chase ? .16 : 0, t, chase ? .6 : 2.5);
-      api._dr = (api._dr || 0) - dt; if (chase && api._dr <= 0) { api._dr = .46; api._db = ((api._db || 0) + 1) % 4; const o = out(.4); tone('sine', 120, 42, .55, .2, o); if (api._db % 2) burst('highpass', 1600, .8, .16, .1, out(.28)); if (api._db === 3) setTimeout(() => tone('sine', 110, 40, .4, .16, out(.35)), 230); }
+      droneGain.gain.setTargetAtTime(0, t, 1);
       heart -= dt; if ((chase || hp < 30) && heart <= 0) { heart = hp < 30 ? .7 : .9; const o = out(.5); tone('sine', 62, 45, .8, .12, o); setTimeout(() => tone('sine', 58, 42, .6, .1, o), 170); }
     }
   };
