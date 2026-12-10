@@ -77,6 +77,8 @@ window.SFX = (() => {
     },
     swing() { if (!ready) return; if (has('swing')) return void play('swing', .5, 0, 1, .12); const o = out(.35), t = ctx.currentTime, s = noiseSrc(), f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.5; f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(2400, t + .16); const g = ctx.createGain(); env(g, t, .03, .8, .15); s.connect(f).connect(g).connect(o); s.start(t, Math.random()); s.stop(t + .25); },
     hit(heavy) { if (!ready) return; if (has('hit')) { play('hit', heavy ? 1 : .8, 0, heavy ? .8 : 1); if (heavy) tone('sine', 110, 40, .5, .14, out(.5)); return; } const o = out(.9); tone('sine', heavy ? 160 : 130, 45, .9, .16, o); burst('lowpass', 1200, .7, .6, .07, o); },
+    // colpo che arriva a segno: tonfo basso + schiocco, più pieno sui colpi pesanti
+    impact(heavy) { if (!ready) return; const o = out(heavy ? 1 : .75); tone('sine', heavy ? 95 : 120, 38, 1, heavy ? .18 : .11, o); burst('lowpass', heavy ? 900 : 1500, .8, .9, heavy ? .09 : .05, o); },
     chop() { if (!ready) return; if (has('chop')) return void play('chop', .85); const o = out(.7); tone('triangle', 260 + Math.random() * 40, 140, .6, .09, o); burst('bandpass', 1600, 2, .4, .05, o); },
     stone() { if (!ready) return; if (has('stone')) return void play('stone', .8); const o = out(.6); tone('square', 900 + Math.random() * 200, 700, .2, .04, o); burst('highpass', 3000, .6, .5, .04, o); },
     rustle() { if (!ready) return; if (has('swing')) return void play('swing', .25, 0, .55, .15); const o = out(.4); for (let i = 0; i < 3; i++) setTimeout(() => burst('bandpass', 2200 + Math.random() * 800, 1.2, .35, .12, o), i * 110); },
