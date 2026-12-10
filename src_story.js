@@ -106,10 +106,28 @@ function storyTick() {
   }
 }
 function storyObj() { const C = storyCh(); if (!C) return null; return C.obj.find(o => !o.chk()); }
-function storySig(sig) { const o = storyObj() || tutObj(); if (!o || !o.tgt) return; const t = o.tgt(); if (t) sig.unshift({ x: t[0], z: t[1], k: 'quest', known: true, s: 'quest' }); }
+function storySig(sig) { const o = storyObj() || tutObj(); if (!o) return; const f = o.tgt || STORY_TGT[o.t]; if (!f) return; const t = o.tgt ? f() : (S.sgC && S.sgC.o === o && G.t - S.sgC.t < 1 ? S.sgC.v : (S.sgC = { o, t: G.t, v: f() }).v); if (t) sig.unshift({ x: t[0], z: t[1], k: 'quest', known: true, s: 'quest' }); }
 /* primi minuti guidati (modalità libera ed estrema) */
 const nearRes = (k, max = 70) => { const p = G.p; let b = null, bd = max; for (const ch of chunks.values()) for (const R of ch.res) { if (R.k !== k || !R.alive) continue; const d = Math.hypot(R.x - p.x, R.z - p.z); if (d < bd) { bd = d; b = [R.x, R.z]; } } return b; };
 const nearCont = (max = 90) => { const p = G.p; let b = null, bd = max; for (const ch of chunks.values()) for (const c of ch.conts) { if (G.cont[c.id] || c.car || c.looted) continue; const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < bd) { bd = d; b = [c.ix, c.iz]; } } return b; };
+// segnalini per gli obiettivi della storia (missioni di Lia comprese)
+const nearWater = () => { const p = G.p; let b = null, bd = 120; for (const ch of chunks.values()) { if (ch.water) { const d = Math.hypot(ch.water.x - p.x, ch.water.z - p.z); if (d < bd) { bd = d; b = [ch.water.x, ch.water.z]; } } for (const it of ch.ints) if (it.k === 'drink') { const d = Math.hypot(it.x - p.x, it.z - p.z); if (d < bd) { bd = d; b = [it.x, it.z]; } } } return b; };
+const needRes = (c) => { for (const k in c) if (count(k) < c[k]) return k === 'legno' ? nearRes('tree') : k === 'pietra' ? nearRes('rock') : nearCont(); return null; };
+const nearFriend = () => { const p = G.p; let b = null, bd = 90; for (const n of npcs) { if (n.follow || n.hostile || n.type === 'bandit' || n.lia || n.down || (n.id && /^rocca/.test(n.id))) continue; const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < bd) { bd = d; b = [n.x, n.z]; } } return b; };
+const myFire = () => { const f = builds.find(b => b.k === 'falo'); return f ? [f.x, f.z] : null; };
+const STORY_TGT = {
+  'Bevi qualcosa': () => count('acqua') ? null : nearWater() || nearCont(),
+  'Accendi un falò (scheda Base)': () => needRes(PIECES.falo.c),
+  'Costruisci un banco da lavoro': () => needRes(PIECES.banco.c),
+  'Costruisci un letto': () => needRes(PIECES.letto.c),
+  'Sopravvivi alla prima notte': () => myFire(),
+  'Recluta 2 compagni': () => nearFriend(),
+  'Costruisci 6 muri o porte': () => needRes({ legno: 4, chiodi: 2 }),
+  'Costruisci una cassa': () => needRes(PIECES.cassa.c),
+  'Costruisci 2 letti': () => needRes(PIECES.letto.c),
+  'Riparalo: 4 ruote, batteria e benzina': () => { const c = G.cars && G.cars.storia; return c ? [c.x, c.z] : null; },
+  'Mettilo in moto': () => { const c = G.cars && G.cars.storia; return c ? [c.x, c.z] : null; }
+};
 const TUT = [
   { t: 'Apri lo zaino e mangia o bevi qualcosa', chk: () => G.tut.eat },
   { t: 'Entra in una casa e fruga in un mobile', chk: () => G.tut.f, tgt: () => nearCont() },

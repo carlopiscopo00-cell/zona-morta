@@ -386,6 +386,16 @@ function worldTick(dt) {
   storySig(sig);
   S.sig = sig;
 }
+// segnalino dell'obiettivo sullo schermo: stella sul punto, o freccia sul bordo se è fuori vista
+function questMark() {
+  let e = $('qmk'); if (!e) { e = document.createElement('div'); e.id = 'qmk'; e.innerHTML = '<i>' + ZICO.svg('star') + '</i><b></b><u></u>'; document.body.appendChild(e); }
+  const q = (S.sig || []).find(s => s.s === 'quest'); if (!q || S.dead || DLG || S.cineL || (G.intro && !G.intro.done)) { e.style.display = 'none'; return; }
+  const p = G.p, d = Math.hypot(q.x - p.x, q.z - p.z); if (d < 3) { e.style.display = 'none'; return; }
+  PV.set(q.x, 1.6, q.z).project(cam); const W = innerWidth, H = innerHeight, m = 42; let x = (PV.x + 1) / 2 * W, y = (1 - PV.y) / 2 * H; const behind = PV.z > 1;
+  const inside = !behind && x > m && x < W - m && y > 120 && y < H - 200;
+  if (!inside) { let dx = x - W / 2, dy = y - H / 2; if (behind) { dx = -dx; dy = -dy; } const k = Math.min((W / 2 - m) / Math.abs(dx || 1e-3), (H / 2 - 160) / Math.abs(dy || 1e-3)); x = W / 2 + dx * k; y = H / 2 + dy * k; e.lastChild.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`; }
+  e.className = inside ? '' : 'edge'; e.style.display = 'block'; e.style.transform = `translate(${x | 0}px,${y | 0}px)`; e.children[1].textContent = Math.round(d) + ' m';
+}
 function compassMarks() {
   const box = $('compass'); if (!box || box.hidden) return; const sig = S.sig || [], p = G.p, cy = Math.cos(camYaw), sy = Math.sin(camYaw);
   while (CMP.length < Math.min(8, sig.length)) { const e = document.createElement('b'); e.className = 'cmk'; box.appendChild(e); CMP.push(e); }

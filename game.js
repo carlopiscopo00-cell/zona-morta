@@ -37,6 +37,7 @@ const IT = {
   libro_fabbro: { n: "Il fabbro", book: 'fabbro', col: '#5a5a62', d: 'Libro di sopravvivenza' },
   libro_furtivo: { n: "L'arte di non farsi notare", book: 'furtivo', col: '#2a2a2a', d: 'Libro di sopravvivenza' },
   ruota: { n: 'Ruota', st: 2, d: 'Pezzo per auto' }, batteria: { n: 'Batteria d\'auto', st: 1, d: 'Pezzo per auto' }, tanica: { n: 'Tanica di benzina', st: 2, d: '+10 litri per un\'auto' },
+  torcia: { n: 'Torcia', st: 10, use: {}, d: 'Usala per tenerla accesa in mano (5 minuti) o piantala a terra da Zaino → Base. Dove c\'è luce gli zombie non nascono' },
   stufato: { n: 'Stufato della nonna', st: 5, use: { hun: 60, hp: 15, thi: 10 }, d: '' }, canna: { n: 'Canna da pesca', st: 1, d: 'Per pescare al lago' },
   pesce: { n: 'Pesce crudo', st: 10, use: { hun: 8, hp: -4 }, d: 'Cuocilo al fuoco' }, pescecotto: { n: 'Pesce alla brace', st: 10, use: { hun: 32 }, d: '' },
   katana: { n: 'Katana fatta in casa', slot: 'mano', dmg: 34, rng: 2.1, dur: 170, d: '' },
@@ -68,7 +69,7 @@ function statLine(id, s) { const it = IT[id], u = it.use || {}, P = [];
 const EQS = [['testa', 'Testa'], ['corpo', 'Corpo'], ['gambe', 'Gambe'], ['piedi', 'Piedi'], ['mano', 'Mano'], ['zaino', 'Zaino'], ['polso', 'Polso']];
 const RECIPES = [
   { id: 'ascia', c: { legno: 3, pietra: 3 } }, { id: 'piccone', c: { legno: 3, pietra: 4 } }, { id: 'lancia', c: { legno: 4, pietra: 1, stoffa: 1 } },
-  { id: 'bende', c: { stoffa: 2 } }, { id: 'zaino', c: { stoffa: 6, legno: 2 } },
+  { id: 'torcia', c: { legno: 1, stoffa: 1 }, n: 2 }, { id: 'bende', c: { stoffa: 2 } }, { id: 'zaino', c: { stoffa: 6, legno: 2 } },
   { id: 'chiodi', c: { metallo: 1 }, n: 5, bench: 1 }, { id: 'asciaf', c: { legno: 2, metallo: 4 }, bench: 1 }, { id: 'picconef', c: { legno: 2, metallo: 5 }, bench: 1 }, { id: 'chiodata', c: { legno: 4, chiodi: 6, stoffa: 1 }, bench: 1 },
   { id: 'medkit', c: { bende: 2, acqua: 1 }, bench: 1 }, { id: 'zainog', c: { stoffa: 12, metallo: 2, chiodi: 4 }, bench: 1 },
   { id: 'stufato', c: { carne: 1, bacche: 2, acqua: 1 }, fire: 1, book: 'cucina' }, { id: 'canna', c: { legno: 2, stoffa: 1, chiodi: 1 }, book: 'pesca' },
@@ -76,6 +77,7 @@ const RECIPES = [
 ];
 const PIECES = {
   falo: { n: 'Falò', c: { legno: 5, pietra: 3 }, hp: 999, d: 'Luce, cure; gli zombie lo evitano' },
+  torcia: { n: 'Torcia a terra', c: { torcia: 1 }, hp: 999, d: 'Luce che non si spegne: qui intorno non nascono zombie' },
   banco: { n: 'Banco da lavoro', c: { legno: 10, pietra: 6 }, hp: 999, d: 'Sblocca muri, porte e armi migliori' },
   muro: { n: 'Muro di pali', c: { legno: 4, chiodi: 2 }, hp: 140, d: 'Blocca gli zombie', bench: 1 },
   porta: { n: 'Porta', c: { legno: 5, chiodi: 4, metallo: 1 }, hp: 170, d: 'Tu passi, loro no', bench: 1 },
@@ -445,6 +447,7 @@ const PLANKM = TM.planks;
 function logs(ps, x, y, z, r, h, rz = 0, ry = 0) { const g = vpart(new T.CylinderGeometry(r * .92, r, h, 8), '#ffffff', x, y, z, 0, ry, rz); const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, Math.atan2(p.getZ(i) - z, p.getX(i) - x) / 6.28 * 1.5, p.getY(i) / 1.5); ps.push(g); }
 function board(ps, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) { ps.push(boxUV(vpart(new T.BoxGeometry(w, h, d), '#ffffff', x, y, z, rx, ry, rz), 1.2)); }
 const BUILD_GEO = {
+  torcia: mergeG([[vpart(new T.CylinderGeometry(.05, .065, 1.3, 6), '#6a4428', 0, .65, 0), vpart(new T.CylinderGeometry(.095, .075, .24, 7), '#c8b088', 0, 1.32, 0), vpart(new T.CylinderGeometry(.1, .1, .04, 7), '#7a5a3a', 0, 1.2, 0), vpart(new T.DodecahedronGeometry(.13, 0), '#5c5c55', .1, .06, .05), vpart(new T.DodecahedronGeometry(.11, 0), '#5c5c55', -.09, .05, -.06)]]),
   muro: (() => { const L4 = [], P = [], R4 = rng(31); [-.8, -.4, 0, .4, .8].forEach((x, i) => { const h = 2.1 + (i % 2) * .25 + R4() * .1; logs(L4, x, h / 2, 0, .19, h); L4.push(vpart(new T.ConeGeometry(.17, .45, 8), '#d8c8a8', x, h + .22, 0)); }); board(P, 2.1, .16, .08, 0, .7, .22); board(P, 2.1, .16, .08, 0, 1.6, .22); board(P, .14, 1.3, .08, 0, 1.15, .24, 0, 0, .55); return mergeG([L4, P]); })(),
   porta: (() => { const L4 = [], P = [], M = []; logs(L4, -.95, 1.25, 0, .16, 2.5); logs(L4, .95, 1.25, 0, .16, 2.5); logs(L4, 0, 2.42, 0, .13, 2.2, PI / 2); for (let i = 0; i < 5; i++) board(P, .3, 1.95, .1, -.62 + i * .31, 1.02, 0); board(P, .16, 1.6, .1, 0, 1, .08, 0, 0, .75); M.push(vpart(new T.BoxGeometry(1.6, .1, .14), '#5a5a54', 0, .45, .04), vpart(new T.BoxGeometry(1.6, .1, .14), '#5a5a54', 0, 1.6, .04)); return mergeG([L4, P, M]); })(),
   pavimento: (() => { const P = []; for (let i = 0; i < 6; i++) board(P, 2, .1, .32, 0, .05, -.83 + i * .333); return mergeG([P]); })(),
@@ -506,6 +509,8 @@ const hemi = new T.HemisphereLight('#ffffff', '#3a4a2a', .6); scene.add(hemi);
 const sun = new T.DirectionalLight('#ffffff', 1.5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.0006;
 Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 }); scene.add(sun, sun.target);
 const torch = new T.SpotLight('#ffe9b8', 0, 16, .5, .6, 1.4); scene.add(torch, torch.target);
+const handL = new T.PointLight('#ffa040', 0, 12, 2); scene.add(handL);
+const HT = (() => { const g = new T.Group(), st = new T.Mesh(new T.CylinderGeometry(.03, .04, .62, 6), new T.MeshLambertMaterial({ color: '#6a4428' })); st.position.y = -.25; g.add(st); const w = new T.Mesh(new T.CylinderGeometry(.06, .05, .14, 7), new T.MeshLambertMaterial({ color: '#c8b088' })); g.add(w); g.fl = []; for (let i = 0; i < 5; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ color: '#ffffff', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); sp.userData = { ph: i / 5 }; g.fl.push(sp); scene.add(sp); } g.visible = false; scene.add(g); return g; })();
 const fireLights = [0, 1, 2].map(() => { const l = new T.PointLight('#ff7a2a', 0, 14, 2); scene.add(l); return l; });
 const PAL = {
   day: { bg: new T.Color('#b9c7a8'), sky: L('#fff3dc'), gr: L('#5a6a3a'), sun: L('#fff1d6'), hi: .75, si: 2.1, exp: 1.05 },
@@ -662,6 +667,7 @@ async function buildIcons() {
   const log = (x, y, z) => grp(ms(Cyl(.17, .17, 1.1, 12), '#8a5a32', x, y, z, 0, 0, PI / 2), ms(Cyl(.14, .14, 1.12, 12), '#e0b27a', x, y, z, 0, 0, PI / 2));
   const boot = x => grp(ms(Box(.28, .42, .3), '#6a4428', x, .21, 0), ms(Box(.3, .2, .5), '#5a3a22', x, .1, .12), ms(Box(.32, .05, .52), '#2a2a2a', x, .01, .12));
   const D = {
+    torcia: () => grp(ms(Cyl(.05, .065, .9, 8), '#6a4428', 0, 0, 0, 0, 0, .5), ms(Cyl(.1, .08, .22, 8), '#c8b088', -.2, .38, 0, 0, 0, .5), ms(new T.ConeGeometry(.14, .38, 8), '#ff9a2a', -.27, .6, 0, 0, 0, .5), ms(new T.ConeGeometry(.08, .22, 8), '#ffe07a', -.25, .56, .05, 0, 0, .5)),
     legno: () => grp(log(0, 0, -.2), log(0, 0, .2), log(0, .32, 0)),
     pietra: () => grp(ms(new T.DodecahedronGeometry(.38, 0), '#9a978c', -.12, .2, 0), ms(new T.DodecahedronGeometry(.26, 0), '#7e7c72', .3, .12, .15, .5, .5, 0)),
     metallo: () => grp(ms(Box(.9, .05, .55), '#8a8e94', 0, .1, 0, 0, .3, .15), ms(Box(.6, .05, .4), '#c06a3a', .1, .2, .1, .2, -.4, -.1), ms(Cyl(.06, .06, .8, 10), '#6a6e74', -.1, .3, -.1, 0, .6, PI / 2)),
@@ -1221,6 +1227,7 @@ const SMOKE_TEX = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGrad
 function pieceCol(k, x, z, rot) {
   if (k === 'muro' || k === 'porta') return rot % 2 ? { t: 'b', x, z, hw: .22, hd: 1 } : { t: 'b', x, z, hw: 1, hd: .22 };
   if (k === 'falo') return { t: 'c', x, z, r: .7 };
+  if (k === 'torcia') return { t: 'c', x, z, r: .14 };
   if (k === 'banco' || k === 'tavolo') return rot % 2 ? { t: 'b', x, z, hw: .5, hd: .8 } : { t: 'b', x, z, hw: .8, hd: .5 };
   if (k === 'cassa') return rot % 2 ? { t: 'b', x, z, hw: .4, hd: .6 } : { t: 'b', x, z, hw: .6, hd: .4 };
   if (k === 'letto') return rot % 2 ? { t: 'b', x, z, hw: 1.05, hd: .55 } : { t: 'b', x, z, hw: .55, hd: 1.05 };
@@ -1235,6 +1242,7 @@ function addBuild(b) {
   m.position.set(b.x, 0, b.z); m.rotation.y = b.rot * PI / 2; m.castShadow = m.receiveShadow = true; scene.add(m);
   const o = Object.assign({}, b, { mesh: m, col: pieceCol(b.k, b.x, b.z, b.rot) });
   if (b.k === 'falo') { o.fl = []; for (let i = 0; i < 18; i++) { const smoke = i >= 13, sp = new T.Sprite(new T.SpriteMaterial({ map: smoke ? SMOKE_TEX : FIRE_TEX, color: smoke ? '#6a645c' : '#ffffff', transparent: true, depthWrite: false, blending: smoke ? T.NormalBlending : T.AdditiveBlending, opacity: 0 })); sp.userData = { ph: i / 13 + Math.random() * .3, smoke, ox: (Math.random() - .5) * .35, oz: (Math.random() - .5) * .35 }; sp.position.set(b.x, .4, b.z); scene.add(sp); o.fl.push(sp); } flames.push(o); }
+  if (b.k === 'torcia') { o.small = 1; o.fl = []; for (let i = 0; i < 6; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: FIRE_TEX, color: '#ffffff', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); sp.userData = { ph: i / 6 + Math.random() * .2, ox: (Math.random() - .5) * .08, oz: (Math.random() - .5) * .08 }; scene.add(sp); o.fl.push(sp); } flames.push(o); }
   builds.push(o); return o;
 }
 function removeBuild(o) {
@@ -1387,6 +1395,8 @@ const nearestDoor = (h, x, z) => h.doors.reduce((b, d) => !b || Math.hypot(d.ix 
 function toast(t, c) { const e = $('toast'); e.textContent = t; e.style.color = c || '#efe6d2'; e.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.opacity = 0, 2200); }
 const fls = [], PV = new T.Vector3();
 function floater(x, y, z, txt, c) { const e = document.createElement('div'); e.className = 'fl'; e.textContent = txt; e.style.color = c; $('fx').appendChild(e); fls.push({ e, x, y, z, t: 1.4 }); }
+function onScr(x, z) { PV.set(x, 1, z).project(cam); return PV.z < 1 && Math.abs(PV.x) < 1.15 && Math.abs(PV.y) < 1.15; }
+const litAt = (x, z) => flames.some(f => Math.hypot(f.x - x, f.z - z) < (f.small ? 8 : 10));
 function toScreen(x, y, z) { PV.set(x, y, z).project(cam); return [(PV.x + 1) / 2 * innerWidth, (1 - PV.y) / 2 * innerHeight, PV.z < 1]; }
 function bars() {
   const p = G.p;
@@ -1471,6 +1481,7 @@ function renderDetail() {
   d.hidden = false;
 }
 function useItem(s, i) {
+  if (s.id === 'torcia') { G.torchT = 300; s.n--; if (!s.n) { G.inv[i] = null; sel = null; } SFX.fire ? SFX.fire() : SFX.craft(); toast('🔥 Torcia accesa: dura 5 minuti. La luce si vede da lontano!', '#ffb050'); if (!G.tipTorch) { G.tipTorch = 1; setTimeout(() => toast('Piantane una a terra (Zaino → Base): lì intorno di notte non nascono zombie', '#9fd67a'), 3500); } hotbar(); return; }
   if (s.id === 'pile') { const w = watch() || G.inv.find(x => x && x.id === 'smartwatch'); if (!w) { toast('Non hai uno smartwatch da ricaricare'); return; } if ((w.b || 0) >= 99) { toast('Lo smartwatch è già carico'); return; } w.b = Math.min(100, (w.b || 0) + 50); s.n--; if (!s.n) { G.inv[i] = null; sel = null; } toast('⌚ Smartwatch al ' + Math.round(w.b) + '%', '#6ad0ff'); SFX.pickup(); return; }
   const u = IT[s.id].use, p = G.p; if (G.tut && u && (u.hun || u.thi)) G.tut.eat = 1;
   if (s.id === 'acqua' && G.mode === 'storia') SF().drink = 1;
@@ -2205,7 +2216,7 @@ function step(dt) {
   const rs = 1 - .1 * sk('resistenza'); p.hun -= dt * .1 * rs; p.thi -= dt * .14 * rs;
   if (p.hun <= 0) { p.hun = 0; p.hp -= dt * 1.5; } if (p.thi <= 0) { p.thi = 0; p.hp -= dt * 1.8; }
   if (p.hun > 50 && p.thi > 50 && p.hp < 100) p.hp = Math.min(100, p.hp + dt * .5);
-  let nearFire = false; for (const f of flames) if (Math.hypot(f.x - p.x, f.z - p.z) < 4.5) nearFire = true;
+  let nearFire = false; for (const f of flames) if (!f.small && Math.hypot(f.x - p.x, f.z - p.z) < 4.5) nearFire = true;
   if (nearFire) p.hp = Math.min(100, p.hp + dt * 2);
   // casa
   const inH = houseAt(p.x, p.z);
@@ -2213,16 +2224,28 @@ function step(dt) {
   let hidden = false;
   if (S.sneak) for (const c2 of chunks.values()) for (const h of c2.hide || []) if (p.x > h.x0 && p.x < h.x1 && p.z > h.z0 && p.z < h.z1) hidden = true;
   if (S.sneak) for (const c2 of chunks.values()) { if (Math.abs(c2.ox - p.x) > CS || Math.abs(c2.oz - p.z) > CS) continue; for (const R of c2.res) if (R.k === 'bush' && Math.abs(R.x - p.x) < 1.3 && Math.abs(R.z - p.z) < 1.3 && Math.hypot(R.x - p.x, R.z - p.z) < 1.2) { hidden = true; break; } if (hidden) break; }
-  const ch = chunkAt(p.x, p.z), night = nightW > .5, hard = G.mode === 'estrema' ? 1.4 : 1, want = Math.min(12, Math.round(((night ? 7 : 3) + (ch && ch.biome === 'town' ? 2 : 0) + Math.floor(G.t / CYC / 2)) * hard));
+  const ch = chunkAt(p.x, p.z), night = nightW > .5, hard = G.mode === 'estrema' ? 1.4 : 1, want = Math.min(night ? 16 : 12, Math.round(((night ? 10 : 3) + (ch && ch.biome === 'town' ? 2 : 0) + Math.floor(G.t / CYC / 2)) * hard));
   corpseFly(dt); liaTick(dt); houseTick(dt); eventTick(dt); watchTick(dt); worldTick(dt); lifeTick(dt); folkTick(dt); partyTick(dt); carTick(dt); trapTick(dt);
   S.stT = (S.stT || 0) - dt; if (S.stT <= 0) { S.stT = .5; storyTick(); pageTick(); depotTick(); questLine(); }
+  // torcia in mano: si consuma, poi se ne accende un'altra se ce l'hai
+  if (G.torchT > 0) { G.torchT -= dt; if (G.torchT <= 0) { const k = G.inv.findIndex(x => x && x.id === 'torcia'); if (k >= 0 && night) { useItem(G.inv[k], k); } else toast('La torcia si è spenta', '#ffb050'); } }
+  // come in Minecraft: al buio nascono più zombie, ma mai vicino alla luce e mai davanti ai tuoi occhi
   S.spawnT -= dt;
   if (zs.length < want && S.spawnT <= 0) {
-    S.spawnT = night ? 3 : 7;
-    const a = RND() * 6.28, d = 24 + RND() * 10, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d;
-    let safe = !houseAt(x, z) && !inRocca(x, z); for (const f of flames) if (Math.hypot(f.x - x, f.z - z) < 10) safe = false;
-    if (safe && !blockedAt(x, z, .5)) spawnZombie(x, z);
+    S.spawnT = night ? 2.2 : 7;
+    for (let tr = 0; tr < 5; tr++) {
+      const a = RND() * 6.28, d = (night ? 20 : 24) + RND() * 10, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d;
+      if (houseAt(x, z) || inRocca(x, z) || litAt(x, z) || blockedAt(x, z, .5) || onScr(x, z)) continue;
+      const nz = spawnZombie(x, z); if (nz && night) nz.nt = 1; break;
+    }
   }
+  // la luce attira: di notte qualche zombie in giro va a vedere cosa brilla
+  S.lgT = (S.lgT || 0) - dt;
+  if (night && S.lgT <= 0) { S.lgT = 3;
+    const lights = flames.filter(f => Math.hypot(f.x - p.x, f.z - p.z) < 45); if (G.torchT > 0) lights.push({ x: p.x, z: p.z, me: 1 });
+    for (const f of lights) { if (RND() > (f.me ? .5 : .3)) continue; let best = null, bd = f.me ? 34 : 30; for (const z of zs) { if (z.state === 'chase' || z.state === 'feed' || z.state === 'trap' || z.guard) continue; const d = Math.hypot(z.x - f.x, z.z - f.z); if (d < bd && d > 6) { bd = d; best = z; } } if (best) { best.state = 'inv'; best.tx = f.x + (RND() - .5) * 6; best.tz = f.z + (RND() - .5) * 6; best.last = G.t; } } }
+  // all'alba gli zombie della notte si disperdono pian piano (mai sotto i tuoi occhi)
+  if (!night && nightW < .25) for (const z of zs) if (z.nt && z.state !== 'chase' && (z.d || 0) > 16 && !onScr(z.x, z.z) && RND() < dt * .15) { killZombie(z, false); break; }
   S.plT = (S.plT || 0) - dt;
   if (S.plT <= 0) { S.plT = 1; G.found = G.found || {}; G.guard = G.guard || {};
     for (const c2 of chunks.values()) for (const h of c2.houses) if (h.zPend && Math.hypot(h.x - p.x, h.z - p.z) < 30 && Math.hypot(h.x - p.x, h.z - p.z) > 9) { h.zPend = false; const rm = h.rooms[(RND() * h.rooms.length) | 0]; if (rm) spawnZombie(rm.x, rm.z, 'idle'); }
@@ -2230,7 +2253,7 @@ function step(dt) {
       if (d < 34 && !G.guard[h.id]) { G.guard[h.id] = G.t + .01; const [a, b] = SPEC[h.spec].z, n = pick(a, b) + (nightW > .5 ? 2 : 0); for (let i = 0; i < n; i++) { const dd = h.doors[i % h.doors.length], ang = RND() * 6.28, rr = 1 + RND() * 3; const x = (i % 2 && h.rooms[i % h.rooms.length]) ? h.rooms[i % h.rooms.length].x : dd.ox + Math.sin(ang) * rr, z = (i % 2 && h.rooms[i % h.rooms.length]) ? h.rooms[i % h.rooms.length].z : dd.oz + Math.cos(ang) * rr; if (!blockedAt(x, z, .4)) spawnZombie(x, z, 'idle'); } }
       if (d < 13 && !G.found[h.id]) { G.found[h.id] = 1; gainXP(15, h.x, h.z); toast('Hai scoperto: ' + SPEC[h.spec].n, SPEC[h.spec].col); SFX.levelup(); } } }
   let chasing = 0, sus = 0;
-  const litNear = nearFire && night;
+  const litNear = night && (nearFire || G.torchT > 0);
   for (let i = zs.length - 1; i >= 0; i--) {
     const z = zs[i], dx = p.x - z.x, dz = p.z - z.z, d = Math.hypot(dx, dz);
     if (d > 55 && !z.horde && !z.guard) { killZombie(z, false); continue; }
@@ -2250,7 +2273,7 @@ function step(dt) {
       else if (td > .05) { ax = vx / td; az = vz / td; sp = z.state === 'chase' ? (night ? 4.3 : 3.6) : 2.5; }
     } else if (z.state === 'feed' || z.state === 'trap') { sp = 0; } else if (z.state === 'migr') { ax = z.mx; az = z.mz; sp = 1.25; } else if (z.state === 'look' || z.state === 'idle') { z.look -= dt; z.rot += Math.sin(G.t * 1.3 + i) * dt * .8; if (z.state === 'look' && z.look <= 0) z.state = 'wander'; }
     else { if (RND() < dt * .4) z.wa += (RND() - .5) * 2; ax = Math.sin(z.wa); az = Math.cos(z.wa); sp = 1.1; }
-    for (const f of flames) { const fx = z.x - f.x, fz = z.z - f.z, fd = Math.hypot(fx, fz); if (fd < 7.5 && fd > .01) { ax += fx / fd * 2.5; az += fz / fd * 2.5; sp = Math.max(sp, 2.5); } }
+    for (const f of flames) { const fx = z.x - f.x, fz = z.z - f.z, fd = Math.hypot(fx, fz); if (fd < (f.small ? 3 : 7.5) && fd > .01) { ax += fx / fd * 2.5; az += fz / fd * 2.5; sp = Math.max(sp, 2.5); } }
     for (const o of zs) if (o !== z) { const ox = z.x - o.x, oz2 = z.z - o.z, od = Math.hypot(ox, oz2); if (od < .9 && od > .01) { z.x += ox / od * (.9 - od) * .5; z.z += oz2 / od * (.9 - od) * .5; } }
     if (z.state !== 'chase' && z.state !== 'trap' && npcs.length) { let tn = null, td = 7; for (const q of npcs) { const qd = Math.hypot(q.x - z.x, q.z - z.z); if (qd < td) { td = qd; tn = q; } } if (tn && tn.down == null) { ax = (tn.x - z.x) / (td || 1); az = (tn.z - z.z) / (td || 1); sp = 3; if (td < 1.4) { z.atkN = (z.atkN || 0) + dt; if (z.atkN > .8) { z.atkN = 0; npcHit(tn, 8, false); } } } }
     if (z.kb) { const e = { x: z.x + z.kb[0] * dt, z: z.z + z.kb[1] * dt }; collide(e, .34, true); z.x = e.x; z.z = e.z; const f = Math.pow(.0008, dt); z.kb[0] *= f; z.kb[1] *= f; if (Math.hypot(z.kb[0], z.kb[1]) < .15) z.kb = null; }
@@ -2339,11 +2362,16 @@ function light(t) {
   sun.color.copy(cSun); sun.intensity = lerp(lerp(A.si, B.si, duskW), C.si, nightW); ren.toneMappingExposure = lerp(lerp(A.exp, B.exp, duskW), C.exp, nightW);
   const p = G.p, sa = ph / CYC * 6.28, sh = lerp(26, 12, duskW);
   sun.position.set(p.x - 16 + Math.sin(sa) * 6, nightW > .5 ? 22 : sh, p.z - 8 + Math.cos(sa) * 4); sun.target.position.set(p.x, 0, p.z);
-  torch.intensity = nightW * 2.8; torch.position.set(p.x, 1.7, p.z); torch.target.position.set(p.x + Math.sin(p.rot) * 7, 0, p.z + Math.cos(p.rot) * 7);
+  { const on = (G.torchT || 0) > 0 && !S.drive && !S.dead; HT.visible = on; const a = p.rot + .55, hx = p.x + Math.sin(a) * .42, hz = p.z + Math.cos(a) * .42, hy = 1.18 + Math.sin(t * 6) * .02;
+    if (on) { HT.position.set(hx, hy, hz); HT.rotation.set(.25, p.rot, 0); if (!HT.fl[0].material.map) HT.fl.forEach(m => { m.material.map = FIRE_TEX; m.material.needsUpdate = true; }); }
+    HT.fl.forEach(m => { const l = ((t * 1.6 + m.userData.ph) % 1 + 1) % 1; m.visible = on; m.position.set(hx, hy + .1 + l * .35, hz); m.scale.setScalar((1 - l * .7) * .3); m.material.opacity = Math.min(1, (1 - l) * 1.6); m.material.color.setRGB(1, 1 - l * .45, 1 - l * .9); });
+    handL.position.set(hx, hy + .4, hz); handL.intensity = on ? (1.2 + nightW * 2.2) * (.9 + Math.sin(t * 17) * .06) : 0; }
+  torch.intensity = nightW * ((G.torchT || 0) > 0 ? 1.2 : 2.2); torch.position.set(p.x, 1.7, p.z); torch.target.position.set(p.x + Math.sin(p.rot) * 7, 0, p.z + Math.cos(p.rot) * 7);
   const near = flames.slice().sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
-  fireLights.forEach((l, i) => { const f = near[i]; if (f && Math.hypot(f.x - p.x, f.z - p.z) < 40) { l.position.set(f.x, 1.3, f.z); l.intensity = (1.4 + nightW * 2.4) * (.85 + Math.sin(t * 13 + i) * .08 + Math.sin(t * 7.3 + i * 2) * .07); } else l.intensity = 0; });
+  fireLights.forEach((l, i) => { const f = near[i]; if (f && Math.hypot(f.x - p.x, f.z - p.z) < 40) { l.position.set(f.x, f.small ? 1.7 : 1.3, f.z); l.distance = f.small ? 10 : 14; l.intensity = (f.small ? .55 : 1) * (1.4 + nightW * 2.4) * (.85 + Math.sin(t * 13 + i) * .08 + Math.sin(t * 7.3 + i * 2) * .07); } else l.intensity = 0; });
   for (const f of flames) f.fl.forEach(m => { const u = m.userData, sp = u.smoke ? .35 : 1.4, l = ((t * sp + u.ph) % 1 + 1) % 1;
     if (u.smoke) { m.position.set(f.x + u.ox + Math.sin(t + u.ph * 9) * .3 * l, 1.2 + l * 2.6, f.z + u.oz); m.scale.setScalar(.5 + l * 1.4); m.material.opacity = (1 - l) * .35 * Math.min(1, l * 4); }
+    else if (f.small) { m.position.set(f.x + u.ox, 1.42 + l * .42, f.z + u.oz); m.scale.setScalar((1 - l * .7) * .34); m.material.opacity = Math.min(1, (1 - l) * 1.6); m.material.color.setRGB(1, 1 - l * .45, 1 - l * .9); }
     else { m.position.set(f.x + u.ox * (1 - l), .35 + l * 1.25, f.z + u.oz * (1 - l)); m.scale.setScalar((1 - l * .75) * .75); m.material.opacity = Math.min(1, (1 - l) * 1.6); m.material.color.setRGB(1, 1 - l * .45, 1 - l * .9); } });
   wxLight();
 }
@@ -2475,7 +2503,7 @@ function loop(now) {
   const gdt = S.hitstop > 0 ? (S.hitstop -= dt, dt * .08) : dt;
   if (G && !S.paused) step(gdt);
   if (G) {
-    light(t); animate(gdt, t); if (S.intro) introTick(dt); if (S.cineL) cineTick(dt); dlgTick(dt); babTick(dt); FX.tick(dt); S.ppT = (S.ppT || 0) - dt; if (S.ppT <= 0) { S.ppT = .3; partyHUD(); } SKY.tick(dt, G.t % CYC); SENSE.tick(dt); SENSE.houseView(dt); renderPreview(dt);
+    light(t); animate(gdt, t); if (S.intro) introTick(dt); if (S.cineL) cineTick(dt); dlgTick(dt); babTick(dt); questMark(); FX.tick(dt); S.ppT = (S.ppT || 0) - dt; if (S.ppT <= 0) { S.ppT = .3; partyHUD(); } SKY.tick(dt, G.t % CYC); SENSE.tick(dt); SENSE.houseView(dt); renderPreview(dt);
     S.uiT -= dt; if (S.uiT <= 0) { S.uiT = .2; bars(); hotbar(); { const v = S.vt = vaultTarget(), sh = !!v; if (bV.hidden === sh) { bV.hidden = !sh; if (sh && !G.tipVault2) { G.tipVault2 = 1; toast('Tocca SCAVALCA per saltare staccionate, auto e finestre aperte', '#9fd67a'); } } } if (S.ctx) { const k = S.ctx.k; if (bA.dataset.k !== k) { bA.dataset.k = k; bA.innerHTML = `<em>${CTXI[k]}</em><small>${LABEL[k]}</small>`; bA.classList.toggle('off', k === 'none'); } }
       const wid = G.eq.mano ? G.eq.mano.id : 'pugni', am = weapon() && weapon().gun ? count('munizioni') : -1, sig = wid + '|' + am; if (bK.dataset.s !== sig) { bK.dataset.s = sig; bK.innerHTML = (wid === 'pugni' ? '<em>' + ZICO.svg('fist') + '</em>' : ico(wid)) + (am >= 0 ? `<b class="ammo${am ? '' : ' no'}">${am}</b>` : ''); } }
     S.mapT -= dt; if (S.mapT <= 0) { S.mapT = .3; drawMap(); }
@@ -2910,6 +2938,16 @@ function worldTick(dt) {
   if (hasBook('caccia')) for (const a of ans) if ((a.k === 'cervo' || a.k === 'coniglio') && a.d > 6 && a.d < 50) sig.push({ x: a.x, z: a.z, k: 'animale', s: 'animal' });
   storySig(sig);
   S.sig = sig;
+}
+// segnalino dell'obiettivo sullo schermo: stella sul punto, o freccia sul bordo se è fuori vista
+function questMark() {
+  let e = $('qmk'); if (!e) { e = document.createElement('div'); e.id = 'qmk'; e.innerHTML = '<i>' + ZICO.svg('star') + '</i><b></b><u></u>'; document.body.appendChild(e); }
+  const q = (S.sig || []).find(s => s.s === 'quest'); if (!q || S.dead || DLG || S.cineL || (G.intro && !G.intro.done)) { e.style.display = 'none'; return; }
+  const p = G.p, d = Math.hypot(q.x - p.x, q.z - p.z); if (d < 3) { e.style.display = 'none'; return; }
+  PV.set(q.x, 1.6, q.z).project(cam); const W = innerWidth, H = innerHeight, m = 42; let x = (PV.x + 1) / 2 * W, y = (1 - PV.y) / 2 * H; const behind = PV.z > 1;
+  const inside = !behind && x > m && x < W - m && y > 120 && y < H - 200;
+  if (!inside) { let dx = x - W / 2, dy = y - H / 2; if (behind) { dx = -dx; dy = -dy; } const k = Math.min((W / 2 - m) / Math.abs(dx || 1e-3), (H / 2 - 160) / Math.abs(dy || 1e-3)); x = W / 2 + dx * k; y = H / 2 + dy * k; e.lastChild.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`; }
+  e.className = inside ? '' : 'edge'; e.style.display = 'block'; e.style.transform = `translate(${x | 0}px,${y | 0}px)`; e.children[1].textContent = Math.round(d) + ' m';
 }
 function compassMarks() {
   const box = $('compass'); if (!box || box.hidden) return; const sig = S.sig || [], p = G.p, cy = Math.cos(camYaw), sy = Math.sin(camYaw);
@@ -3533,10 +3571,28 @@ function storyTick() {
   }
 }
 function storyObj() { const C = storyCh(); if (!C) return null; return C.obj.find(o => !o.chk()); }
-function storySig(sig) { const o = storyObj() || tutObj(); if (!o || !o.tgt) return; const t = o.tgt(); if (t) sig.unshift({ x: t[0], z: t[1], k: 'quest', known: true, s: 'quest' }); }
+function storySig(sig) { const o = storyObj() || tutObj(); if (!o) return; const f = o.tgt || STORY_TGT[o.t]; if (!f) return; const t = o.tgt ? f() : (S.sgC && S.sgC.o === o && G.t - S.sgC.t < 1 ? S.sgC.v : (S.sgC = { o, t: G.t, v: f() }).v); if (t) sig.unshift({ x: t[0], z: t[1], k: 'quest', known: true, s: 'quest' }); }
 /* primi minuti guidati (modalità libera ed estrema) */
 const nearRes = (k, max = 70) => { const p = G.p; let b = null, bd = max; for (const ch of chunks.values()) for (const R of ch.res) { if (R.k !== k || !R.alive) continue; const d = Math.hypot(R.x - p.x, R.z - p.z); if (d < bd) { bd = d; b = [R.x, R.z]; } } return b; };
 const nearCont = (max = 90) => { const p = G.p; let b = null, bd = max; for (const ch of chunks.values()) for (const c of ch.conts) { if (G.cont[c.id] || c.car || c.looted) continue; const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < bd) { bd = d; b = [c.ix, c.iz]; } } return b; };
+// segnalini per gli obiettivi della storia (missioni di Lia comprese)
+const nearWater = () => { const p = G.p; let b = null, bd = 120; for (const ch of chunks.values()) { if (ch.water) { const d = Math.hypot(ch.water.x - p.x, ch.water.z - p.z); if (d < bd) { bd = d; b = [ch.water.x, ch.water.z]; } } for (const it of ch.ints) if (it.k === 'drink') { const d = Math.hypot(it.x - p.x, it.z - p.z); if (d < bd) { bd = d; b = [it.x, it.z]; } } } return b; };
+const needRes = (c) => { for (const k in c) if (count(k) < c[k]) return k === 'legno' ? nearRes('tree') : k === 'pietra' ? nearRes('rock') : nearCont(); return null; };
+const nearFriend = () => { const p = G.p; let b = null, bd = 90; for (const n of npcs) { if (n.follow || n.hostile || n.type === 'bandit' || n.lia || n.down || (n.id && /^rocca/.test(n.id))) continue; const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < bd) { bd = d; b = [n.x, n.z]; } } return b; };
+const myFire = () => { const f = builds.find(b => b.k === 'falo'); return f ? [f.x, f.z] : null; };
+const STORY_TGT = {
+  'Bevi qualcosa': () => count('acqua') ? null : nearWater() || nearCont(),
+  'Accendi un falò (scheda Base)': () => needRes(PIECES.falo.c),
+  'Costruisci un banco da lavoro': () => needRes(PIECES.banco.c),
+  'Costruisci un letto': () => needRes(PIECES.letto.c),
+  'Sopravvivi alla prima notte': () => myFire(),
+  'Recluta 2 compagni': () => nearFriend(),
+  'Costruisci 6 muri o porte': () => needRes({ legno: 4, chiodi: 2 }),
+  'Costruisci una cassa': () => needRes(PIECES.cassa.c),
+  'Costruisci 2 letti': () => needRes(PIECES.letto.c),
+  'Riparalo: 4 ruote, batteria e benzina': () => { const c = G.cars && G.cars.storia; return c ? [c.x, c.z] : null; },
+  'Mettilo in moto': () => { const c = G.cars && G.cars.storia; return c ? [c.x, c.z] : null; }
+};
 const TUT = [
   { t: 'Apri lo zaino e mangia o bevi qualcosa', chk: () => G.tut.eat },
   { t: 'Entra in una casa e fruga in un mobile', chk: () => G.tut.f, tgt: () => nearCont() },
@@ -4072,6 +4128,6 @@ const FX = (() => {
   return { tick, burst };
 })();
 /*</fx>*/
-window.ZM = { hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }
