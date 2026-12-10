@@ -1,3 +1,4 @@
+
 /* ================= MONDO VIVO: nomi, cartelli, cartelloni, luoghi tra un paese e l'altro ================= */
 const TOWNS = ['Valbruna', 'Montefosco', 'Borgorotto', 'Castelvecchio', 'Pianosecco', 'Roccasalda', 'San Ferdinando', 'Villanera', 'Pontelungo', 'Fontechiara', 'Collealto', 'Poggioverde', 'Torremara', 'Pratobello', 'Acquaviva', 'Serralunga', 'Casalfreddo', 'Campodoro', 'Rivalta', 'Sassonero', 'Montecupo', 'Lagoscuro', 'Vallerana', 'Borgofranco', 'Castelnuovo', 'Pietralba', 'Malvento', 'Santa Brigida', 'San Rocco', 'Ripalta', 'Cerreto', 'Fossombra', 'Monteferro', 'Valdicorte', 'Boscorotto', 'Ventoso', 'Terranera', 'Cardeto', 'Selvapiana', 'Morrovalle'];
 function townName(ix, iz) { return TOWNS[(hi(ix, iz, G.seed + 5) >>> 0) % TOWNS.length]; }

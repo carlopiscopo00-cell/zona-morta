@@ -1,3 +1,4 @@
+
 /* ================= SENTIRE E VEDERE: effetti sonori visualizzati + visuale dentro casa ================= */
 const SENSE = (() => {
   const box = document.createElement('div'); box.id = 'sndFx'; document.body.appendChild(box);

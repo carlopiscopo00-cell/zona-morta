@@ -1,3 +1,4 @@
+
 /* ================= CASE: giardini, barricate, casa sicura ================= */
 // giardino attorno alle case grandi: recinzione, capanno, altalena, cuccia, siepi…
 function houseYard(kind, W, D, X0, X1, Z0, Z1, gaps, full, cols, dr, trim, ch, wx, wz, id, conts) {

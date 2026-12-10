@@ -111,7 +111,7 @@ body.driving #bAtk,body.driving #bSneak{display:none!important}
       <div class="coords wbat" id="wbat" hidden>⌚ 0% · servono pile</div>
     </div>
   </div>
-  <div class="joy" id="joy"><i></i></div>
+  <div class="joy" id="joy"><i></i><div class="jlock" id="jLock">🔒</div></div>
 </div>
 <div class="vig"></div>
 <div id="fx"></div>
@@ -183,6 +183,8 @@ body.driving #bAtk,body.driving #bSneak{display:none!important}
     <label>Qualità grafica<div class="seg" id="segQ"><button data-q="bassa">Bassa</button><button data-q="media">Media</button><button data-q="alta">Alta</button></div></label>
     <label>Sensibilità telecamera<input type="range" id="rSens" min="0.4" max="2" step="0.1"></label>
     <label>Visuale preferita<div class="seg" id="segV"><button data-v="spalla">Dietro le spalle</button><button data-v="alto">Dall'alto</button></div></label>
+    <label>Joystick<div class="seg" id="segJ"><button data-j="mobile">Mobile</button><button data-j="fisso">Fisso</button></div></label>
+    <label>Vibrazione<div class="seg" id="segV2"><button data-v2="1">Sì</button><button data-v2="0">No</button></div></label>
     <label>Mira con le armi da fuoco<div class="seg" id="segA"><button data-a="libera">Libera</button><button data-a="assistita">Assistita</button></div></label>
     <label>Visualizza effetti sonori<div class="seg" id="segS"><button data-s="1">Sì</button><button data-s="0">No</button></div></label>
     <label>Distanza visuale<input type="range" id="rDist" min="0.6" max="1.4" step="0.05"></label>
@@ -432,12 +434,23 @@ b,strong,.dob,.tab,.rb,.bb,.mini,.chip,.row button,.detail .btns button,.set lab
 .dob{display:flex!important;align-items:center;gap:10px}
 .dob i{font-style:normal;font-size:18px;width:30px;height:30px;flex-shrink:0;display:grid;place-items:center;background:rgba(0,0,0,.3);border-radius:8px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.35)}
 .dob span{flex:1}
+/* joystick mobile con corsa bloccata */
+.joy{transition:opacity .15s,transform .15s}
+body:not(.joyfix) .joy:not(.on):not(.lock){opacity:.38;transform:scale(.88)}
+.joy i::after{content:"";position:absolute;left:50%;top:-13px;margin-left:-8px;border:8px solid transparent;border-bottom:11px solid var(--bone);border-top:0;filter:drop-shadow(0 2px 0 var(--edge));transform-origin:8px 38px;transform:rotate(var(--a,0rad));opacity:0;transition:opacity .1s}
+.joy.on i::after,.joy.lock i::after{opacity:1}
+.joy.run i{background:radial-gradient(circle at 40% 35%,#ffd07a,#ef7a2c)!important}
+.joy.run i::after{border-bottom-color:#ffb04a}
+.jlock{position:absolute;left:50%;top:-74px;width:44px;height:44px;margin-left:-22px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:linear-gradient(#6d5438,#36261a);box-shadow:0 0 0 3px var(--edge),inset 0 3px 0 rgba(255,230,190,.25);opacity:0;transform:scale(.7);transition:.12s;pointer-events:none}
+.joy.on .jlock{opacity:.75;transform:scale(.85)}
+.jlock.arm,.jlock.on{opacity:1!important;transform:scale(1.1)!important;background:linear-gradient(#ffcf6a,#e89a1c)}
+.joy.lock .jlock{opacity:1}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/SkeletonUtils.js"></script>
-<script src="icons.js?v=dl53867"></script>
-<script src="audio.js?v=dl53867"></script>
-<script src="game.js?v=dl53867"></script>
+<script src="icons.js?v=jy66597"></script>
+<script src="audio.js?v=jy66597"></script>
+<script src="game.js?v=jy66597"></script>
 </body>
 </html>

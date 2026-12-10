@@ -1,3 +1,4 @@
+
 /* ================= LA ROCCA: la comunità che ti caccia, e la scena iniziale ================= */
 const ROCCA = { cx: 1, cz: -2, x: 32, z: -64, gx: 32, gz: -52, P0: [32, -55.6], P1: [32, -48.4] };
 const inRocca = (x, z) => x > ROCCA.x - 12.6 && x < ROCCA.x + 12.6 && z > ROCCA.z - 12.6 && z < ROCCA.z + 12.6;

@@ -1,3 +1,4 @@
+
 /* ================= MODALITÀ, SALVATAGGI SEPARATI ================= */
 const MODES = { storia: 'Storia', libera: 'Mondo libero', estrema: 'Una sola vita' };
 const saveKey = m => SAVE + '_' + (m || 'libera');

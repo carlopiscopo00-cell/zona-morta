@@ -1,3 +1,4 @@
+
 /* ================= METEO ================= */
 const WX = { sereno: { n: 'Sereno' }, nuvoloso: { n: 'Nuvoloso', cl: 1 }, pioggia: { n: 'Pioggia', cl: 1, rain: 1 }, nebbia: { n: 'Nebbia', cl: .6, fog: 1 }, temporale: { n: 'Temporale', cl: 1.3, rain: 1.6, storm: 1 } };
 const WXMSG = { sereno: 'Il cielo si apre.', nuvoloso: 'Il cielo si copre di nuvole.', pioggia: 'Comincia a piovere. I passi si sentono meno.', nebbia: 'Sale la nebbia: non vedi lontano… e nemmeno loro.', temporale: 'Arriva un temporale!' };

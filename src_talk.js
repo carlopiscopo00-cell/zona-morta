@@ -1,3 +1,4 @@
+
 /* ================= DIALOGHI COERENTI: ogni sopravvissuto ha una storia sola ================= */
 const FEM = new Set(['Giulia', 'Sara', 'Elena', 'Chiara', 'Francesca', 'Valentina', 'Martina', 'Alessia', 'Federica', 'Ilaria', 'Rita', 'Anna']);
 const JOBS = [

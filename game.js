@@ -1546,7 +1546,7 @@ $('hotbar').addEventListener('click', e => {
   hotSig = ''; hotbar(); save();
 });
 /* --- pausa e impostazioni --- */
-const SET = Object.assign({ q: 'media', sens: 1, dist: 1, vol: .8, mus: .6, view: 'spalla', sndfx: true, aim: 'assistita' }, (() => { try { return JSON.parse(localStorage.getItem('zm_settings')) || {}; } catch (_) { return {}; } })());
+const SET = Object.assign({ q: 'media', sens: 1, dist: 1, vol: .8, mus: .6, view: 'spalla', sndfx: true, aim: 'assistita', joy: 'mobile', vib: true }, (() => { try { return JSON.parse(localStorage.getItem('zm_settings')) || {}; } catch (_) { return {}; } })());
 if (SET.aimV !== 2) { SET.aim = 'assistita'; SET.aimV = 2; } // si torna alla mira automatica sul più vicino
 S.pitch = SET.view === 'alto' ? 1 : 0;
 function applySettings() {
@@ -1555,11 +1555,13 @@ function applySettings() {
   sun.castShadow = SET.q !== 'bassa'; const ms = SET.q === 'alta' ? 2048 : 1024;
   if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   document.querySelectorAll('#segQ button').forEach(b => b.setAttribute('aria-pressed', b.dataset.q === SET.q));
-  $('rSens').value = SET.sens; $('rDist').value = SET.dist; $('rVol').value = SET.vol; $('rMus').value = SET.mus; SFX.setVolume(SET.vol, SET.mus); S.zoomSet = SET.dist; VR = SET.q === 'bassa' ? 1 : 2; document.querySelectorAll('#segV button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === SET.view)); document.querySelectorAll('#segA button').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === (SET.aim || 'assistita'))); document.querySelectorAll('#segS button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.s === '1') === (SET.sndfx !== false))); resize();
+  $('rSens').value = SET.sens; $('rDist').value = SET.dist; $('rVol').value = SET.vol; $('rMus').value = SET.mus; SFX.setVolume(SET.vol, SET.mus); S.zoomSet = SET.dist; VR = SET.q === 'bassa' ? 1 : 2; document.querySelectorAll('#segV button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === SET.view)); document.querySelectorAll('#segJ button').forEach(b => b.setAttribute('aria-pressed', b.dataset.j === (SET.joy || 'mobile'))); document.querySelectorAll('#segV2 button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v2 === '1') === (SET.vib !== false))); document.body.classList.toggle('joyfix', SET.joy === 'fisso'); document.querySelectorAll('#segA button').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === (SET.aim || 'assistita'))); document.querySelectorAll('#segS button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.s === '1') === (SET.sndfx !== false))); resize();
   try { localStorage.setItem('zm_settings', JSON.stringify(SET)); } catch (_) {}
 }
 $('segQ').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { SET.q = b.dataset.q; applySettings(); } });
 $('segV').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { SET.view = b.dataset.v; S.pitch = SET.view === 'alto' ? 1 : 0; applySettings(); } });
+$('segJ').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { SET.joy = b.dataset.j; applySettings(); jHome(); } });
+$('segV2').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { SET.vib = b.dataset.v2 === '1'; applySettings(); if (SET.vib) buzz(40); } });
 $('segA').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { SET.aim = b.dataset.a; applySettings(); } });
 $('segS').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { SET.sndfx = b.dataset.s === '1'; applySettings(); } });
 cv.addEventListener('wheel', e => { S.pitch = Math.max(0, Math.min(1, (S.pitch ?? 0) + Math.sign(e.deltaY) * .12)); }, { passive: true });
@@ -1665,7 +1667,9 @@ function moveDir() {
   const m = Math.hypot(jx, jy); if (m < .2) return null;
   const sy = Math.sin(camYaw), cy = Math.cos(camYaw); return { x: (jx * cy + jy * sy) / m, z: (-jx * sy + jy * cy) / m };
 }
+const buzz = ms => { if (SET.vib !== false && navigator.vibrate) try { navigator.vibrate(ms); } catch (_) {} };
 function hitFoe(z, dmg, sneaky, push) {
+  buzz(18);
   const p = G.p; dmg = Math.round(dmg);
   floater(z.x, 2.3, z.z, String(dmg), sneaky ? '#9fd67a' : '#ffd36a'); blood(z.x, z.z);
   if (z.isNpc) { npcHit(z, dmg, true); return; }
@@ -2087,20 +2091,30 @@ function tradeMenu(n) {
 }
 
 /* ================= INPUT ================= */
-const joy = $('joy'), knob = joy.firstChild, bA = $('bAct'); let jid = null, jc = { x: 0, y: 0 }, camId = null, camX = 0, camY = 0;
-const jHome = () => { joy.style.left = ''; joy.style.top = ''; joy.style.bottom = ''; knob.style.transform = ''; };
+const joy = $('joy'), knob = joy.firstChild, bA = $('bAct'), jLock = $('jLock'); let jid = null, jc = { x: 0, y: 0 }, camId = null, camX = 0, camY = 0, jLockArm = false;
+const jHome = () => { joy.style.left = ''; joy.style.top = ''; joy.style.bottom = ''; knob.style.transform = ''; joy.classList.remove('on', 'run'); jLock.classList.remove('arm'); };
+const joyCenter = () => { const r = joy.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+function setAutoRun(on) { S.autoRun = on; joy.classList.toggle('lock', on); jLock.classList.toggle('on', on); if (on) { S.joy = { x: 0, y: -1 }; knob.style.transform = 'translate(0px,-48px)'; joy.classList.add('run'); toast('🔒 Corsa automatica: tocca il joystick per fermarti', '#ffcf6a'); } else { S.joy = { x: 0, y: 0 }; jHome(); } }
 let joyTap = 0;
 cv.addEventListener('pointerdown', e => {
-  if (e.clientX < innerWidth * .5) { const now = performance.now(); if (now - joyTap < 300) dodge(); joyTap = now; }
-  if (e.clientX < innerWidth * .5) { if (jid !== null) return; jid = e.pointerId; jc = { x: e.clientX, y: e.clientY }; joy.style.left = (e.clientX - 58) + 'px'; joy.style.top = (e.clientY - 58) + 'px'; joy.style.bottom = 'auto'; }
+  const left = e.clientX < innerWidth * .5;
+  if (left) { const now = performance.now(); if (now - joyTap < 300 && !S.autoRun) dodge(); joyTap = now; }
+  if (left && S.autoRun) { setAutoRun(false); }
+  if (left) { if (jid !== null) return;
+    if (SET.joy === 'fisso') { const c = joyCenter(); if (Math.hypot(e.clientX - c.x, e.clientY - c.y) > 110) { if (camId === null) { camId = e.pointerId; camX = e.clientX; camY = e.clientY; } return; } jid = e.pointerId; jc = c; }
+    else { jid = e.pointerId; jc = { x: e.clientX, y: e.clientY }; joy.style.left = (e.clientX - 58) + 'px'; joy.style.top = (e.clientY - 58) + 'px'; joy.style.bottom = 'auto'; }
+    joy.classList.add('on'); jLockArm = false; }
   else { if (camId !== null) return; camId = e.pointerId; camX = e.clientX; camY = e.clientY; }
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
 });
 cv.addEventListener('pointermove', e => {
-  if (e.pointerId === jid) { let x = e.clientX - jc.x, y = e.clientY - jc.y; const d = Math.hypot(x, y), mx = 48; if (d > mx) { x = x / d * mx; y = y / d * mx; } knob.style.transform = `translate(${x}px,${y}px)`; S.joy = { x: x / mx, y: y / mx }; }
+  if (e.pointerId === jid) { let x = e.clientX - jc.x, y = e.clientY - jc.y; const d = Math.hypot(x, y), mx = 48;
+    jLockArm = y < -mx * 1.5 && Math.abs(x) < mx * .7; jLock.classList.toggle('arm', jLockArm); // spingi tutto in su per bloccare la corsa
+    if (d > mx) { x = x / d * mx; y = y / d * mx; } knob.style.transform = `translate(${x}px,${y}px)`; S.joy = { x: x / mx, y: y / mx };
+    knob.style.setProperty('--a', Math.atan2(x, -y) + 'rad'); joy.classList.toggle('run', Math.hypot(x, y) / mx > .6); }
   else if (e.pointerId === camId) { S.yaw -= (e.clientX - camX) * .008 * (SET.sens || 1); S.pitch = Math.max(0, Math.min(1, (S.pitch ?? 0) + (e.clientY - camY) * .0045 * (SET.sens || 1))); camX = e.clientX; camY = e.clientY; }
 });
-const pEnd = e => { if (e.pointerId === jid) { jid = null; S.joy = { x: 0, y: 0 }; jHome(); } if (e.pointerId === camId) camId = null; };
+const pEnd = e => { if (e.pointerId === jid) { jid = null; if (jLockArm) { jLockArm = false; setAutoRun(true); } else { S.joy = { x: 0, y: 0 }; jHome(); } } if (e.pointerId === camId) camId = null; };
 cv.addEventListener('pointerup', pEnd); cv.addEventListener('pointercancel', pEnd);
 bA.addEventListener('pointerdown', e => { e.preventDefault(); S.hold = true; act(); });
 for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) bA.addEventListener(ev, () => S.hold = false);
@@ -2138,6 +2152,7 @@ function step(dt) {
   if (wasNight && nightW <= .5) { toast('Giorno ' + (Math.floor(G.t / CYC) + 1) + ': sei ancora vivo'); gainXP(20, p.x, p.z); save(); }
   let jx = S.joy.x + ((S.keys.d || S.keys.arrowright) ? 1 : 0) - ((S.keys.a || S.keys.arrowleft) ? 1 : 0);
   let jy = S.joy.y + ((S.keys.s || S.keys.arrowdown) ? 1 : 0) - ((S.keys.w || S.keys.arrowup) ? 1 : 0);
+  if (S.autoRun && (S.drive || S.dead || S.search || S.build)) setAutoRun(false);
   let jm = Math.hypot(jx, jy); if (jm > 1) { jx /= jm; jy /= jm; }
   if (S.auto) { // va da solo nel punto giusto per frugare
     if (jm > .2 || S.drive || S.search || S.paused) S.auto = null;
@@ -2161,7 +2176,7 @@ function step(dt) {
   }
   if (!moving) S.mdir = null;
   if (S.drive) driveTick(dt, jx, jy); else if (!S.vault && !S.dodge) { const ix0 = p.x, iz0 = p.z; collide(p, .36, false); if (moving && S.mdir && S.mdir.run) tryVault(ix0 - p.x, iz0 - p.z, pre0x, pre0z); }
-  if (p.hp < (S.lhp ?? p.hp) - 2) { S.shake = Math.max(S.shake || 0, Math.min(.6, (S.lhp - p.hp) / 30 + .25)); const hf = $('hurtFx'); hf.style.transition = 'none'; hf.style.opacity = Math.min(.75, .35 + (S.lhp - p.hp) / 40); requestAnimationFrame(() => { hf.style.transition = 'opacity .5s ease-out'; hf.style.opacity = 0; }); } S.lhp = p.hp;
+  if (p.hp < (S.lhp ?? p.hp) - 2) { buzz(Math.min(90, 30 + (S.lhp - p.hp) * 2)); S.shake = Math.max(S.shake || 0, Math.min(.6, (S.lhp - p.hp) / 30 + .25)); const hf = $('hurtFx'); hf.style.transition = 'none'; hf.style.opacity = Math.min(.75, .35 + (S.lhp - p.hp) / 40); requestAnimationFrame(() => { hf.style.transition = 'opacity .5s ease-out'; hf.style.opacity = 0; }); } S.lhp = p.hp;
   S.cd -= dt; S.sw -= dt; S.hurt -= dt;
   if (S.hold && !S.build && S.ctx && S.ctx.k !== 'none') act();
   if (S.atk && !S.build && !S.drive) attack();

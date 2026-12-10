@@ -1,3 +1,4 @@
+
 /* ================= LIA: la prima compagna della storia ================= */
 // Tommaso l'ha mandata a cercarti. Ti insegna a sopravvivere, ti segue senza chiedere cibo e non può morire... fino alla fine del capitolo 1.
 const liaN = () => npcs.find(n => n.lia);

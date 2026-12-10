@@ -1,3 +1,4 @@
+
 /* ================= ATMOSFERA: vento, luce dei fuochi, uccelli, foglie, schizzi e terreno bagnato ================= */
 const FX = (() => {
   const WT = { value: 0 }, WS = { value: 1 };
