@@ -1513,7 +1513,7 @@ const nearestDoor = (h, x, z) => h.doors.reduce((b, d) => !b || Math.hypot(d.ix 
 /* ================= UI ================= */
 function toast(t, c) { const e = $('toast'); e.textContent = t; e.style.color = c || '#efe6d2'; e.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.opacity = 0, 2200); }
 const fls = [], PV = new T.Vector3();
-function floater(x, y, z, txt, c) { const e = document.createElement('div'); e.className = 'fl'; e.textContent = txt; e.style.color = c; $('fx').appendChild(e); fls.push({ e, x, y, z, t: 1.4 }); }
+function floater(x, y, z, txt, c) { if (fls.length > 24) { const o = fls.shift(); o.e.remove(); } const e = document.createElement('div'); e.className = 'fl'; e.textContent = txt; e.style.color = c; $('fx').appendChild(e); fls.push({ e, x, y, z, t: 1.4 }); }
 function onScr(x, z) { PV.set(x, 1, z).project(cam); return PV.z < 1 && Math.abs(PV.x) < 1.15 && Math.abs(PV.y) < 1.15; }
 const litAt = (x, z) => flames.some(f => Math.hypot(f.x - x, f.z - z) < (f.small ? 8 : 10));
 function toScreen(x, y, z) { PV.set(x, y, z).project(cam); return [(PV.x + 1) / 2 * innerWidth, (1 - PV.y) / 2 * innerHeight, PV.z < 1]; }
@@ -1873,7 +1873,10 @@ function attack() {
   cancelSearch();
   const p = G.p, w = weapon(), fm = 1 + .12 * sk('forza'), gun = w && w.gun && count('munizioni');
   if (gun && freeAim()) { shootFree(w, fm); return; }
-  const z = pickTarget(gun ? w.rng : wRange()); S.tgt = z;
+  let z = pickTarget(gun ? w.rng : wRange());
+  // affondo: se il nemico è appena fuori portata (dopo il rinculo), fai un passo verso di lui invece di colpire l'aria
+  if (!z && !gun) { const zz = pickTarget(wRange() + .9); if (zz) { const dx = zz.x - p.x, dz = zz.z - p.z, d = Math.hypot(dx, dz), st = Math.min(.75, d - wRange() + .25); if (st > 0) { const e = { x: p.x + dx / d * st, z: p.z + dz / d * st }; collide(e, .36, false); p.x = e.x; p.z = e.z; } p.rot = Math.atan2(dx, dz); z = pickTarget(wRange()); } }
+  S.tgt = z;
   if (gun) {
     if (!z) return;
     face(z.x, z.z); S.sw = .3; S.swing = (S.swing || 0) + 1; S.cd = w.cd;
@@ -1958,7 +1961,7 @@ function sleep(tg) {
   if (tg && tg.hbed && !(G.safeH && G.safeH[tg.house.id])) { toast('Per dormire qui rendi sicura la casa: porte rinforzate e finestre sbarrate', '#ffb48a'); return; }
   setSpawn(tg);
   if (nightW < .5) { toast('Dormi solo di notte'); save(); return; }
-  if (zs.some(z => z.state === 'chase' || Math.hypot(z.x - G.p.x, z.z - G.p.z) < 12)) { toast('Ci sono zombie vicini, non puoi dormire', '#ff6a5a'); return; }
+  if (zs.some(z => { const d = Math.hypot(z.x - G.p.x, z.z - G.p.z); return d < 8 || (z.state === 'chase' && d < 25); })) { toast('Ci sono zombie vicini, non puoi dormire', '#ff6a5a'); return; }
   if (G.mode === 'storia' && liaN() && !SF().liaFire && !S.cineL) { liaFire(liaN(), () => sleep(tg)); return; }
   G.t = (Math.floor(G.t / CYC) + 1) * CYC + 5; G.p.hun = Math.max(0, G.p.hun - 20); G.p.thi = Math.max(0, G.p.thi - 25); G.p.hp = Math.min(100, G.p.hp + 30);
   while (zs.length) killZombie(zs[0], false);
