@@ -3,7 +3,7 @@
 // Tommaso l'ha mandata a cercarti. Ti insegna a sopravvivere, ti segue senza chiedere cibo e non può morire... fino alla fine del capitolo 1.
 const liaN = () => npcs.find(n => n.lia);
 const LIA_TIPS = [
-  ['acqua', () => !SF().drink && G.t - (SF().liaT0 || 0) > 25, 'Hai la gola secca, si vede. Laghi, fiumi o frigoriferi nelle case: prima l\'acqua, poi il resto.'],
+  ['acqua', () => !SF().drink && G.t - (SF().liaT0 || 0) > 25, 'Hai la gola secca, si vede. Laghi, pozzi o le casse verdi nelle case: prima l\'acqua, poi il resto.'],
   ['watch', () => G.intro && G.intro.normal && !G.eq.polso && G.inv.some(s => s && s.id === 'smartwatch'), 'Quello smartwatch mettilo al polso, dallo zaino: finché ha batteria ti mostra la mappa.'],
   ['legno', () => SF().drink && count('legno') < 3 && cntB('falo') === 0, 'Ci serve legno. Avvicinati a un albero e colpiscilo: anche a mani nude qualche ramo viene giù.'],
   ['falo', () => count('legno') >= 3 && cntB('falo') === 0, 'Con un po\' di legno e pietre facciamo un falò: apri lo zaino, scheda Base. Il fuoco tiene lontani i cani e cuoce la carne.'],
@@ -24,11 +24,11 @@ const LIA_TALK = [
 ];
 // cosa manca per costruire qualcosa, detto a parole
 function missTxt(c) { const NM = { legno: 'legno', pietra: 'pietre', stoffa: 'stoffa', chiodi: 'chiodi', metallo: 'metallo' }, m = Object.entries(c).filter(([k, q]) => count(k) < q).map(([k, q]) => (q - count(k)) + ' ' + (NM[k] || IT[k].n.toLowerCase())); return m.length ? m.join(' e ') : ''; }
-const WHERE = { legno: 'dagli alberi', pietra: 'dai sassi grandi', stoffa: 'negli armadi, nei comodini e nei letti delle case', chiodi: 'nelle ferramenta, nei garage e negli scaffali', metallo: 'nelle auto e nei garage' };
+const WHERE = { legno: 'dagli alberi', pietra: 'dai sassi grandi', stoffa: 'nelle casse verdi grandi delle case', chiodi: 'nelle casse verdi grandi e nelle ferramenta', metallo: 'nelle auto e nei garage' };
 function liaAdvice(o) {
   if (!o) return 'Per ora niente: tira il fiato. Esplora, fruga le case e tieni pieni cibo e acqua.';
   const t = o.t, piece = t.includes('falò') ? 'falo' : t.includes('banco') ? 'banco' : t.includes('letto') ? 'letto' : t.includes('cassa') ? 'cassa' : null;
-  if (t.startsWith('Bevi')) return count('acqua') ? 'Hai una bottiglia nello zaino: aprilo e bevila. Subito, prima di tutto il resto.' : 'Ci serve acqua: frigoriferi nelle case, pozzi o un lago. Ti ho segnato il posto più vicino con la stella.';
+  if (t.startsWith('Bevi')) return count('acqua') ? 'Hai una bottiglia nello zaino: aprilo e bevila. Subito, prima di tutto il resto.' : 'Ci serve acqua: casse verdi nelle case, pozzi o un lago. Ti ho segnato il posto più vicino con la stella.';
   if (piece) { const ms = missTxt(PIECES[piece].c), first = Object.entries(PIECES[piece].c).find(([k, q]) => count(k) < q);
     if (!ms) return 'Hai tutto quello che serve: apri lo zaino, scheda Base, e costruiscilo qui vicino.';
     return `Ci mancano ancora ${ms}. ${first ? first[0][0].toUpperCase() + first[0].slice(1) + ' lo trovi ' + (WHERE[first[0]] || 'in giro') + '.' : ''} Segui la stella.`; }

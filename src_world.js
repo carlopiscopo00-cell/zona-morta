@@ -128,7 +128,7 @@ function buildPOI(ch, P, ok, occ) {
   const add = (geo, col, lx, y, lz, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => pb.add('vm', part(geo, col, lx, y, lz, rx, ry, rz, sx, sy, sz));
   const wood = (geo, lx, y, lz, rx = 0, ry = 0, rz = 0) => pb.add('planks', tpart(1.2, geo, '#ffffff', lx, y, lz, rx, ry, rz));
   const col = (lx, lz, r) => { const [x, z] = loc(lx, lz); ch.col.push({ t: 'c', x, z, r }); };
-  const cont = (lx, lz, k, extra) => { const [x, z] = loc(lx, lz); const c = Object.assign({ id: id + '/' + ch.conts.length, k, x, z, ix: x, iz: z }, extra || {}); ch.conts.push(c); return c; };
+  const cont = (lx, lz, k, extra) => { const [x, z] = loc(lx, lz); const c = Object.assign({ id: id + '/' + ch.conts.length, k, x, z, ix: x, iz: z }, extra || {}); if (CRATE_OF[k]) { c.crate = placeCrate(ch.group, x, z, P.ry, CRATE_OF[k], c.id); ch.col.push({ t: 'c', x, z, r: .42 }); } ch.conts.push(c); return c; };
   const prop = (n, w, lx, lz, ry, d) => { const pm = propInst(n, w, d); if (!pm) return null; const [x, z] = loc(lx, lz); pm.position.set(x, 0, z); pm.rotation.y = P.ry + ry; pm.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); ch.group.add(pm); return pm; };
   const tent = (lx, lz, ry, c) => { add(Cy(1.15, 1.15, 2.4, 3), c, lx, .58, lz, 0, ry, PI / 2, 1, 1, .9); add(Bx(.05, .06, 2.6), '#5a4a3a', lx, 1.16, lz, 0, ry); col(lx, lz, 1.1); };
   const reserve = rad => occ.push({ x: P.x, z: P.z, hx: rad, hz: rad });
@@ -141,7 +141,7 @@ function buildPOI(ch, P, ok, occ) {
     for (let i = 0; i < 4; i++) add(Cy(.08, .09, 1, 6), '#4a3220', Math.cos(i * 1.6) * .15, .2, Math.sin(i * 1.6) * .15, PI / 2.6, i * 1.6, 0);
     add(Cy(.05, .05, 1.7), '#5a4a3a', -4.6, .85, 1.2); add(Cy(.05, .05, 1.7), '#5a4a3a', -1.8, .85, 2.6); add(Bx(.03, .03, 3.15), '#d8d0c0', -3.2, 1.62, 1.9, 0, -.46);
     for (let i = 0; i < 3; i++) add(Bx(.04, .5, .45), ['#c84a3a', '#e8e0c8', '#3a5a8a'][i], -4.1 + i * .8, 1.35, 1.45 + i * .4, 0, -.46);
-    prop('ar_sleeping_bag', 1, 1.2, .9, .8); prop('q_Chest', .9, -1.4, 1.3, 2.4);
+    prop('ar_sleeping_bag', 1, 1.2, .9, .8); 
     cont(-1.4, 1.3, 'campeggio');
     const [fx, fz] = loc(0, 0); if (P.lit) addFire(ch, fx, fz);
     dl.push(['dirt', fx, fz, 6, R() * 6]);
@@ -161,7 +161,7 @@ function buildPOI(ch, P, ok, occ) {
     ch.orchard = [];
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const [x, z] = loc(i * 4.2, j * 3.6); ch.orchard.push([x, z, 'tree']); }
     for (let i = 0; i < 4; i++) { const [x, z] = loc(-2.1 + (i % 2) * 4.2, -1.8 + (i >> 1) * 3.6); ch.orchard.push([x, z, 'bush']); }
-    prop('q_Pallet', 1.1, 5.6, -4.8, .3); add(Bx(.7, .45, .5), '#9a6a3a', 5.6, .5, -4.8); add(Bx(.6, .12, .4), '#c83a2a', 5.6, .78, -4.8);
+    prop('q_Pallet', 1.1, 6.6, -4.8, .3); add(Bx(.6, .12, .4), '#c83a2a', 6.6, .3, -4.8);
     cont(5.6, -4.8, 'frutteto'); col(5.6, -4.8, .5);
     // scala appoggiata a un albero
     for (const sx of [-.25, .25]) wood(Bx(.07, 2.6, .07), -4.2 + .6, 1.2, -3.6 + sx, 0, 0, -.35);
@@ -198,7 +198,7 @@ function buildPOI(ch, P, ok, occ) {
     add(Bx(4, .1, .12), '#2a2a26', .2, .12, .95); add(Bx(3.2, .1, .12), '#2a2a26', .9, .12, -1.3, 0, .3, 0);
     add(Bx(.9, .9, .02), '#e8e0c0', -.4, 1.2, 1.01, 0, 0, .14); add(Bx(.6, .6, .03), g, -.4, 1.2, 1.02, 0, 0, .14 + PI / 4);
     for (const [a, r2] of [[1.6, 1.1], [0, 1.15], [-1.8, .8], [-3.8, .55], [-5.6, .45]]) col(a, 0, r2);
-    const c0 = cont(.4, 2, 'militare'); prop('q_Chest_Special', 1, .4, 2.2, .4);
+    const c0 = cont(.4, 2, 'militare');
     const [x, z] = loc(-.5, 0); addSmoke(ch, x, z, '#2a2826', 1.4); dl.push(['oil', x, z, 6, 0], ['oil', x - 2, z + 1, 4, 1]);
     P.guard = [3, 5]; void c0;
   } else if (P.k === 'chiesa') {
@@ -330,7 +330,7 @@ function roadFeat(ch, cx, cz, ok, occ, rX, rZ, r) {
     ch.bb.tr = tr;
     if (tr) { // trappola: i banditi aspettano dietro il cartellone
       for (let k = 0; k < 2; k++) { const id = cx + ',' + cz + ',bb' + k; if (G.npcGone[id] || npcs.some(q => q.id === id)) continue; const bx = x - nx * 2.2 + fx * (k ? 1.2 : -1.2), bz = z - nz * 2.2 + fz * (k ? 1.2 : -1.2); spawnNpc({ id, chunk: cx + ',' + cz, type: 'bandit', name: BANDIT_NAMES[(br() * BANDIT_NAMES.length) | 0], x: bx, z: bz, hx: bx, hz: bz, sit: true, weapon: br() < .5 ? 'chiodata' : 'mazza' }); }
-      const cxx = x - nx * 1.3, czz = z - nz * 1.3; ch.conts.push({ id: cx + ',' + cz + ',bbc', k: 'crate', x: cxx, z: czz, ix: cxx, iz: czz }); const pc = propInst('q_Chest', .9); if (pc) { pc.position.set(cxx, 0, czz); ch.group.add(pc); }
+      const cxx = x - nx * 1.3, czz = z - nz * 1.3; { const bid = cx + ',' + cz + ',bbc'; ch.conts.push({ id: bid, k: 'cr', x: cxx, z: czz, ix: cxx, iz: czz, crate: placeCrate(ch.group, cxx, czz, Math.atan2(nx, nz), 'r', bid) }); }
     }
     void target;
   }

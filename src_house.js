@@ -1,7 +1,7 @@
 
 /* ================= CASE: giardini, barricate, casa sicura ================= */
 // giardino attorno alle case grandi: recinzione, capanno, altalena, cuccia, siepi…
-function houseYard(kind, W, D, X0, X1, Z0, Z1, gaps, full, cols, dr, trim, ch, wx, wz, id, conts) {
+function houseYard(kind, W, D, X0, X1, Z0, Z1, gaps, full, cols, dr, trim, ch, wx, wz, id, conts, propsIn) {
   const front = gaps.find(g => g.ext && g.z > 0), fx = front ? front.x : 0, pz = kind === 'campagna' ? 2.6 : 0;
   const FZ = Z1 + 1.5 + pz, BZ = Z0 - 4.2, LX = X0 - 2.4, RX = X1 + 2.4, wood = '#e8e0d0', post = '#d8d0c0';
   const box = (w, h, d, col, x, y, z, rx = 0, ry = 0, rz = 0) => full.add('vm', part(Bx(w, h, d), col, x, y, z, rx, ry, rz));
@@ -19,11 +19,12 @@ function houseYard(kind, W, D, X0, X1, Z0, Z1, gaps, full, cols, dr, trim, ch, w
   if (kind === 'campagna') { const pw = W * .72; pl(pw, .14, 2.4, -W * .1, .07, Z1 + 1.2); for (const sx of [-1, 1]) for (const sz of [Z1 + 2.3]) { pl(.16, 2.5, .16, -W * .1 + sx * (pw / 2 - .1), 1.25, sz); colB(-W * .1 + sx * (pw / 2 - .1), sz, .12, .12); } box(pw + .3, .1, 2.8, '#5a4a3a', -W * .1, 2.55, Z1 + 1.3, -.12, 0, 0); for (let i = 0; i < 2; i++) box(.6, .5, .6, '#7a5a3a', -W * .1 + (i ? 1.4 : -1.4), .3, Z1 + 1.4); }
   // oggetti del giardino dietro casa
   const spots = [[LX + 1.6, BZ + 1.6], [RX - 1.6, BZ + 1.6], [(X0 + X1) / 2, BZ + 1.4]];
+  const yardCrate = (x, z, t, k2) => { if (dr() < .45) return; const cid = id + '/y' + conts.length, cm = crateMesh(t, !!G.cont[cid]); cm.position.set(x, 0, z); cm.rotation.y = dr() * .6 - .3; propsIn.push(cm); colB(x, z, .5, .4); conts.push({ id: cid, k: k2, x: wx(x), z: wz(z), ix: wx(x), iz: wz(z + 1) , crate: cm }); };
   const pickK = () => ['capanno', 'altalena', 'cuccia', 'orto', 'stendino', 'barbecue', 'fienile'][(dr() * 7) | 0];
   for (const [x, z] of spots) {
     if (dr() < .25) continue; let k = pickK(); if (k === 'fienile' && kind !== 'campagna') k = 'capanno';
-    if (k === 'capanno') { pl(2, 2, 1.8, x, 1, z + .1); box(2.3, .12, 2.1, '#5a5a58', x, 2.1, z + .1, .1, 0, 0); box(.7, 1.6, .05, '#4a3a2a', x, .8, z + 1.02); colB(x, z + .1, 1, .9); conts.push({ id: id + '/y' + conts.length, k: 'garage', x: wx(x), z: wz(z + .1), ix: wx(x), iz: wz(z + 1.6) }); }
-    else if (k === 'fienile') { box(3.4, 2.8, 3, '#a83a2a', x, 1.4, z); full.add('vm', part(Cy(1.8, 1.8, 3.2, 3), '#5a3a2a', x, 3.4, z, PI / 2, 0, 0, 1, 1, .55)); box(1.4, 2, .05, '#f0e8d8', x, 1, z + 1.51); colB(x, z, 1.7, 1.5); conts.push({ id: id + '/y' + conts.length, k: 'fattoria', x: wx(x), z: wz(z), ix: wx(x), iz: wz(z + 2.1) }); }
+    if (k === 'capanno') { pl(2, 2, 1.8, x, 1, z + .1); box(2.3, .12, 2.1, '#5a5a58', x, 2.1, z + .1, .1, 0, 0); box(.7, 1.6, .05, '#4a3a2a', x, .8, z + 1.02); colB(x, z + .1, 1, .9); yardCrate(x + 1.6, z + .3, 'g', 'cg'); }
+    else if (k === 'fienile') { box(3.4, 2.8, 3, '#a83a2a', x, 1.4, z); full.add('vm', part(Cy(1.8, 1.8, 3.2, 3), '#5a3a2a', x, 3.4, z, PI / 2, 0, 0, 1, 1, .55)); box(1.4, 2, .05, '#f0e8d8', x, 1, z + 1.51); colB(x, z, 1.7, 1.5); yardCrate(x + 2.35, z + .6, 'v', 'fattoria'); }
     else if (k === 'altalena') { for (const sx of [-1, 1]) { box(.08, 2.2, .08, '#c83a2a', x + sx * 1, 1.05, z - .5, .25, 0, 0); box(.08, 2.2, .08, '#c83a2a', x + sx * 1, 1.05, z + .5, -.25, 0, 0); } box(2.2, .08, .08, '#c83a2a', x, 2.1, z); for (const sx of [-.45, .45]) { box(.02, 1.5, .02, '#8a8a8a', x + sx - .15, 1.3, z); box(.02, 1.5, .02, '#8a8a8a', x + sx + .15, 1.3, z); box(.45, .05, .25, '#3a6aa8', x + sx, .55, z, 0, 0, sx > 0 ? .15 : 0); } colB(x, z, 1.1, .6); }
     else if (k === 'cuccia') { box(1, .8, 1.1, '#9a6a3a', x, .4, z); full.add('vm', part(Cy(.75, .75, 1.2, 3), '#6a3a22', x, 1, z, PI / 2, 0, 0, 1, 1, .5)); box(.4, .5, .05, '#1a1410', x, .3, z + .56); colB(x, z, .55, .6); }
     else if (k === 'orto') { box(2.4, .25, 1.4, '#7a5434', x, .12, z); for (let i = 0; i < 6; i++) full.add('vm', part(Ic(.16 + dr() * .08), dr() < .5 ? '#5aa83a' : '#7ab84a', x - .9 + (i % 3) * .9, .38, z - .3 + (i >> 1 & 1) * .6)); colB(x, z, 1.2, .7); }

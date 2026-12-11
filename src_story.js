@@ -27,7 +27,7 @@ const BOOKS = {
   fabbro: { n: 'Il fabbro', d: 'Al banco forgi katana, elmetti e giubbotti di metallo.', hint: 'Bunker, depositi militari' },
   furtivo: { n: 'L\'arte di non farsi notare', d: 'Accucciato vai più veloce e gli attacchi alle spalle fanno più male.', hint: 'Raro: ovunque' }
 };
-const BOOKLOOT = { garage: [['patente', .06]], benzina: [['patente', .05]], auto: [['patente', .015]], polizia: [['scasso', .14]], bandit: [['scasso', .06]], farmacia: [['soccorso', .12]], chiesa: [['soccorso', .1]], ferramenta: [['trappole', .12]], campeggio: [['trappole', .08], ['caccia', .08]], fattoria: [['orto', .12], ['cucina', .1]], frutteto: [['orto', .08]], credenza: [['cucina', .02]], libreria: [['cucina', .03], ['furtivo', .02], ['caccia', .02], ['orto', .02], ['pesca', .02], ['scasso', .01]], barca: [['pesca', .3]], motel: [['furtivo', .04]], militare: [['furtivo', .05], ['fabbro', .03]], bunker: [['fabbro', .1]], comodino: [['furtivo', .01]] };
+const BOOKLOOT = { cv: [['cucina', .03], ['orto', .02], ['pesca', .02]], cg: [['patente', .03], ['trappole', .03], ['caccia', .03], ['furtivo', .02]], cr: [['soccorso', .06], ['scasso', .04], ['fabbro', .015]], garage: [['patente', .06]], benzina: [['patente', .05]], auto: [['patente', .015]], polizia: [['scasso', .14]], bandit: [['scasso', .06]], farmacia: [['soccorso', .12]], chiesa: [['soccorso', .1]], ferramenta: [['trappole', .12]], campeggio: [['trappole', .08], ['caccia', .08]], fattoria: [['orto', .12], ['cucina', .1]], frutteto: [['orto', .08]], credenza: [['cucina', .02]], libreria: [['cucina', .03], ['furtivo', .02], ['caccia', .02], ['orto', .02], ['pesca', .02], ['scasso', .01]], barca: [['pesca', .3]], motel: [['furtivo', .04]], militare: [['furtivo', .05], ['fabbro', .03]], bunker: [['fabbro', .1]], comodino: [['furtivo', .01]] };
 const hasBook = k => !!(G && G.books && G.books[k]);
 function learnBook(k) {
   G.books = G.books || {}; if (G.books[k]) { toast('Questo libro l\'hai già letto: lo usi per accendere il fuoco', '#c9c0aa'); return; }
@@ -37,7 +37,7 @@ function learnBook(k) {
 }
 function bookDrops(k, out) { if (!G) return; for (const [b, p] of BOOKLOOT[k] || []) if (!hasBook(b) && !out.some(s => s.id === 'libro_' + b) && RND() < p) out.push({ id: 'libro_' + b, n: 1 }); }
 // casseforti e armadietti chiusi a chiave
-const LOCKK = { armadio: .1, comodino: .08, credenza: .06, polizia: .35, militare: .25, garage: .08, motel: .1 };
+const LOCKK = { cr: .15, armadio: .1, comodino: .08, credenza: .06, polizia: .35, militare: .25, garage: .08, motel: .1 };
 const isLocked = c => LOCKK[c.k] && !c.car && ((strHash(String(c.id)) % 1000) / 1000) < LOCKK[c.k];
 
 /* ================= STORIA: "FUORI DALLE MURA" =================
@@ -130,7 +130,7 @@ const STORY_TGT = {
 };
 const TUT = [
   { t: 'Apri lo zaino e mangia o bevi qualcosa', chk: () => G.tut.eat },
-  { t: 'Entra in una casa e fruga in un mobile', chk: () => G.tut.f, tgt: () => nearCont() },
+  { t: 'Entra in una casa e apri una cassa verde o rossa', chk: () => G.tut.f, tgt: () => nearCont() },
   { t: 'Raccogli 3 legno e 3 pietra', chk: () => (count('legno') >= 3 && count('pietra') >= 3) || G.tut.ax, cnt: () => Math.min(3, count('legno')) + Math.min(3, count('pietra')) + '/6', tgt: () => count('legno') < 3 ? nearRes('tree') : nearRes('rock') },
   { t: "Crea un'ascia: Zaino → Crea", chk: () => G.tut.ax || count('ascia') || (G.eq.mano && G.eq.mano.id === 'ascia') },
   { t: 'Accendi un falò per la notte: Zaino → Base', chk: () => builds.some(b => b.k === 'falo'), cnt: () => Math.min(5, count('legno')) + '/5 legno', tgt: () => count('legno') < 5 ? nearRes('tree') : null }
@@ -198,8 +198,7 @@ function genDepot(ch, occ) {
   for (const [x, z] of [[-7, 6], [-5, 7], [6, 5], [8, 7], [-9, -10]]) { b.add('vm', part(Bx(1.4, 1, 1), '#4a5a3a', DEPOT.x + x, .5, DEPOT.z + z)); ch.col.push({ t: 'c', x: DEPOT.x + x, z: DEPOT.z + z, r: .8 }); }
   b.add('vm', part(Bx(2.4, .1, 2.4), '#e8e0c0', DEPOT.x + 8, .02, DEPOT.z - 9));
   ch.group.add(bucketGroup(b, ch));
-  ch.conts.push({ id: 'deposito', k: 'militare', x: DEPOT.x, z: DEPOT.z + 3, ix: DEPOT.x, iz: DEPOT.z + 4, depot: 1 });
-  const pc = propInst('q_Chest_Special', 1.4); if (pc) { pc.position.set(DEPOT.x, 0, DEPOT.z + 2.6); ch.group.add(pc); }
+  ch.conts.push({ id: 'deposito', k: 'militare', x: DEPOT.x, z: DEPOT.z + 3, ix: DEPOT.x, iz: DEPOT.z + 4, depot: 1, crate: placeCrate(ch.group, DEPOT.x, DEPOT.z + 2.6, 0, 'r', 'deposito') });
 }
 function depotTick() {
   if (!storyOn()) return; const C = storyCh(), sf = SF(); if (!C || C.id !== 'deposito') return;
