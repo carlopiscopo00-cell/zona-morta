@@ -809,9 +809,12 @@ function renderPreview(dt) {
   if (!PREV || $('bag').hidden || panelMode !== 'bag' || tab !== 'inv' || !PREV.canvas.isConnected) return;
   PREV.c.mixer.update(dt); PREV.c.g.rotation.y = PREV.yaw; PREV.r.render(PREV.sc, PREV.cm);
 }
+// sagoma del personaggio: si vede attraverso alberi, muri e auto quando lo coprono
+const SILM = new T.MeshBasicMaterial({ color: '#ffb52e', transparent: true, opacity: .5, depthWrite: false, depthFunc: T.GreaterDepth, skinning: true, fog: false });
+function addSilhouette(c) { const L = []; c.g.traverse(o => { if (o.isSkinnedMesh && !o.userData.sil) L.push(o); }); for (const m of L) { const s = new T.SkinnedMesh(m.geometry, SILM); s.userData.sil = 1; s.bind(m.skeleton, m.bindMatrix); s.position.copy(m.position); s.quaternion.copy(m.quaternion); s.scale.copy(m.scale); s.renderOrder = 20; s.frustumCulled = false; m.parent.add(s); } }
 function refreshHero() {
   if (ASSETS.ok) {
-    if (!hero || hero.kind !== 'mx') { if (hero) scene.remove(hero.g); hero = makeMx(HERO()); playA(hero, 'idle'); }
+    if (!hero || hero.kind !== 'mx') { if (hero) scene.remove(hero.g); hero = makeMx(HERO()); playA(hero, 'idle'); addSilhouette(hero); }
     attachWeapon(hero, G.eq.mano && G.eq.mano.id);
     if (PREV) attachWeapon(PREV.c, G.eq.mano && G.eq.mano.id);
     return;
@@ -1828,7 +1831,7 @@ function vaultTarget() {
   for (const da of [0, .45, -.45, .9, -.9]) {
     const a = p.rot + da, dx = Math.sin(a), dz = Math.cos(a); let c = null;
     for (const r of [.45, .7, .95]) { c = lowAt(p.x + dx * r, p.z + dz * r); if (c) break; } if (!c) continue;
-    for (let L = 1.1; L <= 3.2; L += .3) { const lx = p.x + dx * L, lz = p.z + dz * L; if (!blockedAt(lx, lz, .38) && houseAt(lx, lz) === hp0) return { x: lx, z: lz, dur: c.car ? .62 : .5 }; }
+    for (let L = 1.1; L <= (c.car ? 5.2 : 3.4); L += .3) { const lx = p.x + dx * L, lz = p.z + dz * L; if (!blockedAt(lx, lz, .38) && houseAt(lx, lz) === hp0) return { x: lx, z: lz, dur: c.car ? (L > 3.4 ? .85 : .62) : .5 }; }
   }
   return null;
 }
@@ -2516,6 +2519,8 @@ function light(t) {
 }
 let camYaw = .75, camP = 0, camF = 1, camIn = 0, camHx = 0, camHz = 0;
 /* la telecamera bassa non deve finire dietro chiome e muri: se qualcosa copre il personaggio si avvicina */
+const TREEHID = new Set();
+function camInHouse(x, y, z) { for (const ch of chunks.values()) { if (Math.abs(ch.ox - x) > CS || Math.abs(ch.oz - z) > CS) continue; for (const h of ch.houses) if (y < 2.75 + h.hd * .55 + .5 && Math.abs(x - h.x) < h.hw + .6 && Math.abs(z - h.z) < h.hd + .6) return true; } return false; }
 function camOcc(px, pz, cp) {
   const dx = cp.x - px, dz = cp.z - pz, len = Math.hypot(dx, dz); if (len < 1) return 1;
   const near = [], hs = []; const x0 = Math.min(px, cp.x) - 3, x1 = Math.max(px, cp.x) + 3, z0 = Math.min(pz, cp.z) - 3, z1 = Math.max(pz, cp.z) + 3;
@@ -2524,11 +2529,11 @@ function camOcc(px, pz, cp) {
   for (let t = .6; t <= len; t += .4) {
     const x = px + dx * t / len, z = pz + dz * t / len, y = 1.7 + (cp.y - 1.7) * t / len;
     for (const c of near) {
-      if (c.t === 'c') { const tree = c.res && c.res.k === 'tree', rr = tree ? c.r * 4.2 : c.r + .3, hh = tree ? 7 : 2.6; if (y < hh && (x - c.x) ** 2 + (z - c.z) ** 2 < rr * rr) return Math.max(tree ? .45 : .2, (t - .9) / len); }
+      if (c.t === 'c') { const tree = c.res && c.res.k === 'tree', rr = tree ? c.r + .25 : c.r + .3, hh = tree ? 3 : 2.6; /* degli alberi conta solo il tronco */ if (y < hh && (x - c.x) ** 2 + (z - c.z) ** 2 < rr * rr) return Math.max(tree ? .45 : .2, (t - .9) / len); }
       else if (y < 3.3 && Math.abs(x - c.x) < c.hw + .25 && Math.abs(z - c.z) < c.hd + .25) return Math.max(.08, (t - .5) / len);
     }
     // dentro il volume di una casa (muri e tetto): la telecamera si avvicina a te
-    for (const h of hs) if (h !== S.inside && y < 2.6 + h.hd * .55 + .6 && Math.abs(x - h.x) < h.hw + .35 && Math.abs(z - h.z) < h.hd + .35) return Math.max(.08, (t - .5) / len);
+    for (const h of hs) if (h !== S.inside && y < 2.6 + h.hd * .55 + .8 && Math.abs(x - h.x) < h.hw + .75 && Math.abs(z - h.z) < h.hd + .75) return Math.max(.08, (t - .5) / len);
   }
   return 1;
 }
@@ -2595,14 +2600,27 @@ function animate(dt, t) {
   const fx = p.x + (camHx - p.x) * .4 * camIn, fz = p.z + (camHz - p.z) * .4 * camIn;
   const sy0 = Math.sin(camYaw), cy0 = Math.cos(camYaw), side = (1 - k) * (port ? .55 : .9) * (S.drive ? 0 : 1);
   cam.position.set(fx + sy0 * Math.cos(el) * r + cy0 * side, Math.max(1.2, Math.sin(el) * r + (1 - k) * 1.4), fz + cy0 * Math.cos(el) * r - sy0 * side);
-  if (k < .75 && !S.inside) { const f = camOcc(p.x, p.z, cam.position); camF = f < camF ? lerp(camF, f, Math.min(1, dt * 14)) : lerp(camF, f, Math.min(1, dt * 2.5)); } else camF = lerp(camF, 1, Math.min(1, dt * 3));
-  if (camF < .999) { cam.position.x = fx + (cam.position.x - fx) * camF; cam.position.z = fz + (cam.position.z - fz) * camF; cam.position.y = 1.7 + (cam.position.y - 1.7) * camF; if (camF < .32) cam.position.y += (1 - camF / .32) * 3.4; } // muro subito dietro: la telecamera sale e guarda dall'alto
+  if (k < .75 && !S.inside) { const f = camOcc(fx, fz, cam.position); camF = f < camF ? Math.max(f, camF - dt * 2.4) : lerp(camF, f, Math.min(1, dt * 2)); /* avvicinamento rapido ma senza scatti */ } else camF = lerp(camF, 1, Math.min(1, dt * 3));
+  if (camF < .999) { const ox = cam.position.x - fx, oz = cam.position.z - fz, ol = Math.hypot(ox, oz) || 1; cam.position.x = fx + ox * camF; cam.position.z = fz + oz * camF; cam.position.y = 1.7 + (cam.position.y - 1.7) * camF;
+  }
+  // alberi tra te e la telecamera: spariscono finché non sei passato (le chiome non ti coprono più)
+  S.tfT = (S.tfT || 0) - dt; if (S.tfT <= 0) { S.tfT = .12; const cp = cam.position, now = new Set();
+    if (!S.inside) { const sx = p.x - cp.x, sz = p.z - cp.z, sl = sx * sx + sz * sz || 1; for (const ch of chunks.values()) { if (Math.abs(ch.ox - p.x) > CS || Math.abs(ch.oz - p.z) > CS) continue; for (const R of ch.res) { if (R.k !== 'tree' || !R.alive || !R.im) continue; const t = ((R.x - cp.x) * sx + (R.z - cp.z) * sz) / sl; if (t < -.15 || t > .92) continue; const qx = cp.x + sx * t - R.x, qz = cp.z + sz * t - R.z; if (qx * qx + qz * qz < 2.4 * 2.4) now.add(R); } } }
+    for (const R of TREEHID) if (!now.has(R)) { if (R.alive) setInst(R, true); TREEHID.delete(R); }
+    for (const R of now) if (!TREEHID.has(R)) { setInst(R, false); TREEHID.add(R); } }
+  // controllo finale: la telecamera non deve mai stare dentro una casa (muri o tetto)
+  if (!S.inside && !S.drive) { const cp = cam.position; let n = 0; while (camInHouse(cp.x, cp.y, cp.z) && n++ < 10) { cp.x = lerp(cp.x, fx, .3); cp.z = lerp(cp.z, fz, .3); cp.y = lerp(cp.y, 1.9, .2); }
+    if (camInHouse(cp.x, cp.y, cp.z)) { const dx = cp.x - fx, dz = cp.z - fz, dl = Math.hypot(dx, dz) || 1; cp.x = fx - dx / dl * 1.2; cp.z = fz - dz / dl * 1.2; cp.y = 7.5; } }
   const fv = port ? lerp(64, 50, k) : lerp(58, 38, k); if (Math.abs(cam.fov - fv) > .05) { cam.fov = fv; cam.updateProjectionMatrix(); }
   tgtMark(dt, t);
   if (S.cineL && S.cineL.fn) { const C = S.cineL, n = C.fn, mx = (n.x + p.x) / 2, mz = (n.z + p.z) / 2; C.a += dt * .06; cam.position.set(mx + Math.sin(C.a) * 6.5, 3.4, mz + Math.cos(C.a) * 6.5); cam.lookAt(mx, 1, mz); if (Math.abs(cam.fov - 45) > .05) { cam.fov = 45; cam.updateProjectionMatrix(); } return; }
   if (DLG && DLG.n && DLG.n.c && !S.inside) { const n = DLG.n, dd = Math.hypot(n.x - p.x, n.z - p.z), near = dd < 8, mx = near ? (n.x + p.x) / 2 : n.x, mz = near ? (n.z + p.z) / 2 : n.z;
     if (DLG.a == null) { const base = Math.atan2(n.x - p.x, n.z - p.z) + PI / 2, alt = base + PI, dA = a2 => Math.abs(Math.atan2(Math.sin(a2 - camYaw), Math.cos(a2 - camYaw))); DLG.a = dA(base) < dA(alt) ? base : alt; }
-    DLG.a += dt * .03; const R2 = Math.max(4.2, dd * .9 + 2.6); cam.position.lerp(AV.set(mx + Math.sin(DLG.a) * R2, 2.1, mz + Math.cos(DLG.a) * R2), Math.min(1, dt * 4)); cam.lookAt(mx, .35, mz); if (Math.abs(cam.fov - 42) > .05) { cam.fov = 42; cam.updateProjectionMatrix(); } return; }
+    DLG.a += dt * .03; let R2 = Math.max(4.2, dd * .9 + 2.6), cy2 = 2.1;
+    /* la telecamera del dialogo non deve finire dentro una casa: prova l'altro lato, poi si avvicina, poi sale */
+    if (camInHouse(mx + Math.sin(DLG.a) * R2, cy2, mz + Math.cos(DLG.a) * R2)) { if (!camInHouse(mx + Math.sin(DLG.a + PI) * R2, cy2, mz + Math.cos(DLG.a + PI) * R2)) DLG.a += PI; else { while (R2 > 1.6 && camInHouse(mx + Math.sin(DLG.a) * R2, cy2, mz + Math.cos(DLG.a) * R2)) R2 -= .4; if (camInHouse(mx + Math.sin(DLG.a) * R2, cy2, mz + Math.cos(DLG.a) * R2)) cy2 = 7.5; } }
+    cam.position.lerp(AV.set(mx + Math.sin(DLG.a) * R2, cy2, mz + Math.cos(DLG.a) * R2), Math.min(1, dt * 4));
+    if (camInHouse(cam.position.x, cam.position.y, cam.position.z)) cam.position.copy(AV); cam.lookAt(mx, .35, mz); if (Math.abs(cam.fov - 42) > .05) { cam.fov = 42; cam.updateProjectionMatrix(); } return; }
   const ah = (1 - k) * (port ? 7 : 4.2); cam.lookAt(fx - sy0 * ah + cy0 * side, lerp(1.7, .8, k), fz - cy0 * ah - sy0 * side);
   if (S.shake > 0) { S.shake = Math.max(0, S.shake - dt * 2.4); const a = S.shake * 1.5; cam.position.x += (Math.random() - .5) * a; cam.position.y += (Math.random() - .5) * a; cam.position.z += (Math.random() - .5) * a; }
 }
@@ -4458,6 +4476,6 @@ const FX = (() => {
   return { tick, burst };
 })();
 /*</fx>*/
-window.ZM = { TM, roadX, roadZ, spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { hero, camOcc, camInHouse, camInHouse, TREEHID, TM, roadX, roadZ, spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }
