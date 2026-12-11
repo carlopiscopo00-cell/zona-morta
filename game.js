@@ -463,7 +463,7 @@ function mergeG(lists) {
 }
 // ciuffo di foglie: sfera irregolare, normali verso l'esterno, più scuro in basso (finta ombra interna)
 function leafBall(cx, cy, cz, r, seed, uvs = 2.2) {
-  const g = new T.IcosahedronGeometry(r, 1).toNonIndexed(), p = g.attributes.position, n = p.count;
+  const g = (G0 => G0.index ? G0.toNonIndexed() : G0)(new T.IcosahedronGeometry(r, 1)), p = g.attributes.position, n = p.count;
   const nr = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = new Float32Array(n * 3), R2 = rng(seed);
   const jit = {}; for (let i = 0; i < n; i++) { const k = p.getX(i).toFixed(3) + p.getY(i).toFixed(3) + p.getZ(i).toFixed(3); if (!(k in jit)) jit[k] = .82 + R2() * .36; }
   for (let i = 0; i < n; i++) {
@@ -2160,8 +2160,10 @@ function setSpawn(tg) { if (!tg) return; const was = G.spawn; G.spawn = { x: tg.
 function sleep(tg) {
   if (tg && tg.hbed && !(G.safeH && G.safeH[tg.house.id])) { toast('Per dormire qui rendi sicura la casa: porte rinforzate e finestre sbarrate', '#ffb48a'); return; }
   setSpawn(tg);
-  if (nightW < .5) { toast('Dormi solo di notte'); save(); return; }
-  if (zs.some(z => { const d = Math.hypot(z.x - G.p.x, z.z - G.p.z); return d < 8 || (z.state === 'chase' && d < 25); })) { toast('Ci sono zombie vicini, non puoi dormire', '#ff6a5a'); return; }
+  if (nightW < .12) { toast('Dormi dal tramonto in poi. Il letto ora è il tuo punto di rinascita', '#c9c0aa'); save(); return; }
+  // al chiuso (casa resa sicura) ti fermano solo gli zombie già dentro; fuori solo quelli molto vicini o che ti inseguono
+  const safeIn = S.inside && G.safeH && G.safeH[S.inside.id];
+  if (zs.some(z => { const d = Math.hypot(z.x - G.p.x, z.z - G.p.z); return safeIn ? houseAt(z.x, z.z) === S.inside : d < 5 || (z.state === 'chase' && d < 15); })) { toast('Uno zombie ti sta addosso: allontanalo prima di dormire', '#ff6a5a'); return; }
   if (G.mode === 'storia' && liaN() && !SF().liaFire && !S.cineL) { liaFire(liaN(), () => sleep(tg)); return; }
   G.t = (Math.floor(G.t / CYC) + 1) * CYC + 5; G.p.hun = Math.max(0, G.p.hun - 20); G.p.thi = Math.max(0, G.p.thi - 25); G.p.hp = Math.min(100, G.p.hp + 30);
   while (zs.length) killZombie(zs[0], false);
@@ -2386,6 +2388,7 @@ function portModel(n) {
   return true;
 }
 function dlgFrame(n, text, opts, title, tag, emo) {
+  { const e = $('toast'); if (e) { e.style.opacity = 0; clearTimeout(toast.h); } } // niente scritte sovrapposte al dialogo
   const fresh = !DLG; DLG = { n, opts, a: fresh ? null : DLG.a, tw: { s: text, i: 0 } };
   $('dName').textContent = title; $('dTag').textContent = tag;
   const hasP = n && portModel(n); $('dCv').hidden = !hasP; $('dEmo').hidden = !!hasP; $('dEmo').innerHTML = ZICO.svg(ZICO.EM[(emo || '❔').replace('\uFE0F', '')] || 'question');
@@ -2658,7 +2661,8 @@ function step(dt) {
 function die() {
   S.dead = true; S.paused = true; cancelSearch(); stopBuild();
   if (G.mode !== 'estrema') {
-    const items = [...G.inv, ...Object.values(G.eq)].filter(x => x); const id = 'zaino' + (G.cid = (G.cid || 0) + 1); G.cont[id] = items; G.inv = Array(4).fill(null); for (const k in G.eq) G.eq[k] = null;
+    // lo smartwatch resta al polso: così sulla mappa ritrovi lo zaino
+    const keep = [...G.inv, ...Object.values(G.eq)].filter(x => x && x.id === 'smartwatch'), items = [...G.inv, ...Object.values(G.eq)].filter(x => x && x.id !== 'smartwatch'); const id = 'zaino' + (G.cid = (G.cid || 0) + 1); G.cont[id] = items; G.inv = Array(4).fill(null); for (const k in G.eq) G.eq[k] = null; keep.forEach((s, i) => G.inv[i] = s);
     (G.ev = G.ev || []).push({ id, kind: 'start', x: G.p.x, z: G.p.z, t0: G.t, reward: 1, bag: 1 }); G.p.dead = 1; save();
     S.deadMsg = `Il tuo zaino è rimasto dove sei caduto, segnato sulla mappa. Rinasci ${G.spawn || builds.some(b => b.k === 'letto' || b.k === 'sacco') ? 'dove hai dormito l\'ultima volta' : 'al punto di partenza'}.`; $('bAgain').textContent = 'Rinasci';
   } else { S.deadMsg = ''; try { localStorage.removeItem(saveKey(G.mode)); } catch (_) {} $('bAgain').textContent = 'Nuovo mondo'; }
@@ -2788,7 +2792,8 @@ function animate(dt, t) {
       playA(z.m, st, .25);
       if ((z.d || 0) < 40) z.m.mixer.update(dt * (z.sp || 1));
       const ic = z.state === 'chase' ? '!' : (z.state === 'inv' || z.state === 'look') ? '?' : '';
-      if (ic !== z.ic || (z.tag && !z.icon.textContent)) { z.ic = ic; z.icon.textContent = (z.tag ? z.tag + ' ' : '') + ic; z.icon.style.color = ic === '!' ? '#ff6a5a' : '#f0c14a'; }
+      if (ic !== z.ic) { z.ic = ic; z.icon.textContent = ic ? (z.tag ? z.tag + ' ' : '') + ic : ''; /* la faccina del tipo compare solo se ti ha notato */ z.icon.style.color = ic === '!' ? '#ff6a5a' : '#f0c14a'; }
+      if (!ic) z.icon.style.display = 'none';
       if (ic) { const [x, y, vis] = toScreen(z.x, 2.3, z.z); z.icon.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; z.icon.style.display = vis && !SENSE.hidOut(z.x, z.z) ? '' : 'none'; }
       continue;
     }
