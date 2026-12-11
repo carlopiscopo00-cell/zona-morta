@@ -346,7 +346,7 @@ function towerView(P) {
   const pcx = Math.round(G.p.x / CS), pcz = Math.round(G.p.z / CS); G.townsK = G.townsK || {};
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const ix = Math.round(pcx / SG) + i, iz = Math.round(pcz / SG) + j; if (settle(ix, iz) && Math.hypot(ix * SG - pcx, iz * SG - pcz) < 13) { const k = ix + ',' + iz; if (!G.townsK[k]) { G.townsK[k] = 1; names.push(townName(ix, iz)); } } }
   S.tower = 6; SFX.levelup(); gainXP(10, G.p.x, G.p.z);
-  toast(n || names.length ? 'Dalla torre vedi ' + (n ? n + ' luoghi' : '') + (n && names.length ? ' e ' : '') + (names.length ? names.join(', ') : '') + '. Segui i ? sulla bussola' : 'Dalla torre non vedi niente di nuovo', '#ffd36a');
+  toast(n || names.length ? 'Dalla torre vedi ' + (n ? n + ' luoghi' : '') + (n && names.length ? ' e ' : '') + (names.length ? names.join(', ') : '') + '. Segui i ? sulla mappa' : 'Dalla torre non vedi niente di nuovo', '#ffd36a');
   save();
 }
 function readDiary(it) {
@@ -356,7 +356,7 @@ function readDiary(it) {
   let txt = 'Giorno ' + day + '. ' + DIARY_SAD[(R2() * DIARY_SAD.length) | 0];
   if (best) { txt = 'Giorno ' + day + '. ' + DIARY[best.k] + ' (' + fmtDist(bd) + ' da qui, più o meno.)'; G.poi[best.id] = G.poi[best.id] === 'f' ? 'f' : 'k'; }
   gainXP(5, G.p.x, G.p.z); SFX.pickup();
-  sysDlg('Diario strappato', best ? 'Ti indica un luogo: segui il ? sulla bussola' : 'Le ultime parole di qualcuno', txt, [['Chiudi', dlgClose]]);
+  sysDlg('Diario strappato', best ? 'Ti indica un luogo: segui il ? sulla mappa' : 'Le ultime parole di qualcuno', txt, [['Chiudi', dlgClose]]);
 }
 const CMP = []; // segnaposto "?" sulla bussola
 function worldTick(dt) {

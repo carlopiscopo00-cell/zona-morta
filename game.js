@@ -1492,6 +1492,7 @@ function updateChunks() {
     const ch = genChunk(pcx + dx, pcz + dz);
     for (const h of ch.houses) h.zPend = RND() < (h.sealed ? .45 : .25); // gli zombie nelle case compaiono solo quando ti avvicini
   }
+  exploreAround(pcx, pcz);
   for (const ch of chunks.values()) { ch.group.visible = Math.abs(ch.cx - pcx) <= VR && Math.abs(ch.cz - pcz) <= VR; const near = HI_OK && SET.q !== 'bassa' && Math.abs(ch.cx - pcx) <= 1 && Math.abs(ch.cz - pcz) <= 1 && ch.hiG && ch.hiG.children.length > 0; if (ch.hiG) { ch.hiG.visible = near; ch.loG.visible = !near; } }
   for (const [k, ch] of chunks) if (Math.abs(ch.cx - pcx) > VR + 1 || Math.abs(ch.cz - pcz) > VR + 1) dropChunk(k, ch);
   const far = (VR + 1.6) * CS; for (const z of zs.slice()) if (z.state !== 'chase' && !(z.T && z.T.boss) && Math.hypot(z.x - G.p.x, z.z - G.p.z) > far) { z.icon.remove(); zs.splice(zs.indexOf(z), 1); scene.remove(z.m.g); }
@@ -1539,14 +1540,14 @@ const flipOk = n => FLIPS[n] && FLIPS[n].ok;
 /* materiale del fumo: sbuffo disegnato (fotogramma a caso, ruotato) se c'è, altrimenti il vecchio cerchio sfumato */
 function smokeMat(col, o = {}) { if (!flipOk('smoke')) return new T.SpriteMaterial(Object.assign({ map: SMOKE_TEX, color: col, transparent: true, depthWrite: false, opacity: 0 }, o)); const m = flipMat('smoke', Object.assign({ color: col }, o)); setFrame(m, Math.random() * 64); m.rotation = Math.random() * 6.28; return m; }
 /* fiamma animata: sprite ancorato in basso */
-function flameSprite(w, h, ph) { const m = flipMat('flame', { add: true, opacity: .95, color: '#ffc58a' }), sp = new T.Sprite(m); sp.center.set(.5, .04); sp.scale.set(w, h, 1); sp.userData = { flame: 1, ph: ph || Math.random() * 64, fps: 26 + Math.random() * 8, w, h }; FLIPA.push(sp); return sp; }
+function flameSprite(w, h, ph) { const m = flipMat('flame', { add: true, opacity: .8, color: '#ffae6a' }), sp = new T.Sprite(m); sp.center.set(.5, .04); sp.scale.set(w, h, 1); sp.userData = { flame: 1, ph: ph || Math.random() * 64, fps: 26 + Math.random() * 8, w, h }; FLIPA.push(sp); return sp; }
 function flipTick(t) { for (let i = FLIPA.length - 1; i >= 0; i--) { const sp = FLIPA[i]; if (!sp.parent) { FLIPA.splice(i, 1); continue; } const u = sp.userData; setFrame(sp.material, t * u.fps + u.ph); } }
 /* schizzi a fotogrammi che si giocano una volta sola */
 const SPLAT = (() => { const pool = []; let pi = 0;
-  function play(n, x, y, z, size, col) { if (!flipOk(n)) return; let sp = pool[pi]; if (!sp) { sp = new T.Sprite(flipMat(n, { add: n !== 'blood' && n !== 'boom' })); sp.userData = {}; scene.add(sp); pool[pi] = sp; } pi = (pi + 1) % 10;
-    if (sp.material.userData.F !== FLIPS[n]) { sp.material.dispose(); sp.material = flipMat(n, { add: n !== 'blood' && n !== 'boom' }); }
+  function play(n, x, y, z, size, col) { if (!flipOk(n)) return; let sp = pool[pi]; if (!sp) { sp = new T.Sprite(flipMat(n, { add: n === 'hit' || n === 'flame' })); sp.userData = {}; scene.add(sp); pool[pi] = sp; } pi = (pi + 1) % 24;
+    if (sp.material.userData.F !== FLIPS[n]) { sp.material.dispose(); sp.material = flipMat(n, { add: n === 'hit' || n === 'flame' }); }
     sp.material.color.set(col || '#ffffff'); sp.material.opacity = 1; sp.material.rotation = Math.random() * 6.28; sp.position.set(x, y, z); sp.scale.setScalar(size || 1); sp.visible = true; sp.userData.t = 0; sp.userData.n = n; setFrame(sp.material, 0); }
-  function tick(dt) { for (const sp of pool) { if (!sp || !sp.visible) continue; const u = sp.userData, F = FLIPS[u.n]; u.t += dt * (u.n === 'boom' ? 26 : 40); if (u.t >= F.n) { sp.visible = false; continue; } setFrame(sp.material, u.t); } }
+  function tick(dt) { for (const sp of pool) { if (!sp || !sp.visible) continue; const u = sp.userData, F = FLIPS[u.n]; u.t += dt * (u.n === 'boom' ? 26 : u.n === 'smoke' ? 34 : 40); if (u.n === 'smoke') { sp.material.opacity = Math.max(0, 1 - u.t / F.n) * .8; sp.position.y += dt * .6; sp.scale.multiplyScalar(1 + dt * .4); } if (u.t >= F.n) { sp.visible = false; continue; } setFrame(sp.material, u.t); } }
   return { play, tick }; })();
 function pieceCol(k, x, z, rot) {
   if (k === 'muro' || k === 'porta' || k === 'murop' || k === 'finestra' || k === 'portaf') return rot % 2 ? { t: 'b', x, z, hw: .22, hd: 1 } : { t: 'b', x, z, hw: 1, hd: .22 };
@@ -1567,7 +1568,7 @@ function addBuild(b) {
   else m = new T.Mesh(BUILD_GEO[b.k] || GEO[b.k] || BUILD_GEO.letto, BUILD_MAT[b.k] || VM);
   m.position.set(b.x, 0, b.z); m.rotation.y = b.rot * PI / 2; m.castShadow = m.receiveShadow = true; scene.add(m);
   const o = Object.assign({}, b, { mesh: m, col: pieceCol(b.k, b.x, b.z, b.rot) });
-  if (b.k === 'falo' && flipOk('flame')) { o.fl = []; [[0, 0, 1.1, 1.9], [.16, .1, .8, 1.4], [-.15, -.08, .75, 1.3]].forEach(([dx, dz, w, h], i) => { const sp = flameSprite(w, h, i * 21); sp.userData.ox = dx; sp.userData.oz = dz; sp.position.set(b.x + dx, .25, b.z + dz); scene.add(sp); o.fl.push(sp); }); for (let i = 0; i < 5; i++) { const sp = new T.Sprite(smokeMat('#6a645c')); sp.userData = { ph: i / 5 + Math.random() * .2, smoke: 1, ox: (Math.random() - .5) * .35, oz: (Math.random() - .5) * .35 }; scene.add(sp); o.fl.push(sp); } flames.push(o); }
+  if (b.k === 'falo' && flipOk('flame')) { o.fl = []; [[0, 0, .95, 1.6], [.16, .1, .7, 1.2], [-.15, -.08, .65, 1.1]].forEach(([dx, dz, w, h], i) => { const sp = flameSprite(w, h, i * 21); sp.userData.ox = dx; sp.userData.oz = dz; sp.position.set(b.x + dx, .25, b.z + dz); scene.add(sp); o.fl.push(sp); }); for (let i = 0; i < 5; i++) { const sp = new T.Sprite(smokeMat('#6a645c')); sp.userData = { ph: i / 5 + Math.random() * .2, smoke: 1, ox: (Math.random() - .5) * .35, oz: (Math.random() - .5) * .35 }; scene.add(sp); o.fl.push(sp); } flames.push(o); }
   else if (b.k === 'falo') { o.fl = []; for (let i = 0; i < 18; i++) { const smoke = i >= 13, sp = new T.Sprite(new T.SpriteMaterial({ map: smoke ? SMOKE_TEX : FIRE_TEX, color: smoke ? '#6a645c' : '#ffffff', transparent: true, depthWrite: false, blending: smoke ? T.NormalBlending : T.AdditiveBlending, opacity: 0 })); sp.userData = { ph: i / 13 + Math.random() * .3, smoke, ox: (Math.random() - .5) * .35, oz: (Math.random() - .5) * .35 }; sp.position.set(b.x, .4, b.z); scene.add(sp); o.fl.push(sp); } flames.push(o); }
   if (b.k === 'torcia' && flipOk('flame')) { o.small = 1; o.fl = []; for (let i = 0; i < 2; i++) { const sp = flameSprite(.32 - i * .06, .62 - i * .1, i * 30); sp.userData.ox = sp.userData.oz = 0; sp.position.set(b.x, 1.36, b.z); scene.add(sp); o.fl.push(sp); } flames.push(o); }
   else if (b.k === 'torcia') { o.small = 1; o.fl = []; for (let i = 0; i < 6; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: FIRE_TEX, color: '#ffffff', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); sp.userData = { ph: i / 6 + Math.random() * .2, ox: (Math.random() - .5) * .08, oz: (Math.random() - .5) * .08 }; scene.add(sp); o.fl.push(sp); } flames.push(o); }
@@ -1695,11 +1696,12 @@ function eventTick(dt) {
 /* ===== SMARTWATCH, BUSSOLA E PUNTI SEGNATI ===== */
 function watch() { if (!G) return null; const w = G.eq.polso; return w && w.id === 'smartwatch' ? w : null; }
 const watchOn = () => { const w = watch(); return !!(w && (w.b == null || w.b > 0)); };
+/* lo smartwatch non si toglie mai: si mette al polso da solo (nel prologo arriva col regalo di Tommaso) */
+function ensureWatch() { if (G.eq.polso && G.eq.polso.id === 'smartwatch') return; if (G.intro && G.intro.normal && !G.intro.given) return; const i = G.inv.findIndex(x => x && x.id === 'smartwatch'); let w; if (i >= 0) { w = G.inv[i]; G.inv[i] = null; } else w = { id: 'smartwatch', n: 1, b: 100 }; if (G.eq.polso) { const j = G.inv.indexOf(null); if (j >= 0) G.inv[j] = G.eq.polso; } G.eq.polso = w; }
 function watchTick(dt) {
-  const w = watch(); if (w) { if (w.b == null) w.b = 100; if (w.b > 0) { w.b = Math.max(0, w.b - dt * 100 / (CYC * 2.5)); if (w.b <= 0) toast('⌚ Smartwatch scarico: servono pile', '#ff6a5a'); else if (w.b < 15 && !S.lowBat) { S.lowBat = 1; toast('⌚ Batteria bassa', '#ffd36a'); } } if (w.b > 20) S.lowBat = 0; }
-  const on = watchOn(); if (on !== S.wOn) { S.wOn = on; $('map').hidden = !on; $('mapw').hidden = !on; $('compass').hidden = on; }
+  ensureWatch(); const w = watch(); if (w) { if (w.b == null) w.b = 100; if (w.b > 0) { w.b = Math.max(0, w.b - dt * 100 / (CYC * 2.5)); if (w.b <= 0) toast('⌚ Smartwatch scarico: servono pile', '#ff6a5a'); else if (w.b < 15 && !S.lowBat) { S.lowBat = 1; toast('⌚ Batteria bassa', '#ffd36a'); } } if (w.b > 20) S.lowBat = 0; }
+  const on = watchOn(); if (on !== S.wOn) { S.wOn = on; $('map').hidden = !w; $('mapw').hidden = !on; $('compass').hidden = true; }
   const dead = !!(w && w.b != null && w.b <= 0); if (dead !== S.wDead) { S.wDead = dead; $('wbat').hidden = !dead; if (dead && S.wAnn !== G.t) toast('⌚ Lo smartwatch è scarico: usa delle pile (le trovi nei distributori, nelle ferramenta e sugli zombie)', '#ffd36a'); S.wAnn = G.t; }
-  if (!on) { const dg = camYaw * 180 / PI, cf = $('compass').firstChild; cf.style.transform = `rotate(${dg}deg)`; for (const b of cf.querySelectorAll('b')) b.style.transform = `rotate(${-dg}deg)`; compassMarks(); }
 }
 function markMenu() {
   if (!watchOn()) return; G.marks = G.marks || [];
@@ -1842,7 +1844,7 @@ function equip(i) {
   sel = null; refreshHero();
 }
 function unequip(k) {
-  const s = G.eq[k];
+  const s = G.eq[k]; if (s && s.id === 'smartwatch') { toast('Lo smartwatch resta sempre al polso', '#c9c0aa'); return; }
   if (k === 'zaino') { const items = G.inv.filter(x => x).length; if (items >= 8) { toast('Le tasche sono piene: svuota lo zaino', '#ff6a5a'); return; } G.eq.zaino = null; compact(); G.inv.length = 8; const i = G.inv.indexOf(null); G.inv[i] = s; }
   else { const i = G.inv.indexOf(null); if (i < 0 || i >= capacity()) { toast('Non c\'è spazio', '#ff6a5a'); return; } G.inv[i] = s; G.eq[k] = null; }
   sel = null; refreshHero();
@@ -1976,7 +1978,7 @@ $('bPlace').onclick = () => {
 };
 
 /* ================= AZIONI ================= */
-const LABEL = { force: 'Forza', barr: 'Barrica', fixw: 'Ripara', barrdoor: 'Rinforza', exit: 'Scendi', car: 'Auto', locked: 'Chiuso', harvest: 'Raccogli', grow: 'Cresce…', fish: 'Pesca', revive: 'Rialza', cook: 'Cuoci', climb: 'Sali', read: 'Leggi', talk: 'Parla', grab: 'Raccogli', chop: 'Taglia', mine: 'Scava', pick: 'Raccogli', search: 'Fruga', open: 'Apri', drink: 'Bevi', sleep: 'Dormi', bench: 'Banco', smelt: 'Fornace', com: 'Comunità', cave: 'Entra', caveexit: 'Esci', cavedown: 'Scendi', caveup: 'Risali', ore: 'Scava', table: 'Abilità', none: '' };
+const LABEL = { force: 'Forza', barr: 'Barrica', fixw: 'Ripara', barrdoor: 'Barrica', exit: 'Scendi', car: 'Auto', locked: 'Chiuso', harvest: 'Raccogli', grow: 'Cresce…', fish: 'Pesca', revive: 'Rialza', cook: 'Cuoci', climb: 'Sali', read: 'Leggi', talk: 'Parla', grab: 'Raccogli', chop: 'Taglia', mine: 'Scava', pick: 'Raccogli', search: 'Fruga', open: 'Apri', drink: 'Bevi', sleep: 'Dormi', bench: 'Banco', smelt: 'Fornace', com: 'Comunità', cave: 'Entra', caveexit: 'Esci', cavedown: 'Scendi', caveup: 'Risali', ore: 'Scava', table: 'Abilità', none: '' };
 const CTXI = { force: '🔨', barr: '🪵', fixw: '🔨', barrdoor: '🚪', exit: '🚪', car: '🚗', locked: '🔒', harvest: '🌱', grow: '🌱', fish: '🎣', revive: '🩹', cook: '🍖', climb: '🪜', read: '📜', talk: '💬', grab: '✋', chop: '🪓', mine: '⛏️', pick: '🫐', search: '🔍', open: '📦', drink: '💧', sleep: '🛏️', bench: '🔨', smelt: '🔥', com: '🤝', cave: '🚪', caveexit: '🚪', cavedown: '🪜', caveup: '🪜', ore: '⛏', table: '📖', none: '✋' };
 function context() {
   const p = G.p, w = weapon(), wr = w ? (w.gun && !count('munizioni') ? 1.6 : w.rng) : 1.6;
@@ -2206,7 +2208,7 @@ function act() {
   if (c.k === 'talk') { S.hold = false; openDialog(c.tg); return; }
   if (c.k === 'barr') { S.hold = false; S.cd = .8; barricadeWin(c.tg); return; }
   if (c.k === 'fixw') { S.hold = false; S.cd = .8; repairWin(c.tg); return; }
-  if (c.k === 'barrdoor') { S.hold = false; S.cd = .8; barricadeDoor(c.tg); return; }
+  if (c.k === 'barrdoor') { S.hold = false; S.cd = .8; barrHouseDlg(c.tg); return; }
   if (c.k === 'exit') { S.hold = false; S.cd = .6; exitCar(); return; }
   if (c.k === 'car') { S.hold = false; S.cd = .5; carMenu(c.tg); return; }
   if (c.k === 'locked') { S.hold = false; S.cd = 1; toast('🔒 È chiuso a chiave. Ti servirebbe il libro «Scassinare per principianti»', '#ffb48a'); return; }
@@ -2229,7 +2231,7 @@ function act() {
 }
 function setSpawn(tg) { if (!tg) return; const was = G.spawn; G.spawn = { x: tg.x + .9, z: tg.z + .9 }; if (!was || Math.hypot(was.x - G.spawn.x, was.z - G.spawn.z) > 1.5) toast('🛏️ Punto di rinascita impostato', '#9fd67a'); }
 function sleep(tg) {
-  if (tg && tg.hbed && !(G.safeH && G.safeH[tg.house.id])) { toast('Per dormire qui rendi sicura la casa: porte rinforzate e finestre sbarrate', '#ffb48a'); return; }
+  if (tg && tg.hbed && !(G.safeH && G.safeH[tg.house.id])) { toast('Per dormirci barrica la casa: vai alla porta d\'ingresso e tocca Barrica', '#ffb48a'); return; }
   setSpawn(tg);
   if (nightW < .12) { toast('Dormi dal tramonto in poi. Il letto ora è il tuo punto di rinascita', '#c9c0aa'); save(); return; }
   // al chiuso (casa resa sicura) ti fermano solo gli zombie già dentro; fuori solo quelli molto vicini o che ti inseguono
@@ -2257,6 +2259,7 @@ function roll(k) {
 function finishSearch(c) {
   S.search = null; bA.style.setProperty('--p', 0); S.hold = false; if (G.tut) G.tut.f = 1;
   if (c.force) { forceHouse(c.force); return; }
+  if (c.barrH) { finishBarrHouse(c); return; }
   G.cont[c.id] = c.looted && RND() < .75 ? [] : roll(c.k);
   if (c.sealed) for (const s2 of roll(c.k)) addTo(G.cont[c.id], s2.id, s2.n, 6);
   if (isLocked(c)) { for (const s2 of roll(c.k)) addTo(G.cont[c.id], s2.id, s2.n, 6); if (!G.cont[c.id].length) G.cont[c.id] = roll(c.k); }
@@ -2624,7 +2627,8 @@ function step(dt) {
   if (S.search) {
     const s = S.search, c = s.c; s.t += dt; s.nt -= dt;
     if (Math.hypot(c.ix - p.x, c.iz - p.z) > 2.4) cancelSearch('Troppo lontano');
-    else { if (s.nt <= 0) { s.nt = 1; noise(p.x, p.z, (c.force ? 9 : 3) * (1 - .12 * sk('furtivita')), false); if (c.force) SFX.hit(false); else SFX.rustle(); } bA.style.setProperty('--p', Math.min(100, s.t / s.dur * 100)); if (s.t >= s.dur) finishSearch(c); }
+    else { if (c.barrH) { if (s.nt <= 0) { s.nt = .55; noise(p.x, p.z, 6, false); SFX.build(); const q = c.pts[(c.pi = (c.pi || 0) + 1) % c.pts.length]; SPLAT.play('smoke', q[0], 1.2, q[1], 1.8, '#bdb6aa'); FX.burst(q[0], 1.4, q[1], '#c8b08a', 4, 2, 2); } }
+    else if (s.nt <= 0) { s.nt = 1; noise(p.x, p.z, (c.force ? 9 : 3) * (1 - .12 * sk('furtivita')), false); if (c.force) SFX.hit(false); else SFX.rustle(); } bA.style.setProperty('--p', Math.min(100, s.t / s.dur * 100)); if (s.t >= s.dur) finishSearch(c); }
   }
   const rs = (1 - .1 * sk('resistenza')) * (G.t < 2 * CYC ? .75 : 1); p.hun -= dt * .1 * rs; p.thi -= dt * .14 * rs;
   if (p.hun <= 0) { p.hun = 0; p.hp -= dt * 1.5; } if (p.thi <= 0) { p.thi = 0; p.hp -= dt * 1.8; }
@@ -2941,11 +2945,14 @@ function interiorCull(h) {
 function interiorRestore() { for (const [o, v] of ICULL) o.visible = v; ICULL.clear(); }
 const mctx = $('map').getContext('2d');
 // tocca la mappa: legenda delle icone
-$('map').addEventListener('pointerdown', e => { e.stopPropagation(); if (!G || S.paused || DLG) return; SFX.click && SFX.click();
+$('map').addEventListener('pointerdown', e => { e.stopPropagation(); if (!G || S.paused || DLG) return; SFX.click && SFX.click(); BMAP.open(); });
+function mapLegend() {
   sysDlg('📍 Legenda', 'Mappa dello smartwatch', '', [['Chiudi', () => dlgClose()]]); DLG.tw = null; $('dlg').classList.add('done');
   const LK = ['rifugio', 'letto', 'obiettivo', 'cassaV', 'cassaR', 'auto', 'ambulanza', 'super', 'farmacia', 'polizia', 'ferramenta', 'fattoria', 'militare', 'benzina', 'officina', 'motel', 'bunker', 'campeggio', 'pozzo', 'frutteto', 'chiesa', 'cadavere', 'antenna', 'elicottero', 'incidente'];
-  $('dText').innerHTML = '<div class="mleg">' + LK.map(k => `<span><img src="${MAPI.url(k)}" alt="">${MAPI.list[k][2]}</span>`).join('') + '</div><div class="mleg-n">Case arancioni: ancora da frugare · icone grigie: già svuotate</div>'; });function drawMap() {
-  const W = 224, sc = 3, p = G.p, c = mctx; c.clearRect(0, 0, W, W); c.save(); c.beginPath(); c.arc(W / 2, W / 2, W / 2, 0, 7); c.clip();
+  $('dText').innerHTML = '<div class="mleg">' + LK.map(k => `<span><img src="${MAPI.url(k)}" alt="">${MAPI.list[k][2]}</span>`).join('') + '</div><div class="mleg-n">Case arancioni: ancora da frugare · icone grigie: già svuotate</div>'; }
+function drawMap() {
+  if (S.inside && S.inside.rr && !S.cave) return drawPlan();
+  const W = 224, sc = 3, p = G.p, c = mctx, live = watchOn(); c.clearRect(0, 0, W, W); c.save(); c.beginPath(); c.arc(W / 2, W / 2, W / 2, 0, 7); c.clip(); if (!live) c.filter = 'grayscale(1) brightness(.6)';
   c.fillStyle = '#1d2316'; c.fillRect(0, 0, W, W);
   c.translate(W / 2, W / 2); c.rotate(camYaw); c.scale(sc, sc); c.translate(-p.x, -p.z);
   const BC = { forest: '#2f4020', field: '#55602c', town: '#5a5c46', lake: '#4a5a2c' };
@@ -2956,6 +2963,7 @@ $('map').addEventListener('pointerdown', e => { e.stopPropagation(); if (!G || S
     for (const h of ch.houses) { const left = ch.conts.some(k => k.id.startsWith(h.id + '/') && !G.cont[k.id]); c.fillStyle = h.spec ? (left ? SPEC[h.spec].col : '#7a7a70') : left ? '#e2662b' : '#6a6a62'; c.fillRect(h.x - h.hw, h.z - h.hd, h.hw * 2, h.hd * 2); }
   }
   c.fillStyle = '#8a6232'; for (const b of builds) c.fillRect(b.x - 1, b.z - 1, 2, 2);
+  if (!live) { c.restore(); mapArrow(c, W); mapNorth(c, W); return; }
   for (const n of npcs) { c.fillStyle = n.hostile || n.stealing ? '#ff4a3a' : n.follow ? '#9fd67a' : n.type === 'bandit' && n.alert ? '#ffb48a' : '#7ab8ff'; c.beginPath(); c.arc(n.x, n.z, 1.4, 0, 7); c.fill(); }
   for (const z of zs) if (Math.hypot(z.x - p.x, z.z - p.z) < 22) { c.fillStyle = z.state === 'chase' ? '#ff4a3a' : '#a33'; c.beginPath(); c.arc(z.x, z.z, 1, 0, 7); c.fill(); }
   c.restore();
@@ -2975,8 +2983,81 @@ $('map').addEventListener('pointerdown', e => { e.stopPropagation(); if (!G || S
     for (const sg of S.sig || []) { const [x, y] = edge(sg.x, sg.z); if (sg.s === 'quest') { mapIco(c, 'obiettivo', x, y, 11); continue; } c.fillStyle = 'rgba(0,0,0,.7)'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.fillStyle = sg.s === 'quest' ? '#ffcc00' : sg.s === 'animal' ? '#c9a070' : sg.known ? '#ffd36a' : sg.s === 'smoke' ? '#c9c0aa' : '#ff6a5a'; c.font = '800 13px system-ui,sans-serif'; c.fillText(sg.s === 'quest' ? '★' : sg.s === 'animal' ? '🐾' : sg.known ? '?' : sg.s === 'smoke' ? '≋' : '✦', x, y + 1); } }
   for (const mk of G.marks || []) { const dx = mk.x - p.x, dz = mk.z - p.z; let mx = (dx * cy - dz * sy) * sc, my = (dx * sy + dz * cy) * sc; const m = Math.hypot(mx, my), lim = W / 2 - 12, out = m > lim; if (out) { mx *= lim / m; my *= lim / m; } c.fillStyle = '#6ad0ff'; c.beginPath(); c.arc(W / 2 + mx, W / 2 + my, 9, 0, 7); c.fill(); c.fillStyle = '#05202c'; c.fillText(mk.n, W / 2 + mx, W / 2 + my + 1); if (out) { c.fillStyle = '#fff'; c.font = '700 10px system-ui'; c.fillText(Math.round(Math.hypot(dx, dz)) + 'm', W / 2 + mx * .78, W / 2 + my * .78); c.font = '800 13px system-ui,sans-serif'; } }
   for (const ev of G.ev || []) { if (ev.kind === 'start' || (G.cont[ev.id] && !G.cont[ev.id].some(x => x))) continue; const dx = ev.x - p.x, dz = ev.z - p.z; let mx = (dx * cy - dz * sy) * sc, my = (dx * sy + dz * cy) * sc; const m = Math.hypot(mx, my), lim = W / 2 - 12; if (m > lim) { mx *= lim / m; my *= lim / m; } const pulse = 9 + Math.sin(performance.now() / 200) * 2; c.fillStyle = 'rgba(0,0,0,.7)'; c.beginPath(); c.arc(W / 2 + mx, W / 2 + my, pulse, 0, 7); c.fill(); c.strokeStyle = '#ff5a4a'; c.lineWidth = 2.5; c.stroke(); c.fillStyle = '#ffd36a'; c.fillText(ev.kind === 'drop' ? '▼' : '✈', W / 2 + mx, W / 2 + my + 1); }
-  c.save(); c.translate(W / 2, W / 2); c.rotate(PI - p.rot + camYaw); c.fillStyle = '#efe6d2'; c.beginPath(); c.moveTo(0, -9); c.lineTo(6, 6); c.lineTo(0, 3); c.lineTo(-6, 6); c.closePath(); c.fill(); c.restore();
+  mapArrow(c, W); mapNorth(c, W);
 }
+function mapArrow(c, W) { c.save(); c.translate(W / 2, W / 2); c.rotate(PI - G.p.rot + camYaw); c.fillStyle = '#efe6d2'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, -9); c.lineTo(6, 6); c.lineTo(0, 3); c.lineTo(-6, 6); c.closePath(); c.fill(); c.stroke(); c.restore(); }
+/* la "N" sul bordo della minimappa: sostituisce la bussola */
+function mapNorth(c, W) { const r = W / 2 - 13, x = W / 2 + Math.sin(camYaw) * r, y = W / 2 - Math.cos(camYaw) * r; c.fillStyle = '#c0392b'; c.beginPath(); c.arc(x, y, 10, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#fff'; c.font = '900 12px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('N', x, y + 1); }
+/* dentro una casa: la minimappa mostra la pianta, stanza per stanza */
+function drawPlan() {
+  const W = 224, c = mctx, h = S.inside, p = G.p, live = watchOn(); c.clearRect(0, 0, W, W); c.save(); c.beginPath(); c.arc(W / 2, W / 2, W / 2, 0, 7); c.clip(); c.fillStyle = '#1a1712'; c.fillRect(0, 0, W, W);
+  const sc = Math.min(9, (W * .78) / (Math.max(h.hw, h.hd) * 2));
+  c.translate(W / 2, W / 2); c.rotate(camYaw); c.scale(sc, sc); c.translate(-h.x, -h.z);
+  if (!live) c.filter = 'grayscale(1) brightness(.6)';
+  c.fillStyle = '#3a342a'; c.fillRect(h.x - h.hw - .25, h.z - h.hd - .25, h.hw * 2 + .5, h.hd * 2 + .5);
+  const cur = h.rr.find(q => p.x > q.x0 && p.x < q.x1 && p.z > q.z0 && p.z < q.z1);
+  for (const q of h.rr) { c.fillStyle = q === cur ? '#8a7a5c' : '#5e5444'; c.fillRect(q.x0 + .08, q.z0 + .08, q.x1 - q.x0 - .16, q.z1 - q.z0 - .16); }
+  if (live) {
+    for (const d of h.doors) { const mx = (d.ox + d.ix) / 2, mz = (d.oz + d.iz) / 2, rf = builds.some(b => b.k === 'porta' && Math.hypot(b.x - mx, b.z - mz) < 1.3); c.fillStyle = rf ? '#9fd67a' : '#e8d8b0'; c.fillRect(mx - .6, mz - .6, 1.2, 1.2); }
+    for (const w of h.wins || []) { c.fillStyle = barrHp(w) > 0 ? '#9fd67a' : '#6ad0ff'; c.fillRect(w.x - .45, w.z - .45, .9, .9); }
+    const ch = chunkAt(h.x, h.z); if (ch) for (const k of ch.conts) if (k.id.startsWith(h.id + '/')) { const done = !!G.cont[k.id], empty = done && !G.cont[k.id].some(x => x); c.fillStyle = !done ? '#ffb52e' : empty ? '#4a443a' : '#c9a86a'; c.beginPath(); c.arc(k.x, k.z, .55, 0, 7); c.fill(); if (!done) { c.strokeStyle = '#fff'; c.lineWidth = .15; c.stroke(); } }
+    for (const z of zs) if (houseAt(z.x, z.z) === h) { c.fillStyle = '#ff4a3a'; c.beginPath(); c.arc(z.x, z.z, .55, 0, 7); c.fill(); }
+    for (const n of npcs) if (houseAt(n.x, n.z) === h) { c.fillStyle = n.follow ? '#9fd67a' : '#7ab8ff'; c.beginPath(); c.arc(n.x, n.z, .5, 0, 7); c.fill(); }
+  }
+  c.restore(); c.save(); c.translate(W / 2, W / 2); c.rotate(camYaw); c.translate((p.x - h.x) * sc, (p.z - h.z) * sc); c.rotate(PI - p.rot); c.fillStyle = '#efe6d2'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, -8); c.lineTo(5, 5); c.lineTo(0, 2.5); c.lineTo(-5, 5); c.closePath(); c.fill(); c.stroke(); c.restore();
+  mapNorth(c, W);
+  if (live) { const left = (chunkAt(h.x, h.z)?.conts || []).filter(k => k.id.startsWith(h.id + '/') && !G.cont[k.id]).length; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(W / 2 - 52, W - 30, 104, 20); c.fillStyle = left ? '#ffb52e' : '#9fd67a'; c.font = '800 11px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(left ? left + ' da frugare' : 'casa svuotata', W / 2, W - 20); }
+}
+/* memoria dell'esplorazione: i chunk visti da vicino diventano colorati sulla mappa grande */
+function exploreAround(pcx, pcz) { G.ex = G.ex || {}; G.kn = G.kn || {}; for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const k = (pcx + dx) + ',' + (pcz + dz); G.ex[k] = 1; const ch = chunks.get(k); if (!ch) continue; for (const h of ch.houses) if (h.spec) G.kn[h.id] = [h.x, h.z, h.spec]; const P = ch.poi; if (P && G.poi && G.poi[P.id] === 'f') G.kn[P.id] = [P.x, P.z, P.k]; } }
+/*<bmap>*/
+/* mappa grande: si apre toccando la minimappa. Colorato = esplorato, bianco e nero = ancora da scoprire */
+const BMAP = (() => {
+  const st = document.createElement('style'); st.textContent = '#bmap{position:fixed;inset:0;z-index:420;background:#14120e}#bmap[hidden]{display:none}#bmap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#bmap .bmb{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px}#bmap .bmz{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}#bmap button{font:800 16px system-ui,sans-serif;background:rgba(43,38,32,.92);color:#f3e7cf;border:2px solid #6a5c48;border-radius:12px;min-width:46px;height:46px;padding:0 12px;box-shadow:0 3px 0 rgba(0,0,0,.4)}#bmap .bmt{position:absolute;left:calc(14px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));color:#f3e7cf;font:900 18px system-ui,sans-serif;text-shadow:0 2px 3px #000;pointer-events:none}#bmap .bmt small{display:block;font:600 12px system-ui,sans-serif;color:#cfc4ae}';
+  document.head.appendChild(st);
+  const box = document.createElement('div'); box.id = 'bmap'; box.hidden = true; box.innerHTML = '<canvas></canvas><div class="bmt">Mappa<small>Colorato: già esplorato · grigio: da scoprire</small></div><div class="bmb"><button data-b="leg">?</button><button data-b="me">📍</button><button data-b="x">✕</button></div><div class="bmz"><button data-b="in">+</button><button data-b="out">−</button></div>';
+  document.body.appendChild(box); const cv = box.querySelector('canvas'), c = cv.getContext('2d');
+  let vx = 0, vz = 0, zm = 16, wasP = false, open = false; const BCOL = new Map();
+  const COL = { forest: '#4c7a34', field: '#9aa04c', town: '#a09a7c', lake: '#6a8a3e' };
+  const grey = hex => { const n = parseInt(hex.slice(1), 16), l = Math.round(((n >> 16) * .3 + ((n >> 8) & 255) * .59 + (n & 255) * .11) * .3 + 38); return `rgb(${l},${l},${l})`; };
+  const bio = (cx, cz) => { const k = cx + ',' + cz; let b = BCOL.get(k); if (!b) { b = biomeOf(cx, cz); BCOL.set(k, b); if (BCOL.size > 60000) BCOL.clear(); } return b; };
+  function draw() {
+    if (!open) return; const W = cv.width = innerWidth * devicePixelRatio, H = cv.height = innerHeight * devicePixelRatio, dp = devicePixelRatio, z = zm * dp;
+    c.fillStyle = '#14120e'; c.fillRect(0, 0, W, H);
+    const cx0 = Math.floor(vx - W / 2 / z) - 1, cx1 = Math.ceil(vx + W / 2 / z) + 1, cz0 = Math.floor(vz - H / 2 / z) - 1, cz1 = Math.ceil(vz + H / 2 / z) + 1;
+    const sx = cx => W / 2 + (cx - vx) * z, sy = cz => H / 2 + (cz - vz) * z, ex = G.ex || {};
+    for (let cx = cx0; cx <= cx1; cx++) for (let cz = cz0; cz <= cz1; cz++) { const b = bio(cx, cz), e = ex[cx + ',' + cz]; c.fillStyle = e ? COL[b] : grey(COL[b]); c.fillRect(sx(cx - .5), sy(cz - .5), z + 1, z + 1);
+      if (b === 'lake' && e) { c.fillStyle = '#3f7d8c'; c.beginPath(); c.arc(sx(cx), sy(cz), z * .28, 0, 7); c.fill(); }
+      if (b === 'town') { c.fillStyle = e ? 'rgba(120,60,30,.35)' : 'rgba(255,255,255,.08)'; c.fillRect(sx(cx - .3), sy(cz - .3), z * .6, z * .6); }
+      const rw = Math.max(1.5, z * .16); c.fillStyle = e ? '#3a3630' : '#2a2a2a'; if (roadX(cx, cz)) c.fillRect(sx(cx - .5), sy(cz) - rw / 2, z + 1, rw); if (roadZ(cx, cz)) c.fillRect(sx(cx) - rw / 2, sy(cz - .5), rw, z + 1); }
+    // velo leggero sopra le zone non esplorate per farle sembrare carta vecchia
+    const P = (x, wz) => [W / 2 + (x / CS - vx) * z, H / 2 + (wz / CS - vz) * z], r = Math.max(9, Math.min(16, z * .55)) * dp / (dp > 1 ? 1.4 : 1);
+    for (const b of builds) { const [x, y] = P(b.x, b.z); c.fillStyle = '#c8a060'; c.fillRect(x - 2 * dp, y - 2 * dp, 4 * dp, 4 * dp); }
+    if (z > 5 * dp) for (const k in G.kn || {}) { const [x0, z0, sp] = G.kn[k]; if (!MAPI.list[sp]) continue; const [x, y] = P(x0, z0); if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue; MAPI.draw(c, sp, x, y, r * .85); }
+    for (const k in G.safeH || {}) { const [x, y] = P(G.safeH[k].x, G.safeH[k].z); MAPI.draw(c, 'rifugio', x, y, r); }
+    if (G.spawn) { const [x, y] = P(G.spawn.x, G.spawn.z); MAPI.draw(c, 'letto', x, y, r); }
+    for (const sg of S.sig || []) if (sg.s === 'quest') { const [x, y] = P(sg.x, sg.z); MAPI.draw(c, 'obiettivo', x, y, r * 1.1); }
+    c.font = `900 ${12 * dp}px system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (const mk of G.marks || []) { const [x, y] = P(mk.x, mk.z); c.fillStyle = '#6ad0ff'; c.beginPath(); c.arc(x, y, 10 * dp, 0, 7); c.fill(); c.fillStyle = '#05202c'; c.fillText(mk.n, x, y + dp); }
+    { const [x, y] = P(G.p.x, G.p.z); c.save(); c.translate(x, y); c.rotate(PI - G.p.rot); c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 2 * dp; c.beginPath(); c.moveTo(0, -11 * dp); c.lineTo(8 * dp, 8 * dp); c.lineTo(0, 4 * dp); c.lineTo(-8 * dp, 8 * dp); c.closePath(); c.stroke(); c.fill(); c.restore(); }
+    // N in alto
+    c.fillStyle = '#c0392b'; c.beginPath(); c.arc(W / 2, 30 * dp, 13 * dp, 0, 7); c.fill(); c.fillStyle = '#fff'; c.fillText('N', W / 2, 31 * dp);
+    // scala
+    const m100 = 100 / CS * z; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(12 * dp, H - 34 * dp, m100 + 16 * dp, 24 * dp); c.fillStyle = '#f3e7cf'; c.fillRect(20 * dp, H - 20 * dp, m100, 3 * dp); c.font = `700 ${10 * dp}px system-ui`; c.textAlign = 'left'; c.fillText('100 m', 20 * dp, H - 27 * dp);
+  }
+  function show() { if (!G) return; open = true; wasP = S.paused; S.paused = true; vx = G.p.x / CS; vz = G.p.z / CS; box.hidden = false; draw(); }
+  function hide() { open = false; box.hidden = true; S.paused = wasP; }
+  const ptr = new Map(); let pd0 = 0, zm0 = zm;
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pd0 = Math.hypot(a[0] - b[0], a[1] - b[1]); zm0 = zm; } });
+  cv.addEventListener('pointermove', e => { const q = ptr.get(e.pointerId); if (!q) return; if (ptr.size === 1) { vx -= (e.clientX - q[0]) / zm; vz -= (e.clientY - q[1]) / zm; } ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 2) { const [a, b] = [...ptr.values()]; zm = Math.max(3, Math.min(40, zm0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / (pd0 || 1))); } draw(); });
+  const up = e => { ptr.delete(e.pointerId); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', e => { zm = Math.max(3, Math.min(40, zm * (e.deltaY < 0 ? 1.15 : .87))); draw(); e.preventDefault(); }, { passive: false });
+  box.querySelector('.bmb').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; SFX.click && SFX.click(); if (b.dataset.b === 'x') hide(); else if (b.dataset.b === 'me') { vx = G.p.x / CS; vz = G.p.z / CS; draw(); } else if (b.dataset.b === 'leg') { hide(); mapLegend(); } });
+  box.querySelector('.bmz').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; zm = Math.max(3, Math.min(40, zm * (b.dataset.b === 'in' ? 1.4 : 1 / 1.4))); draw(); });
+  addEventListener('resize', draw);
+  return { open: show, close: hide, draw, get isOpen() { return open; } };
+})();
+/*</bmap>*/
 const resize = () => { ren.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = innerWidth < innerHeight ? 50 : 38; cam.updateProjectionMatrix(); };
 addEventListener('resize', resize); resize();
 let last = performance.now();
@@ -3386,7 +3467,7 @@ function towerView(P) {
   const pcx = Math.round(G.p.x / CS), pcz = Math.round(G.p.z / CS); G.townsK = G.townsK || {};
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const ix = Math.round(pcx / SG) + i, iz = Math.round(pcz / SG) + j; if (settle(ix, iz) && Math.hypot(ix * SG - pcx, iz * SG - pcz) < 13) { const k = ix + ',' + iz; if (!G.townsK[k]) { G.townsK[k] = 1; names.push(townName(ix, iz)); } } }
   S.tower = 6; SFX.levelup(); gainXP(10, G.p.x, G.p.z);
-  toast(n || names.length ? 'Dalla torre vedi ' + (n ? n + ' luoghi' : '') + (n && names.length ? ' e ' : '') + (names.length ? names.join(', ') : '') + '. Segui i ? sulla bussola' : 'Dalla torre non vedi niente di nuovo', '#ffd36a');
+  toast(n || names.length ? 'Dalla torre vedi ' + (n ? n + ' luoghi' : '') + (n && names.length ? ' e ' : '') + (names.length ? names.join(', ') : '') + '. Segui i ? sulla mappa' : 'Dalla torre non vedi niente di nuovo', '#ffd36a');
   save();
 }
 function readDiary(it) {
@@ -3396,7 +3477,7 @@ function readDiary(it) {
   let txt = 'Giorno ' + day + '. ' + DIARY_SAD[(R2() * DIARY_SAD.length) | 0];
   if (best) { txt = 'Giorno ' + day + '. ' + DIARY[best.k] + ' (' + fmtDist(bd) + ' da qui, più o meno.)'; G.poi[best.id] = G.poi[best.id] === 'f' ? 'f' : 'k'; }
   gainXP(5, G.p.x, G.p.z); SFX.pickup();
-  sysDlg('Diario strappato', best ? 'Ti indica un luogo: segui il ? sulla bussola' : 'Le ultime parole di qualcuno', txt, [['Chiudi', dlgClose]]);
+  sysDlg('Diario strappato', best ? 'Ti indica un luogo: segui il ? sulla mappa' : 'Le ultime parole di qualcuno', txt, [['Chiudi', dlgClose]]);
 }
 const CMP = []; // segnaposto "?" sulla bussola
 function worldTick(dt) {
@@ -3771,7 +3852,7 @@ function talkMenu(n, text) {
     ['skill', 'Cosa sai fare?', () => `Facevo ${jobName(n)}. Se viaggiamo insieme, ${b.job.perk}`],
     ['info', 'Hai visto qualcosa qui intorno?', () => {
       let best = null, bd = 1e9; for (const P of poiNear(6)) { if (G.poi && G.poi[P.id] === 'f') continue; const d = Math.hypot(P.x - G.p.x, P.z - G.p.z); if (d > 25 && d < bd) { bd = d; best = P; } }
-      if (best && !(trait && b.tl < .5)) { G.poi = G.poi || {}; G.poi[best.id] = 'k'; return `Sì. ${best.k === 'campi' ? 'Ci sono' : 'C\'è'} ${art(best.k)}${POI_N[best.k].toLowerCase()}, a ${fmtDist(bd)} da qui. Te l'ho segnato: segui il ? sulla bussola.`; }
+      if (best && !(trait && b.tl < .5)) { G.poi = G.poi || {}; G.poi[best.id] = 'k'; return `Sì. ${best.k === 'campi' ? 'Ci sono' : 'C\'è'} ${art(best.k)}${POI_N[best.k].toLowerCase()}, a ${fmtDist(bd)} da qui. Te l'ho segnato: segui il ? sulla mappa.`; }
       return trait ? 'Qui intorno? Niente di interessante. Dimmi di te, piuttosto: dove dormi?' : 'Niente di buono. Solo morti che camminano.';
     }]
   ];
@@ -3995,7 +4076,7 @@ const BOOKS = {
   scasso: { n: 'Scassinare per principianti', d: 'Apri casseforti e armadietti chiusi a chiave: dentro c\'è il doppio.', hint: 'Polizia, banditi' },
   soccorso: { n: 'Primo soccorso', d: 'Bende e kit medici curano il doppio.', hint: 'Farmacie, chiesette' },
   trappole: { n: 'Trappole fai da te', d: 'Sblocca la trappola a punte e l\'allarme di lattine (scheda Base).', hint: 'Ferramenta, campeggi' },
-  caccia: { n: 'Il manuale del cacciatore', d: 'Gli animali ti notano molto meno e li vedi sulla bussola.', hint: 'Campeggi, librerie' },
+  caccia: { n: 'Il manuale del cacciatore', d: 'Gli animali ti notano molto meno e li vedi sulla mappa.', hint: 'Campeggi, librerie' },
   cucina: { n: 'La cucina della nonna', d: 'Sblocca lo stufato: si cucina vicino al fuoco.', hint: 'Fattorie, credenze, librerie' },
   orto: { n: 'Orto sul balcone', d: 'Sblocca l\'orto: ogni giorno ti dà bacche.', hint: 'Fattorie, frutteti' },
   pesca: { n: 'Pesca per tutti', d: 'Sblocca la canna da pesca: peschi nei laghi.', hint: 'Barche sul lago, librerie' },
@@ -4133,9 +4214,9 @@ function guardTalk(n) {
     if (G.story && G.story.end) return dlgShow(n, G.story.end === 'rivolta' ? 'Capo, cosa ci serve oggi? Ho messo da parte qualcosa per te.' : 'Bentornato, cittadino. Ora le tasse le paghi anche tu, eh!', [{ t: '🔁 Scambiamo?', f: () => { n.inv = n.inv && n.inv.length ? n.inv : [{ id: 'munizioni', n: 6 }, { id: 'medkit', n: 1 }, { id: 'tanica', n: 1 }, { id: 'cibo', n: 3 }]; tradeMenu(n); } }, { t: 'Ciao', f: dlgClose }]);
     if (C && C.id === 'registro' && !sf.t2) {
       if (nightW < .4) return dlgShow(n, '(Sussurra) Non ora, ci guardano. Torna quando è buio.', [{ t: 'Ok', f: dlgClose }]);
-      return dlgShow(n, 'Sei venuto, bene. Ascolta: il Capo dice che le tasse servono a sfamare tutti. Ma il magazzino è sempre mezzo vuoto. Tiene un registro e ne ha strappato delle pagine quando ha capito che lo sospettavo. Le ha fatte sparire là fuori. Trovale.', [{ t: 'Le troverò', f: () => { sf.t2 = 1; pickPages(); dlgClose(); toast('📜 Ti ha segnato i 3 posti sulla bussola', '#ffd36a'); save(); } }]);
+      return dlgShow(n, 'Sei venuto, bene. Ascolta: il Capo dice che le tasse servono a sfamare tutti. Ma il magazzino è sempre mezzo vuoto. Tiene un registro e ne ha strappato delle pagine quando ha capito che lo sospettavo. Le ha fatte sparire là fuori. Trovale.', [{ t: 'Le troverò', f: () => { sf.t2 = 1; pickPages(); dlgClose(); toast('📜 Ti ha segnato i 3 posti sulla mappa', '#ffd36a'); save(); } }]);
     }
-    if (C && C.id === 'registro' && sf.t2 && !sf.t2b) { const n2 = (G.story.pages || []).filter(p => p.got).length; return dlgShow(n, n2 >= 3 ? 'Le hai trovate tutte! Fammi vedere…' : `Ne hai trovate ${n2} su 3. Continua a cercare, i posti sono segnati sulla tua bussola.`, n2 >= 3 ? [{ t: 'Dagli le pagine', f: () => { sf.t2b = 1; dlgClose(); } }] : [{ t: 'Ok', f: dlgClose }]); }
+    if (C && C.id === 'registro' && sf.t2 && !sf.t2b) { const n2 = (G.story.pages || []).filter(p => p.got).length; return dlgShow(n, n2 >= 3 ? 'Le hai trovate tutte! Fammi vedere…' : `Ne hai trovate ${n2} su 3. Continua a cercare, i posti sono segnati sulla tua mappa.`, n2 >= 3 ? [{ t: 'Dagli le pagine', f: () => { sf.t2b = 1; dlgClose(); } }] : [{ t: 'Ok', f: dlgClose }]); }
     if (C && C.id === 'ruote' && !sf.t4) return dlgShow(n, 'Ho trovato dove il Capo nasconde le scorte: un deposito militare, lontano verso nord. A piedi è un suicidio. Lungo la strada qui sotto c\'è un vecchio pickup: serve un po\' di lavoro. Tieni questo, mio padre ci ha insegnato a guidare a tutti noi.', [{ t: 'Prendi il libro', f: () => { sf.t4 = 1; dlgClose(); learnBook('patente'); ensureStoryCar(); save(); } }]);
     if (C && C.id === 'ritorno') return dlgShow(n, 'È il momento. Parla con il Capo, io sono con te. Qualunque cosa decidi.', [{ t: 'Ok', f: dlgClose }]);
     return dlgShow(n, G.mode === 'estrema' ? 'Mi dispiace, amico. Non posso aiutarti. Il Capo ci guarda.' : 'Shh! Non farti vedere con me. Le pile le trovi nei distributori, nelle ferramenta e sugli zombie.', [{ t: 'Ciao', f: dlgClose }]);
@@ -4510,6 +4591,25 @@ function barricadeDoor(dg) {
   if (count('legno') < 2 || count('chiodi') < 2) { toast('Servono 2 legno e 2 chiodi', '#ff6a5a'); return; }
   take('legno', 2); take('chiodi', 2); addBuild({ id: G.bid++, k: 'porta', x: dg.x, z: dg.z, rot: dg.rot, hp: PIECES.porta.hp, gt: G.t }); syncBuilds(); SFX.build(); gainXP(3, dg.x, dg.z); toast('Porta rinforzata: tu passi, loro no', '#9fd67a'); save();
 }
+/* barricare tutta la casa in un colpo: dalla porta d'ingresso vedi il conto totale, il personaggio lavora qualche secondo e la casa si chiude */
+function barrNeeds(h) { const doors = h.doors.filter(d => { const mx = (d.ox + d.ix) / 2, mz = (d.oz + d.iz) / 2; return !builds.some(b => b.k === 'porta' && Math.hypot(b.x - mx, b.z - mz) < 1.3); }), wins = (h.wins || []).filter(w => barrHp(w) <= 0); const n = doors.length + wins.length; return { doors, wins, n, legno: doors.length * 2 + wins.length, chiodi: doors.length * 2 + wins.length }; }
+function barrHouseDlg(dg) {
+  const h = dg.h, N = barrNeeds(h); if (!N.n) { barricadeDoor(dg); return; }
+  const hl = count('legno'), hc = count('chiodi'), ok = hl >= N.legno && hc >= N.chiodi, one = hl >= 2 && hc >= 2;
+  const bed = (h.beds && h.beds.length) || builds.some(b => b.k === 'letto' && Math.abs(b.x - h.x) < h.hw && Math.abs(b.z - h.z) < h.hd);
+  const parts = []; if (N.doors.length) parts.push(N.doors.length + (N.doors.length > 1 ? ' porte' : ' porta')); if (N.wins.length) parts.push(N.wins.length + (N.wins.length > 1 ? ' finestre' : ' finestra'));
+  const txt = `Da chiudere: ${parts.join(' e ')}.\nServono ${N.legno} legno (ne hai ${hl}) e ${N.chiodi} chiodi (ne hai ${hc}).${ok ? '' : '\nNon ti basta il materiale per tutta la casa.'}${bed ? '\nC\'è un letto: una volta chiusa ci puoi dormire.' : '\nQui non c\'è un letto: portane uno per dormirci.'}`;
+  const ops = []; if (ok) ops.push(['🔨 Barrica tutta la casa', () => { dlgClose(); startBarrHouse(h, N); }]); if (one) ops.push(['🚪 Solo questa porta (2 legno, 2 chiodi)', () => { dlgClose(); barricadeDoor(dg); }]); ops.push(['Lascia stare', () => dlgClose()]);
+  sysDlg('🔨 Barrica la casa', ok ? 'Hai tutto' : 'Materiale insufficiente', txt, ops);
+}
+function startBarrHouse(h, N) { face(h.x, h.z); S.search = { c: { barrH: h, need: N, id: 'barrH', k: 'barrH', x: G.p.x, z: G.p.z, ix: G.p.x, iz: G.p.z, pts: [...N.doors.map(d => [(d.ox + d.ix) / 2, (d.oz + d.iz) / 2]), ...N.wins.map(w => [w.ox, w.oz])] }, t: 0, dur: Math.min(9, 2.5 + N.n * .45), nt: 0 }; toast('Inchiodi assi su porte e finestre… resta qui', '#c9c0aa'); }
+function finishBarrHouse(c) {
+  const h = c.barrH, N = barrNeeds(h); if (count('legno') < N.legno || count('chiodi') < N.chiodi) { toast('Ti manca il materiale', '#ff6a5a'); return; }
+  take('legno', N.legno); take('chiodi', N.chiodi); G.barr = G.barr || {};
+  for (const w of N.wins) { G.barr[w.id] = 100; const [ch] = houseOf(w); if (ch && !w.pre) barrMesh(ch, w); SPLAT.play('smoke', w.ox, 1.3, w.oz, 2.4, '#c9c2b4'); }
+  for (const d of N.doors) { const mx = (d.ox + d.ix) / 2, mz = (d.oz + d.iz) / 2; addBuild({ id: G.bid++, k: 'porta', x: mx, z: mz, rot: Math.abs(d.ox - d.ix) > Math.abs(d.oz - d.iz) ? 1 : 0, hp: PIECES.porta.hp, gt: G.t }); SPLAT.play('smoke', d.ox, 1.3, d.oz, 2.6, '#c9c2b4'); }
+  syncBuilds(); SFX.build(); gainXP(3 * N.n, h.x, h.z); S.shake = Math.max(S.shake || 0, .15); S.hT = 0; toast('Casa barricata: tu passi, loro no', '#9fd67a'); save();
+}
 // gli zombie entrano dalle finestre senza barricate, o le prendono a pugni
 function houseTick(dt) {
   const p = G.p, H = houseAt(p.x, p.z);
@@ -4523,7 +4623,7 @@ function houseTick(dt) {
   if (S.hT > 0) return; S.hT = 2; syncBarr();
   // casa sicura: tutte le porte rinforzate, tutte le finestre barricate, un letto dentro
   if (H && H.kind && !(G.safeH && G.safeH[H.id])) {
-    const doorsOk = H.doors.every(d => builds.some(b => b.k === 'porta' && Math.hypot(b.x - (d.ox + d.ix) / 2, b.z - (d.oz + d.iz) / 2) < 1.3)), winsOk = H.wins.every(w => barrHp(w) > 0), bed = builds.some(b => b.k === 'letto' && Math.abs(b.x - H.x) < H.hw && Math.abs(b.z - H.z) < H.hd);
+    const doorsOk = H.doors.every(d => builds.some(b => b.k === 'porta' && Math.hypot(b.x - (d.ox + d.ix) / 2, b.z - (d.oz + d.iz) / 2) < 1.3)), winsOk = H.wins.every(w => barrHp(w) > 0), bed = (H.beds && H.beds.length > 0) || builds.some(b => b.k === 'letto' && Math.abs(b.x - H.x) < H.hw && Math.abs(b.z - H.z) < H.hd);
     if (doorsOk && winsOk && bed) { G.safeH = G.safeH || {}; G.safeH[H.id] = { x: H.x, z: H.z }; SFX.levelup(); gainXP(40, p.x, p.z); sysDlg('🏠 Casa sicura!', 'Porte rinforzate, finestre sbarrate, un letto', 'Questa casa ora è tua. Gli zombie dovranno sfondare le barricate per entrare: tienile riparate. La trovi segnata sulla mappa.', [['Ottimo', dlgClose]]); save(); }
     else if (!S.tipSafe && (doorsOk || bed || H.wins.some(w => G.barr && G.barr[w.id] > 0))) { S.tipSafe = 1; const miss = []; if (!doorsOk) miss.push('rinforzare le porte'); if (!winsOk) miss.push('barricare ' + H.wins.filter(w => barrHp(w) <= 0).length + ' finestre'); if (!bed) miss.push('un letto'); toast('Per renderla una casa sicura: ' + miss.join(', '), '#c9c0aa'); }
   }
@@ -4605,14 +4705,13 @@ const liaN = () => npcs.find(n => n.lia);
 const LIA_TIPS = [
   ['bottiglia', () => !SF().drink && count('acqua') > 0 && G.t - (SF().liaT0 || 0) > 15, 'Hai una bottiglia d\'acqua nello zaino: bevila adesso, prima di tutto il resto.'],
   ['acqua', () => !SF().drink && !count('acqua') && G.t - (SF().liaT0 || 0) > 25, 'Hai la gola secca, si vede. Laghi, pozzi o le casse verdi nelle case: prima l\'acqua, poi il resto.'],
-  ['watch', () => G.intro && G.intro.normal && !G.eq.polso && G.inv.some(s => s && s.id === 'smartwatch'), 'Quello smartwatch mettilo al polso, dallo zaino: finché ha batteria ti mostra la mappa.'],
   ['legno', () => SF().drink && count('legno') < 3 && cntB('falo') === 0, 'Ci serve legno. Avvicinati a un albero e colpiscilo: anche a mani nude qualche ramo viene giù.'],
   ['falo', () => count('legno') >= 3 && cntB('falo') === 0, 'Con un po\' di legno e pietre facciamo un falò: apri lo zaino, scheda Base. Il fuoco tiene lontani i cani e cuoce la carne.'],
   ['banco', () => cntB('falo') > 0 && cntB('banco') === 0, 'Adesso un banco da lavoro, sempre dalla scheda Base. Senza, non costruisci niente di serio.'],
   ['letto', () => cntB('banco') > 0 && cntB('letto') === 0, 'Ultima cosa prima del buio: un letto. Dormire ti fa saltare la notte, e se ti succede qualcosa ti svegli lì.'],
   ['zombie', () => zs.some(z => z.hp > 0 && Math.hypot(z.x - G.p.x, z.z - G.p.z) < 14), 'Zombie. Premi Furtivo e arrivagli alle spalle: se non ti vede, il primo colpo fa molto più male.'],
   ['sera', () => (G.t % CYC) > 240 * DK && (G.t % CYC) < 290 * DK, 'Il cielo si sta arrossando. Fra poco è notte, e di notte escono in tanti. Prepara una torcia o stai vicino al fuoco.'],
-  ['luce', () => nightW > .5, 'Il fuoco ci scalda, ma la luce li attira da lontano. Per dormire tranquilli serve una casa con porte e finestre sbarrate.'],
+  ['luce', () => nightW > .5, 'Il fuoco ci scalda, ma la luce li attira da lontano. Per dormire tranquilli serve una casa: dalla porta d\'ingresso la puoi barricare tutta.'],
   ['sbarrata', () => !S.inside && (() => { for (const ch of chunks.values()) for (const h of ch.houses) if (h.sealed && Math.hypot(h.x - G.p.x, h.z - G.p.z) < 12) return true; return false; })(), 'Assi sulla porta: ci vuole un piede di porco. Fa rumore, ma lì dentro nessuno ha ancora rubato niente.'],
   ['libro', () => Object.keys(G.books || {}).length > 0, 'Un libro! Ti sembrerà strano, ma è quello che ti salverà la vita: ogni libro ti insegna qualcosa di nuovo.']
 ];
@@ -4991,6 +5090,6 @@ function comRender() {
 { const hb = document.getElementById('bCom'); if (hb) hb.onclick = () => openCom(); }
 /*</com>*/
 
-window.ZM = { FLIPS, SPLAT,  saveFollowers, openCom, comTurn, comDay, comFound, comMembers, store,  caveLevel, spawnFeast, feasts, tapWorld, favorTick, npcDie, dropBag, shelterFor, toScreen, corpses: () => corpses, killZombie, followerMenu, enterCave, exitCave, buildCave, caveAt, hero, camOcc, camInHouse, startBuild, stopBuild, furnMenu, furnTick, syncBuilds, camInHouse, TREEHID, TM, roadX, roadZ, spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { FLIPS, SPLAT, BMAP, barrNeeds, barrHouseDlg, startBarrHouse, finishBarrHouse, drawPlan, ensureWatch,  saveFollowers, openCom, comTurn, comDay, comFound, comMembers, store,  caveLevel, spawnFeast, feasts, tapWorld, favorTick, npcDie, dropBag, shelterFor, toScreen, corpses: () => corpses, killZombie, followerMenu, enterCave, exitCave, buildCave, caveAt, hero, camOcc, camInHouse, startBuild, stopBuild, furnMenu, furnTick, syncBuilds, camInHouse, TREEHID, TM, roadX, roadZ, spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }

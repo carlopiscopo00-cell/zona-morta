@@ -20,7 +20,7 @@ const BOOKS = {
   scasso: { n: 'Scassinare per principianti', d: 'Apri casseforti e armadietti chiusi a chiave: dentro c\'è il doppio.', hint: 'Polizia, banditi' },
   soccorso: { n: 'Primo soccorso', d: 'Bende e kit medici curano il doppio.', hint: 'Farmacie, chiesette' },
   trappole: { n: 'Trappole fai da te', d: 'Sblocca la trappola a punte e l\'allarme di lattine (scheda Base).', hint: 'Ferramenta, campeggi' },
-  caccia: { n: 'Il manuale del cacciatore', d: 'Gli animali ti notano molto meno e li vedi sulla bussola.', hint: 'Campeggi, librerie' },
+  caccia: { n: 'Il manuale del cacciatore', d: 'Gli animali ti notano molto meno e li vedi sulla mappa.', hint: 'Campeggi, librerie' },
   cucina: { n: 'La cucina della nonna', d: 'Sblocca lo stufato: si cucina vicino al fuoco.', hint: 'Fattorie, credenze, librerie' },
   orto: { n: 'Orto sul balcone', d: 'Sblocca l\'orto: ogni giorno ti dà bacche.', hint: 'Fattorie, frutteti' },
   pesca: { n: 'Pesca per tutti', d: 'Sblocca la canna da pesca: peschi nei laghi.', hint: 'Barche sul lago, librerie' },
@@ -158,9 +158,9 @@ function guardTalk(n) {
     if (G.story && G.story.end) return dlgShow(n, G.story.end === 'rivolta' ? 'Capo, cosa ci serve oggi? Ho messo da parte qualcosa per te.' : 'Bentornato, cittadino. Ora le tasse le paghi anche tu, eh!', [{ t: '🔁 Scambiamo?', f: () => { n.inv = n.inv && n.inv.length ? n.inv : [{ id: 'munizioni', n: 6 }, { id: 'medkit', n: 1 }, { id: 'tanica', n: 1 }, { id: 'cibo', n: 3 }]; tradeMenu(n); } }, { t: 'Ciao', f: dlgClose }]);
     if (C && C.id === 'registro' && !sf.t2) {
       if (nightW < .4) return dlgShow(n, '(Sussurra) Non ora, ci guardano. Torna quando è buio.', [{ t: 'Ok', f: dlgClose }]);
-      return dlgShow(n, 'Sei venuto, bene. Ascolta: il Capo dice che le tasse servono a sfamare tutti. Ma il magazzino è sempre mezzo vuoto. Tiene un registro e ne ha strappato delle pagine quando ha capito che lo sospettavo. Le ha fatte sparire là fuori. Trovale.', [{ t: 'Le troverò', f: () => { sf.t2 = 1; pickPages(); dlgClose(); toast('📜 Ti ha segnato i 3 posti sulla bussola', '#ffd36a'); save(); } }]);
+      return dlgShow(n, 'Sei venuto, bene. Ascolta: il Capo dice che le tasse servono a sfamare tutti. Ma il magazzino è sempre mezzo vuoto. Tiene un registro e ne ha strappato delle pagine quando ha capito che lo sospettavo. Le ha fatte sparire là fuori. Trovale.', [{ t: 'Le troverò', f: () => { sf.t2 = 1; pickPages(); dlgClose(); toast('📜 Ti ha segnato i 3 posti sulla mappa', '#ffd36a'); save(); } }]);
     }
-    if (C && C.id === 'registro' && sf.t2 && !sf.t2b) { const n2 = (G.story.pages || []).filter(p => p.got).length; return dlgShow(n, n2 >= 3 ? 'Le hai trovate tutte! Fammi vedere…' : `Ne hai trovate ${n2} su 3. Continua a cercare, i posti sono segnati sulla tua bussola.`, n2 >= 3 ? [{ t: 'Dagli le pagine', f: () => { sf.t2b = 1; dlgClose(); } }] : [{ t: 'Ok', f: dlgClose }]); }
+    if (C && C.id === 'registro' && sf.t2 && !sf.t2b) { const n2 = (G.story.pages || []).filter(p => p.got).length; return dlgShow(n, n2 >= 3 ? 'Le hai trovate tutte! Fammi vedere…' : `Ne hai trovate ${n2} su 3. Continua a cercare, i posti sono segnati sulla tua mappa.`, n2 >= 3 ? [{ t: 'Dagli le pagine', f: () => { sf.t2b = 1; dlgClose(); } }] : [{ t: 'Ok', f: dlgClose }]); }
     if (C && C.id === 'ruote' && !sf.t4) return dlgShow(n, 'Ho trovato dove il Capo nasconde le scorte: un deposito militare, lontano verso nord. A piedi è un suicidio. Lungo la strada qui sotto c\'è un vecchio pickup: serve un po\' di lavoro. Tieni questo, mio padre ci ha insegnato a guidare a tutti noi.', [{ t: 'Prendi il libro', f: () => { sf.t4 = 1; dlgClose(); learnBook('patente'); ensureStoryCar(); save(); } }]);
     if (C && C.id === 'ritorno') return dlgShow(n, 'È il momento. Parla con il Capo, io sono con te. Qualunque cosa decidi.', [{ t: 'Ok', f: dlgClose }]);
     return dlgShow(n, G.mode === 'estrema' ? 'Mi dispiace, amico. Non posso aiutarti. Il Capo ci guarda.' : 'Shh! Non farti vedere con me. Le pile le trovi nei distributori, nelle ferramenta e sugli zombie.', [{ t: 'Ciao', f: dlgClose }]);

@@ -41,7 +41,7 @@ function talkMenu(n, text) {
     ['skill', 'Cosa sai fare?', () => `Facevo ${jobName(n)}. Se viaggiamo insieme, ${b.job.perk}`],
     ['info', 'Hai visto qualcosa qui intorno?', () => {
       let best = null, bd = 1e9; for (const P of poiNear(6)) { if (G.poi && G.poi[P.id] === 'f') continue; const d = Math.hypot(P.x - G.p.x, P.z - G.p.z); if (d > 25 && d < bd) { bd = d; best = P; } }
-      if (best && !(trait && b.tl < .5)) { G.poi = G.poi || {}; G.poi[best.id] = 'k'; return `Sì. ${best.k === 'campi' ? 'Ci sono' : 'C\'è'} ${art(best.k)}${POI_N[best.k].toLowerCase()}, a ${fmtDist(bd)} da qui. Te l'ho segnato: segui il ? sulla bussola.`; }
+      if (best && !(trait && b.tl < .5)) { G.poi = G.poi || {}; G.poi[best.id] = 'k'; return `Sì. ${best.k === 'campi' ? 'Ci sono' : 'C\'è'} ${art(best.k)}${POI_N[best.k].toLowerCase()}, a ${fmtDist(bd)} da qui. Te l'ho segnato: segui il ? sulla mappa.`; }
       return trait ? 'Qui intorno? Niente di interessante. Dimmi di te, piuttosto: dove dormi?' : 'Niente di buono. Solo morti che camminano.';
     }]
   ];

@@ -57,6 +57,25 @@ function barricadeDoor(dg) {
   if (count('legno') < 2 || count('chiodi') < 2) { toast('Servono 2 legno e 2 chiodi', '#ff6a5a'); return; }
   take('legno', 2); take('chiodi', 2); addBuild({ id: G.bid++, k: 'porta', x: dg.x, z: dg.z, rot: dg.rot, hp: PIECES.porta.hp, gt: G.t }); syncBuilds(); SFX.build(); gainXP(3, dg.x, dg.z); toast('Porta rinforzata: tu passi, loro no', '#9fd67a'); save();
 }
+/* barricare tutta la casa in un colpo: dalla porta d'ingresso vedi il conto totale, il personaggio lavora qualche secondo e la casa si chiude */
+function barrNeeds(h) { const doors = h.doors.filter(d => { const mx = (d.ox + d.ix) / 2, mz = (d.oz + d.iz) / 2; return !builds.some(b => b.k === 'porta' && Math.hypot(b.x - mx, b.z - mz) < 1.3); }), wins = (h.wins || []).filter(w => barrHp(w) <= 0); const n = doors.length + wins.length; return { doors, wins, n, legno: doors.length * 2 + wins.length, chiodi: doors.length * 2 + wins.length }; }
+function barrHouseDlg(dg) {
+  const h = dg.h, N = barrNeeds(h); if (!N.n) { barricadeDoor(dg); return; }
+  const hl = count('legno'), hc = count('chiodi'), ok = hl >= N.legno && hc >= N.chiodi, one = hl >= 2 && hc >= 2;
+  const bed = (h.beds && h.beds.length) || builds.some(b => b.k === 'letto' && Math.abs(b.x - h.x) < h.hw && Math.abs(b.z - h.z) < h.hd);
+  const parts = []; if (N.doors.length) parts.push(N.doors.length + (N.doors.length > 1 ? ' porte' : ' porta')); if (N.wins.length) parts.push(N.wins.length + (N.wins.length > 1 ? ' finestre' : ' finestra'));
+  const txt = `Da chiudere: ${parts.join(' e ')}.\nServono ${N.legno} legno (ne hai ${hl}) e ${N.chiodi} chiodi (ne hai ${hc}).${ok ? '' : '\nNon ti basta il materiale per tutta la casa.'}${bed ? '\nC\'è un letto: una volta chiusa ci puoi dormire.' : '\nQui non c\'è un letto: portane uno per dormirci.'}`;
+  const ops = []; if (ok) ops.push(['🔨 Barrica tutta la casa', () => { dlgClose(); startBarrHouse(h, N); }]); if (one) ops.push(['🚪 Solo questa porta (2 legno, 2 chiodi)', () => { dlgClose(); barricadeDoor(dg); }]); ops.push(['Lascia stare', () => dlgClose()]);
+  sysDlg('🔨 Barrica la casa', ok ? 'Hai tutto' : 'Materiale insufficiente', txt, ops);
+}
+function startBarrHouse(h, N) { face(h.x, h.z); S.search = { c: { barrH: h, need: N, id: 'barrH', k: 'barrH', x: G.p.x, z: G.p.z, ix: G.p.x, iz: G.p.z, pts: [...N.doors.map(d => [(d.ox + d.ix) / 2, (d.oz + d.iz) / 2]), ...N.wins.map(w => [w.ox, w.oz])] }, t: 0, dur: Math.min(9, 2.5 + N.n * .45), nt: 0 }; toast('Inchiodi assi su porte e finestre… resta qui', '#c9c0aa'); }
+function finishBarrHouse(c) {
+  const h = c.barrH, N = barrNeeds(h); if (count('legno') < N.legno || count('chiodi') < N.chiodi) { toast('Ti manca il materiale', '#ff6a5a'); return; }
+  take('legno', N.legno); take('chiodi', N.chiodi); G.barr = G.barr || {};
+  for (const w of N.wins) { G.barr[w.id] = 100; const [ch] = houseOf(w); if (ch && !w.pre) barrMesh(ch, w); SPLAT.play('smoke', w.ox, 1.3, w.oz, 2.4, '#c9c2b4'); }
+  for (const d of N.doors) { const mx = (d.ox + d.ix) / 2, mz = (d.oz + d.iz) / 2; addBuild({ id: G.bid++, k: 'porta', x: mx, z: mz, rot: Math.abs(d.ox - d.ix) > Math.abs(d.oz - d.iz) ? 1 : 0, hp: PIECES.porta.hp, gt: G.t }); SPLAT.play('smoke', d.ox, 1.3, d.oz, 2.6, '#c9c2b4'); }
+  syncBuilds(); SFX.build(); gainXP(3 * N.n, h.x, h.z); S.shake = Math.max(S.shake || 0, .15); S.hT = 0; toast('Casa barricata: tu passi, loro no', '#9fd67a'); save();
+}
 // gli zombie entrano dalle finestre senza barricate, o le prendono a pugni
 function houseTick(dt) {
   const p = G.p, H = houseAt(p.x, p.z);
@@ -70,7 +89,7 @@ function houseTick(dt) {
   if (S.hT > 0) return; S.hT = 2; syncBarr();
   // casa sicura: tutte le porte rinforzate, tutte le finestre barricate, un letto dentro
   if (H && H.kind && !(G.safeH && G.safeH[H.id])) {
-    const doorsOk = H.doors.every(d => builds.some(b => b.k === 'porta' && Math.hypot(b.x - (d.ox + d.ix) / 2, b.z - (d.oz + d.iz) / 2) < 1.3)), winsOk = H.wins.every(w => barrHp(w) > 0), bed = builds.some(b => b.k === 'letto' && Math.abs(b.x - H.x) < H.hw && Math.abs(b.z - H.z) < H.hd);
+    const doorsOk = H.doors.every(d => builds.some(b => b.k === 'porta' && Math.hypot(b.x - (d.ox + d.ix) / 2, b.z - (d.oz + d.iz) / 2) < 1.3)), winsOk = H.wins.every(w => barrHp(w) > 0), bed = (H.beds && H.beds.length > 0) || builds.some(b => b.k === 'letto' && Math.abs(b.x - H.x) < H.hw && Math.abs(b.z - H.z) < H.hd);
     if (doorsOk && winsOk && bed) { G.safeH = G.safeH || {}; G.safeH[H.id] = { x: H.x, z: H.z }; SFX.levelup(); gainXP(40, p.x, p.z); sysDlg('🏠 Casa sicura!', 'Porte rinforzate, finestre sbarrate, un letto', 'Questa casa ora è tua. Gli zombie dovranno sfondare le barricate per entrare: tienile riparate. La trovi segnata sulla mappa.', [['Ottimo', dlgClose]]); save(); }
     else if (!S.tipSafe && (doorsOk || bed || H.wins.some(w => G.barr && G.barr[w.id] > 0))) { S.tipSafe = 1; const miss = []; if (!doorsOk) miss.push('rinforzare le porte'); if (!winsOk) miss.push('barricare ' + H.wins.filter(w => barrHp(w) <= 0).length + ' finestre'); if (!bed) miss.push('un letto'); toast('Per renderla una casa sicura: ' + miss.join(', '), '#c9c0aa'); }
   }
