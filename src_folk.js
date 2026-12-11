@@ -1,7 +1,14 @@
 
 /* ================= ZOMBIE CHE FANNO COSE, SOPRAVVISSUTI IN GIRO ================= */
 const feasts = [];
+const BLOODG = new T.CircleGeometry(.9, 14), BLOODM = new T.MeshBasicMaterial({ color: '#5a0f0c', transparent: true, opacity: .75, depthWrite: false });
 function corpseMesh(x, z, ry) {
+  // un vero sopravvissuto a terra (stesso modello delle persone), non un pupazzo di blocchi
+  const ko = (NPC_KIND.civ || []).filter(k => ASSETS.chars[k]), c = ASSETS.ok && ko.length && npcModel('civ', ko[(RND() * ko.length) | 0], RND);
+  if (c && c.acts && c.acts.die) { playA(c, 'die', 0, true); const a = c.acts.die; a.time = a.getClip().duration; c.mixer.update(0); a.paused = true;
+    tintModel(c, '#b89a90'); c.g.position.set(x, 0, z); c.g.rotation.y = ry; c.g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    const blood = new T.Mesh(BLOODG, BLOODM); blood.rotation.x = -PI / 2; blood.position.set(0, .03, 0); c.g.add(blood); scene.add(c.g);
+    c.g.geometry = { dispose() {} }; return c.g; }
   const jk = ['#7a3a2a', '#3a5a4a', '#5a4a6a', '#8a6a3a'][(RND() * 4) | 0];
   const geo = merge([part(Bx(.55, .22, .75), jk, 0, .12, 0), part(new T.IcosahedronGeometry(.17, 1), '#c8a888', 0, .14, -.55), part(Bx(.2, .18, .9), '#3a4a6a', -.15, .1, .82), part(Bx(.2, .18, .9), '#3a4a6a', .15, .1, .82), part(Bx(.6, .02, .9), '#7a1a14', 0, .02, .1), part(Bx(.4, .02, .5), '#8a1e18', .4, .02, -.3, 0, .6, 0)]);
   const m = new T.Mesh(geo, VM); m.position.set(x, 0, z); m.rotation.y = ry; m.castShadow = true; scene.add(m); return m;
