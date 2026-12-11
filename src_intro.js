@@ -30,6 +30,55 @@ function genRocca(ch, occ) {
   // le guardie
   for (const [id, name, x, z, rot] of [['roccaCapo', 'Il Capo', ROCCA.x, ROCCA.z + 4, 0], ['roccaGuardia', 'Guardia Tommaso', ROCCA.gx + 1.6, Z1 - 1.6, PI]]) if (!npcs.some(q => q.id === id)) { const n = spawnNpc({ id, chunk: ch.cx + ',' + ch.cz, type: 'guard', name, x, z, hx: x, hz: z, rot, weapon: id === 'roccaGuardia' ? 'lancia' : null }); if (n) n.rot = rot; }
 }
+/* --- basi delle fazioni: recinto, cancello a sud, cartello, tende, fuoco, bandiera e qualche abitante --- */
+const BASE_STYLE = { guarnigione: { wall: 'metal', c: '#6a7060', tent: ['#5a6a3a', '#6a7048'] }, corvi: { wall: 'logs', c: '#5a3a28', tent: ['#3a2a22', '#7a2a22'] }, cenere: { wall: 'logs', c: '#4a3a40', tent: ['#4a3050', '#2a2228'] },
+  porto: { wall: 'planks', c: '#7a6a50', tent: ['#3a6a8a', '#d8d0c0'] }, varena: { wall: 'planks', c: '#8a6a48', tent: ['#c87a3a', '#6a7a4a'] }, kronos: { wall: 'concrete', c: '#d8dce0', tent: ['#e8ecf0', '#b8c4cc'] } };
+const FACT_NAMES = { guarnigione: ['Sergente Bassi', 'Caporale Neri', 'Soldato Riva', 'Tenente Orsi'], corvi: ['Corvo Nero', 'Becco', 'Artiglio', 'Spina'], cenere: ['Fratello Cinereo', 'Sorella Polvere', 'Il Devoto', 'Il Penitente'],
+  porto: ['Capitano Russo', 'Marta la pescatrice', 'Gino del molo', 'Rosa delle reti'], varena: ['Tetto', 'Gabbiano', 'Lince', 'Volpe'], kronos: ['Dottoressa Ferri', 'Dottor Vianello', 'Assistente Moro', 'Guardia Kronos'] };
+const FACT_GOODS = { guarnigione: [['munizioni', 8], ['medkit', 1], ['bende', 3], ['metallo', 4]], porto: [['pesce', 3], ['acqua', 3], ['cibo', 3], ['stoffa', 4]], varena: [['bende', 3], ['chiodi', 8], ['pile', 2], ['stoffa', 3]], kronos: [['medkit', 2], ['pile', 3], ['bende', 4]] };
+function genBase(ch, f, occ) {
+  const st = BASE_STYLE[f.k], x = ch.ox, z = ch.oz, HW = 11, b = buckets(), R2 = rng(hi(ch.cx, ch.cz, 4243)); occ.push({ x, z, hx: HW + 2, hz: HW + 2 });
+  const X0 = x - HW, X1 = x + HW, Z0 = z - HW, Z1 = z + HW, GW = 2.2;
+  const wallSeg = (ax, fixed, a0, a1) => { const len = a1 - a0; if (len <= .1) return; const mid = (a0 + a1) / 2, h = st.wall === 'concrete' ? 3.2 : 3;
+    if (st.wall === 'logs') for (let v = a0; v <= a1; v += .46) { const hh = h + R2() * .5; b.add('vm', part(Cy(.22, .24, hh, 7), R2() < .5 ? '#6a4a2a' : '#5a3e24', ax === 'x' ? v : fixed, hh / 2, ax === 'x' ? fixed : v)); if (R2() < .5) b.add('vm', part(Co(.24, .5, 7), '#7a5a3a', ax === 'x' ? v : fixed, hh + .25, ax === 'x' ? fixed : v)); }
+    else { const col = st.wall === 'metal' ? '#7a7e76' : st.wall === 'concrete' ? '#d0d4d6' : '#8a6a44'; const n = Math.ceil(len / 2); for (let i = 0; i < n; i++) { const s0 = a0 + i * len / n, s1 = s0 + len / n, m2 = (s0 + s1) / 2, hh = h - (st.wall === 'concrete' ? 0 : R2() * .5), tint = st.wall === 'metal' ? ['#7a7e76', '#6a6e62', '#8a6a4a'][(R2() * 3) | 0] : col;
+      b.add('vm', part(Bx(ax === 'x' ? len / n - .05 : .18, hh, ax === 'x' ? .18 : len / n - .05), tint, ax === 'x' ? m2 : fixed, hh / 2, ax === 'x' ? fixed : m2)); }
+      if (st.wall !== 'concrete') for (let v = a0; v <= a1 + .01; v += len / Math.ceil(len / 2)) b.add('vm', part(Bx(.22, h + .3, .22), '#4a3a2a', ax === 'x' ? v : fixed, (h + .3) / 2, ax === 'x' ? fixed : v)); }
+    ch.col.push(ax === 'x' ? { t: 'b', x: mid, z: fixed, hw: len / 2, hd: .4 } : { t: 'b', x: fixed, z: mid, hw: .4, hd: len / 2 }); };
+  wallSeg('x', Z0, X0, X1); wallSeg('z', X0, Z0, Z1); wallSeg('z', X1, Z0, Z1); wallSeg('x', Z1, X0, x - GW); wallSeg('x', Z1, x + GW, X1);
+  // torrette ai lati del cancello e architrave col nome
+  for (const sx of [-1, 1]) { const tx = x + sx * (GW + .9), tz = Z1; for (const [a, c] of [[-.7, -.7], [.7, -.7], [-.7, .7], [.7, .7]]) b.add('vm', part(Bx(.2, 4.6, .2), '#4a3a2a', tx + a, 2.3, tz + c)); b.add('vm', part(Bx(1.9, .12, 1.9), '#5a4632', tx, 4.2, tz)); }
+  b.add('vm', part(Bx(GW * 2 + 2.4, .3, .3), '#4a3a2a', x, 4.1, Z1));
+  // dentro: tende o baracche, casse, fuoco, bandiera
+  const tent = (tx, tz, ry, c) => b.add('vm', part(Cy(1.3, 1.3, 2.8, 3), c, tx, .66, tz, 0, ry, PI / 2, 1, 1, .9));
+  if (f.k === 'kronos' || f.k === 'guarnigione') { for (const [hx, hz] of [[x - 6, z - 6], [x + 6, z - 6]]) { b.add('vm', part(Bx(5, 2.8, 3.6), st.tent[0], hx, 1.4, hz)); b.add('vm', part(Bx(5.4, .15, 4), '#5a5a58', hx, 2.85, hz)); ch.col.push({ t: 'b', x: hx, z: hz, hw: 2.5, hd: 1.8 }); } }
+  else { tent(x - 6, z - 6, .2, st.tent[0]); tent(x + 6.5, z - 5, -.3, st.tent[1]); tent(x - 7, z + 3, 1.4, st.tent[(R2() * 2) | 0]); }
+  b.add('vm', part(Cy(.07, .07, 7, 6), '#9a9a96', x + 3, 3.5, z + 2)); b.add('vm', part(Bx(1.6, 1, .05), f.col, x + 3.82, 6.4, z + 2));
+  ch.group.add(bucketGroup(b, ch));
+  const sm = textMat('base_' + f.k, 512, 128, (c, w, h) => { c.fillStyle = '#2a1e14'; c.fillRect(0, 0, w, h); c.strokeStyle = f.col; c.lineWidth = 10; c.strokeRect(8, 8, w - 16, h - 16); c.fillStyle = '#f3e7cf'; c.font = '900 58px Impact,system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(f.n.toUpperCase(), w / 2, h / 2 + 4); });
+  plane(ch, sm, 4.6, 1.15, x, 4.9, Z1 + .2, 0);
+  addFire(ch, x - 1.5, z + 1.5);
+  if (f.k === 'porto' || f.k === 'varena' || f.k === 'guarnigione') { const id = 'fb_' + f.k; ch.conts.push({ id, k: 'militare', x: x + 7, z: z + 6, ix: x + 7, iz: z + 7, crate: placeCrate(ch.group, x + 7, z + 6, .2, f.k === 'guarnigione' ? 'r' : 'g', id) }); }
+  // abitanti
+  G.npcGone = G.npcGone || {}; const NN = FACT_NAMES[f.k], hostile = f.npc === 'bandit';
+  const spots = [[x, Z1 - 1.8, PI], [x - 4, z, 0], [x + 4.5, z - 1, 1], [x - 2, z - 6, 2]];
+  spots.slice(0, hostile ? 4 : 3).forEach(([nx, nz, rot], i) => { const id = 'f_' + f.k + i; if (G.npcGone[id] || npcs.some(q => q.id === id)) return;
+    const n = spawnNpc({ id, chunk: ch.cx + ',' + ch.cz, type: hostile ? 'bandit' : 'guard', kind: f.npc === 'civ' && NPC_KIND.civ ? NPC_KIND.civ.filter(k => ASSETS.chars[k])[i % 3] : undefined, name: NN[i], x: nx, z: nz, hx: nx, hz: nz, rot, fac: f.k, weapon: hostile ? (i % 2 ? 'chiodata' : 'mazza') : f.k === 'guarnigione' ? 'lancia' : null, inv: hostile ? [] : (FACT_GOODS[f.k] || []).map(([id2, k]) => ({ id: id2, n: k })) });
+    if (n) n.rot = rot; });
+  ch.fbase = f;
+}
+function factionTalk(n) {
+  const f = ATLAS.FACT.find(q => q.k === n.fac); G.facMet = G.facMet || {}; const first = !G.facMet[f.k]; G.facMet[f.k] = 1;
+  const L2 = { guarnigione: ['Qui comanda l\'esercito. Se vuoi munizioni, le paghi. Niente risse dentro il recinto.', 'Teniamo la strada per la Base Echo. Là dentro c\'è roba che non dovresti toccare.'],
+    porto: ['Benvenuto alla Lega del Porto! Pesce fresco, acqua pulita, stoffa: si commercia, non si spara.', 'Le barche escono all\'alba. Il faro sull\'isola però è pieno di quelle cose.'],
+    varena: ['Giù in strada si muore. Noi viviamo sui tetti di Varena: da lassù li vedi arrivare.', 'L\'ospedale San Lazzaro? Ci sono medicine, ma è un nido.'],
+    kronos: ['(Ti scruta da dietro una mascherina) Non dovresti essere qui. Ma visto che ci sei… abbiamo bisogno di campioni.', 'Il virus non è nato per caso. Più di così non posso dirti. Non ancora.'] }[f.k] || ['…'];
+  const txt = (first ? f.n + ': ' + f.sub + '.\n' : '') + L2[(G.t / 97 | 0) % L2.length];
+  const ops = []; if (n.inv && n.inv.length) ops.push({ t: '🔁 Scambiamo?', f: () => tradeMenu(n) }); ops.push({ t: 'Ciao', f: dlgClose });
+  return dlgShow(n, txt, ops);
+}
+function genDungeonSign(ch, d, x, z) { const sm = textMat('dg_' + d.i, 512, 160, (c, w, h) => { c.fillStyle = '#1e1612'; c.fillRect(0, 0, w, h); c.strokeStyle = '#a82a22'; c.lineWidth = 10; c.strokeRect(8, 8, w - 16, h - 16); c.fillStyle = '#f3e7cf'; c.font = '900 50px Impact,system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(d.n.toUpperCase(), w / 2, 62); c.fillStyle = '#ffcf4a'; c.font = '900 40px system-ui,sans-serif'; c.fillText('★'.repeat(d.st) + '☆'.repeat(5 - d.st), w / 2, 118); });
+  const b = buckets(); b.add('vm', part(Bx(.16, 2.4, .16), '#4a3a2a', x - 1.1, 1.2, z)); b.add('vm', part(Bx(.16, 2.4, .16), '#4a3a2a', x + 1.1, 1.2, z)); ch.group.add(bucketGroup(b, ch)); plane(ch, sm, 2.6, .82, x, 2.1, z + .1, 0); const back = plane(ch, sm, 2.6, .82, x, 2.1, z - .1, PI); void back; }
 function setGate(ch, closed) { const R2 = ch.rocca; if (!R2) return; R2.doors.forEach((d, i) => d.rotation.y = closed ? 0 : (i ? -1 : 1) * 1.6); const k = ch.col.indexOf(R2.gate); if (closed && k < 0) ch.col.push(R2.gate); if (!closed && k >= 0) ch.col.splice(k, 1); }
 
 /* --- la scena: ti cacciano con un calcio --- */

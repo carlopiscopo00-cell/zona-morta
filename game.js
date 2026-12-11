@@ -973,22 +973,107 @@ function refreshHero() {
 
 /* ================= MONDO ================= */
 const chunks = new Map();
+/*<atlas>*/
+/* ================= LA MAPPA DEFINITIVA: Valle di Ripalta, 12 x 8 km =================
+   Tutto viene dalla cartina disegnata (3200 x 2100 px, 3,75 m per pixel): mare, laghi, monti, palude, boschi, vigneti,
+   paesi, strade, basi delle fazioni e dungeon. La Rocca è il centro: (1450, 1120) px = chunk (1, -2). */
+const ATLAS = (() => {
+  const W = 3200, H = 2100, RX = 1450, RY = 1120, MPP = 3.75;
+  let sd = 11; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647; const P = []; for (let i = 0; i < 512; i++) P.push(R());
+  const h2 = (i, j) => P[((i * 73856093) ^ (j * 19349663)) & 511], sm = t => t * t * (3 - 2 * t);
+  const vn2 = (px, py) => { const i = Math.floor(px), j = Math.floor(py), fx = sm(px - i), fy = sm(py - j), a = h2(i, j), b = h2(i + 1, j), c = h2(i, j + 1), d = h2(i + 1, j + 1); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; };
+  const fbm = (px, py) => { let v = 0, a = .5, f = 1; for (let k = 0; k < 5; k++) { v += vn2(px * f, py * f) * a; a *= .5; f *= 2.03; } return v; };
+  const coastX = ny => .83 + (fbm(ny * 5, 3) - .5) * .12;
+  const elev = (X, Y) => { const nx = X / W, ny = Y / H; let e = .42 + (fbm(nx * 5, ny * 5) - .5) * .5; const cx = coastX(ny); if (nx > cx) e -= (nx - cx) * 6;
+    const isl = Math.hypot((nx - .93) * 1.3, ny - .2); if (isl < .045 + fbm(nx * 15, ny * 15) * .03) e = .4;
+    const lake = Math.hypot(nx - .3, ny - .44); if (lake < .04 + fbm(nx * 20, ny * 20) * .025) e = .1;
+    const lake2 = Math.hypot(nx - .58, ny - .13); if (lake2 < .028 + fbm(nx * 20, ny * 20) * .02) e = .1; return e; };
+  const mtn = (X, Y) => { const nx = X / W, ny = Y / H; return Math.max(0, (.2 - ny)) * 3.6 * fbm(nx * 6 + 3, ny * 6) + Math.max(0, .13 - Math.hypot(nx - .12, ny - .9)) * 3 * fbm(nx * 8, ny * 8); };
+  const forestF = (nx, ny) => fbm(nx * 7 + 11, ny * 7) + Math.max(0, .3 - nx) * .9 > .6;
+  const swampF = (nx, ny) => fbm(nx * 9, ny * 9) + Math.max(0, .17 - Math.hypot(nx - .16, ny - .62)) * 2.6 > .72;
+  const vineF = (nx, ny) => Math.hypot(nx - .5, ny - .82) < .12 && fbm(nx * 12, ny * 12) > .45;
+  // pixel della cartina <-> metri e chunk del gioco
+  const toX = x => RX + (x - 32) / MPP, toY = z => RY + (z + 64) / MPP;
+  const fromX = X => (X - RX) * MPP + 32, fromY = Y => (Y - RY) * MPP - 64;
+  const cOf = (X, Y) => [Math.round(fromX(X) / CS), Math.round(fromY(Y) / CS)];
+  const B = { cx0: Math.ceil(fromX(60) / CS), cx1: Math.floor(fromX(W - 60) / CS), cz0: Math.ceil(fromY(60) / CS), cz1: Math.floor(fromY(H - 60) / CS) };
+  B.x0 = B.cx0 * CS - CS / 2 + 2; B.x1 = B.cx1 * CS + CS / 2 - 2; B.z0 = B.cz0 * CS - CS / 2 + 2; B.z1 = B.cz1 * CS + CS / 2 - 2;
+  const inB = (cx, cz) => cx >= B.cx0 && cx <= B.cx1 && cz >= B.cz0 && cz <= B.cz1;
+  // paesi e città
+  const TOWNS = [['Ripalta', 0, 0, 1.7, 'town'], ['Varena', ...cOf(2140, 560), 8, 'city'], ['Monteverde', ...cOf(1340, 1520), 6, 'city'], ['Borgo Sole', ...cOf(1700, 1350), 2.3, 'town'], ['Castelmonte', ...cOf(700, 430), 2.3, 'town'],
+    ['Porto Vecchio', ...cOf(2560, 1180), 2.6, 'town'], ['San Lupo', ...cOf(960, 1820), 2.1, 'town'], ['Cala Rossa', ...cOf(2300, 1900), 2.1, 'town']].map(([n, x, z, r, t]) => ({ n, cx: x, cz: z, r, t }));
+  // basi delle fazioni
+  const FACT = [
+    { k: 'rocca', n: 'La Rocca', sub: 'i sopravvissuti del Capo', X: RX, Y: RY, r: 330, col: '#f0c846', em: 'R', rel: 'casa' },
+    { k: 'guarnigione', n: 'La Guarnigione', sub: 'resti dell\'esercito: ordine e armi, a caro prezzo', X: 2420, Y: 300, r: 420, col: '#6e8c50', em: 'G', rel: 'neutrale', npc: 'guard' },
+    { k: 'corvi', n: 'I Corvi', sub: 'predoni in auto e a cavallo', X: 1950, Y: 1720, r: 440, col: '#c83c32', em: 'C', rel: 'ostile', npc: 'bandit' },
+    { k: 'cenere', n: 'Figli della Cenere', sub: 'setta che venera gli zombie', X: 420, Y: 1280, r: 400, col: '#965aaa', em: 'F', rel: 'ostile', npc: 'bandit' },
+    { k: 'porto', n: 'Lega del Porto', sub: 'mercanti e pescatori: si commercia', X: 2520, Y: 1120, r: 360, col: '#3c8cc8', em: 'L', rel: 'amica', npc: 'civ' },
+    { k: 'varena', n: 'I Liberi di Varena', sub: 'vivono sui tetti della città', X: 2060, Y: 640, r: 300, col: '#e68c3c', em: 'V', rel: 'neutrale', npc: 'civ' },
+    { k: 'kronos', n: 'Kronos', sub: 'scienziati: sanno da dove viene il virus', X: 360, Y: 380, r: 260, col: '#dce6f0', em: 'K', rel: 'misteriosa', npc: 'civ' }];
+  for (const f of FACT) { [f.cx, f.cz] = f.k === 'rocca' ? [1, -2] : cOf(f.X, f.Y); f.x = f.cx * CS; f.z = f.cz * CS; }
+  // dungeon: [X, Y, numero, nome, stelle]
+  const DUNG = [[1860, 200, 1, 'La Diga', 2], [2230, 470, 2, 'Ospedale San Lazzaro', 3], [1990, 700, 3, 'Centro commerciale', 2], [2760, 1330, 4, 'La nave arenata', 3], [300, 250, 5, 'Laboratorio Kronos', 5], [1150, 1660, 6, 'Prigione di Valcupa', 4],
+    [760, 180, 7, 'Miniera del Lupo', 3], [2700, 180, 8, 'Base militare Echo', 5], [330, 1480, 9, 'Villa della palude', 4], [880, 1440, 10, 'Galleria ferroviaria', 2], [2980, 250, 11, 'Il faro', 3], [1440, 1760, 12, 'Cantina dei vigneti', 2],
+    [2050, 1900, 13, 'Autodromo dei Corvi', 5], [600, 1160, 14, 'Cattedrale della Cenere', 4], [1250, 480, 15, 'Stazione sciistica', 3], [1700, 980, 16, 'Centrale elettrica', 3]].map(([X, Y, i, n, st]) => { const [cx, cz] = cOf(X, Y); return { id: 'dg' + i, i, n, st, cx, cz, X, Y }; });
+  // terreno di ogni chunk (memorizzato)
+  const TK = new Map();
+  function tkRaw(cx, cz) {
+    const X = toX(cx * CS), Y = toY(cz * CS), nx = X / W, ny = Y / H;
+    if (!inB(cx, cz)) return nx > .7 ? 'sea' : 'mount';
+    const e = elev(X, Y); if (e < .22) return nx > .72 && Math.hypot(nx - .58, ny - .13) > .06 ? 'sea' : 'lake';
+    if (e < .25) return 'beach';
+    if (mtn(X, Y) > .16) return 'mount';
+    if (swampF(nx, ny)) return 'swamp'; if (forestF(nx, ny)) return 'forest'; if (vineF(nx, ny)) return 'vine'; return 'field';
+  }
+  const tk = (cx, cz) => { const k = cx + ',' + cz; let v = TK.get(k); if (v === undefined) { v = tkRaw(cx, cz); if (TK.size > 200000) TK.clear(); TK.set(k, v); } return v; };
+  const wet = (cx, cz) => { const t = tk(cx, cz); return t === 'sea' || t === 'lake'; };
+  const dry = (cx, cz) => { for (let r = 0; r < 30; r++) for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) { if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue; if (!wet(cx + dx, cz + dz) && inB(cx + dx, cz + dz)) return [cx + dx, cz + dz]; } return [cx, cz]; };
+  for (const d of DUNG) [d.cx, d.cz] = dry(d.cx, d.cz);
+  // paesi: chunk -> paese
+  const SET = new Map();
+  for (const t of TOWNS) { const r = Math.ceil(t.r) + 1; for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) { const cx = t.cx + dx, cz = t.cz + dz; if (wet(cx, cz)) continue; const d = Math.hypot(dx, dz) + (h2(cx & 511, cz & 511) - .5) * (t.t === 'city' ? 1.6 : .6); if (t.t === 'town' && t.r < 2 ? Math.abs(dx) + Math.abs(dz) <= 1 : d <= t.r) SET.set(cx + ',' + cz, t); } }
+  // strade: le linee della cartina diventano tratti dritti nord-sud / est-ovest
+  const RD = new Map(), mark = (cx, cz, f) => { if (wet(cx, cz)) return; const k = cx + ',' + cz; RD.set(k, (RD.get(k) || 0) | f); };
+  const legH = (cz, a, b) => { for (let cx = Math.min(a, b); cx <= Math.max(a, b); cx++) mark(cx, cz, 1); }, legV = (cx, a, b) => { for (let cz = Math.min(a, b); cz <= Math.max(a, b); cz++) mark(cx, cz, 2); };
+  function route(pts) { // a gradini lunghi: prima orizzontale poi verticale, ogni ~14 chunk
+    for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = cOf(...pts[i]), [bx, bz] = cOf(...pts[i + 1]); const n = Math.max(1, Math.round(Math.max(Math.abs(bx - ax), Math.abs(bz - az)) / 14));
+      let px = ax, pz = az; for (let k = 1; k <= n; k++) { const qx = Math.round(ax + (bx - ax) * k / n), qz = Math.round(az + (bz - az) * k / n); legH(pz, px, qx); legV(qx, pz, qz); px = qx; pz = qz; } } }
+  const HW = [[120, 1560], [700, 1400], [1200, 1280], [RX, RY], [1900, 860], [2140, 560], [2500, 420], [2760, 300]];
+  const ROADS = [HW, [[RX, RY], [1300, 760], [1180, 420], [960, 180]], [[RX, RY], [1400, 1500], [1340, 1900]], [[RX, RY], [1900, 1300], [1950, 1720]], [[RX, RY], [2000, 1160], [2560, 1180]], [[1200, 1280], [800, 1300], [420, 1280]], [[1180, 420], [700, 420], [360, 380]],
+    [[2140, 560], [2420, 300]], [[1340, 1900], [900, 1800], [540, 1900]], [[2560, 1180], [2700, 1600], [2400, 1900]], [[1700, 1350], [1900, 1300]], [[960, 1820], [1150, 1660]], [[1440, 1760], [1400, 1500]]];
+  for (const r of ROADS) route(r);
+  legH(0, -7, 7); legV(0, -8, 7); legV(1, -2, 0); // Ripalta e la strada per la Rocca
+  for (const t of TOWNS) { const r = Math.ceil(t.r); for (let d = -r; d <= r; d++) { if (SET.get((t.cx + d) + ',' + t.cz) === t) mark(t.cx + d, t.cz, 1); if (SET.get(t.cx + ',' + (t.cz + d)) === t) mark(t.cx, t.cz + d, 2); } }
+  const town = (cx, cz) => SET.get(cx + ',' + cz) || null;
+  const FB = new Set(FACT.filter(f => f.k !== 'rocca').map(f => f.cx + ',' + f.cz));
+  const road = (cx, cz) => { if (FB.has(cx + ',' + cz)) return 0; let f = RD.get(cx + ',' + cz) || 0; const t = town(cx, cz); if (t) { const m = t.t === 'city' ? 2 : 3; if (mod(cz - t.cz, m) === 0) f |= 1; if (mod(cx - t.cx, m) === 0) f |= 2; } return f; };
+  // nome del posto (per l'avviso quando ci entri)
+  const terrName = (cx, cz) => { const t = tk(cx, cz), X = toX(cx * CS), Y = toY(cz * CS), nx = X / W, ny = Y / H;
+    if (t === 'mount') return ny < .3 ? 'Monti del Lupo' : 'Colline di San Lupo'; if (t === 'swamp') return 'Palude Morta'; if (t === 'vine') return 'Vigneti';
+    if (t === 'lake') return Math.hypot(nx - .3, ny - .44) < .1 ? 'Lago Scuro' : 'La Diga'; if (t === 'sea' || t === 'beach') return nx > .9 && ny < .3 ? 'Isola del Faro' : 'Costa Adriatica';
+    if (nx < .3 && t === 'forest') return 'Bosco Nero'; return 'Valle di Ripalta'; };
+  const factAt = (cx, cz) => { const X = toX(cx * CS), Y = toY(cz * CS); let best = null, bv = 0; for (const f of FACT) { const v = 1 - Math.hypot(X - f.X, Y - f.Y) / (f.r * .75); if (v > bv) { bv = v; best = f; } } return best; };
+  function placeName(cx, cz) { const t = town(cx, cz); if (t) return { n: t.n, sub: t.t === 'city' ? 'città' : 'paese' }; const f = factAt(cx, cz); return { n: terrName(cx, cz), sub: f ? 'territorio: ' + f.n : '' }; }
+  return { W, H, RX, RY, MPP, toX, toY, fromX, fromY, cOf, B, inB, tk, wet, dry, town, road, TOWNS, FACT, DUNG, ROADS, placeName, factAt, terrName, elev, mtn };
+})();
+/*</atlas>*/
 /* paesi e città: agli incroci delle strade principali, uno ogni 9 chunk (circa 290 m); in un terzo degli incroci non c'è niente */
 const SG = 9;
 function settle(ix, iz) { if (ix === 0 && iz === 0) return 'town'; const h = h01(ix, iz, G.seed + 21); return h < .15 ? 'city' : h < .66 ? 'town' : null; }
-function settlementAt(cx, cz) {
-  const ix = Math.round(cx / SG), iz = Math.round(cz / SG), dx = Math.abs(cx - ix * SG), dz = Math.abs(cz - iz * SG), t = settle(ix, iz); if (!t) return null;
-  if (t === 'city') return (dx <= 1 && dz <= 1) || (dx === 2 && dz === 0) || (dz === 2 && dx === 0) ? 'city' : null;
-  return (dx === 0 && dz === 0) || (dx === 1 && dz === 0) || (dz === 1 && dx === 0) ? 'town' : null;
-}
+function settlementAt(cx, cz) { const t = ATLAS.town(cx, cz); return t ? t.t : null; }
+const TK_BIOME = { sea: 'lake', lake: 'lake', beach: 'field', mount: 'forest', swamp: 'lake', forest: 'forest', vine: 'field', field: 'field' };
 function biomeOf(cx, cz) {
+  const t = ATLAS.tk(cx, cz); if (t === 'sea' || t === 'lake') return 'lake';
   if (settlementAt(cx, cz)) return 'town';
-  if (Math.abs(cx) + Math.abs(cz) <= 1 || (cx === ROCCA.cx && cz === ROCCA.cz) || (cx === DEPOT.cx && cz === DEPOT.cz)) return 'field';
-  if (h01(cx, cz, G.seed + 13) > .87) return 'lake';
-  return vn(cx * .3, cz * .3, G.seed) > .47 ? 'forest' : 'field';
+  if (Math.abs(cx) + Math.abs(cz) <= 1 || (cx === ROCCA.cx && cz === ROCCA.cz) || (cx === DEPOT.cx && cz === DEPOT.cz) || FACT_AT.has(cx + ',' + cz)) return 'field';
+  return TK_BIOME[t];
 }
-const roadX = (cx, cz) => mod(cz, SG) === 0 || (settlementAt(cx, cz) === 'city' && mod(cz, 2) === 0);
-const roadZ = (cx, cz) => mod(cx, SG) === 0 || (settlementAt(cx, cz) === 'city' && mod(cx, 2) === 0);
+const FACT_AT = new Map(ATLAS.FACT.filter(f => f.k !== 'rocca').map(f => [f.cx + ',' + f.cz, f]));
+const DUNG_AT = new Map(ATLAS.DUNG.map(d => [d.cx + ',' + d.cz, d]));
+const roadX = (cx, cz) => (ATLAS.road(cx, cz) & 1) > 0;
+const roadZ = (cx, cz) => (ATLAS.road(cx, cz) & 2) > 0;
+const GROUND_TK = { mount: ['#8e8a7c', '#7c786c', '#a29c8a'], swamp: ['#5e6c3c', '#526036', '#6e6e46'], beach: ['#d6c690', '#cbb982', '#e2d6a2'], sea: ['#c8b884', '#bca872', '#d4c894'], lake: ['#7a8a50', '#6a7a46', '#8a8a5a'], vine: ['#a0a244', '#8e9a3c', '#b4a454'] };
 const GROUND = TOON ? { forest: ['#4c7a34', '#41692c', '#6a7a3c'], field: ['#8a9a42', '#a09a4c', '#a8925a'], town: ['#8a8a58', '#8e8256', '#7a7258'], lake: ['#6a8a3e', '#7a9446', '#a8a060'] } : { forest: ['#3d4f26', '#33441f', '#4a5a2c'], field: ['#62722f', '#72803a', '#55642a'], town: ['#5f6648', '#6b7050', '#585e42'], lake: ['#55662f', '#627236', '#7a7a50'] };
 
 /* --- case --- */
@@ -1290,7 +1375,7 @@ function genChunk(cx, cz) {
   const cols = [], pc = gg.attributes.position, tc = new T.Color();
   for (let i = 0; i < pc.count; i++) {
     const wx = pc.getX(i) + ox, wz = pc.getZ(i) + oz, n = vn(wx * .12, wz * .12, G.seed + 1);
-    const bp = GROUND[biomeOf(Math.round(wx / CS), Math.round(wz / CS))];
+    const vcx = Math.round(wx / CS), vcz = Math.round(wz / CS), vt = ATLAS.tk(vcx, vcz), bp = (!settlementAt(vcx, vcz) && GROUND_TK[vt]) || GROUND[biomeOf(vcx, vcz)];
     tc.copy(L(bp[0])).lerp(L(bp[1]), n).lerp(L(bp[2]), h01(Math.round(wx), Math.round(wz), G.seed) * .5);
     if (!TOON) tc.lerp(new T.Color(1, 1, 1), .62); const k = .78 + .22 * n; tc.multiplyScalar(TOON ? 1.05 * k : k);
     cols.push(tc.r, tc.g, tc.b);
@@ -1298,6 +1383,12 @@ function genChunk(cx, cz) {
   gg.setAttribute('color', new T.Float32BufferAttribute(cols, 3)); gg.translate(ox, 0, oz);
   { const p = gg.attributes.position, uv = gg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 5, p.getZ(i) / 5); uv.needsUpdate = true; }
   const ground = new T.Mesh(gg, TOON ? GROUNDT : TM[biome === 'forest' ? 'forest' : biome === 'lake' ? 'mud' : 'grass']); ground.receiveShadow = true; ch.group.add(ground); ch.disp.push(gg);
+  const TKc = ATLAS.tk(cx, cz); ch.tk = TKc;
+  if (TKc === 'sea' || TKc === 'lake') { // acqua piena: mare e grandi laghi
+    const wg = new T.PlaneGeometry(CS + .02, CS + .02); wg.rotateX(-PI / 2); const wm = new T.Mesh(wg, WATER); wm.position.set(ox, .07, oz); wm.receiveShadow = true; ch.group.add(wm); ch.disp.push(wg);
+    ch.water = { x: ox, z: oz, r: CS / 2, big: 1 }; ch.col.push({ t: 'b', x: ox, z: oz, hw: CS / 2, hd: CS / 2, water: 1 });
+    ch.ints = []; ch.hide = []; ch.smokes = []; ch.flames = []; ch.blink = []; ch.walk = []; ch.picks = []; ch.loG = new T.Group(); ch.hiG = new T.Group(); ch.group.add(ch.loG, ch.hiG); ch.poi = null;
+    chunks.set(cx + ',' + cz, ch); return ch; }
   const rb = buckets();
   if (rX) { rb.add('asphalt', tpart(5, Bx(CS, .04, 6), '#d8d8d8', ox, .02, oz)); rb.add('concrete', tpart(2, Bx(CS, .1, 1.1), '#ffffff', ox, .05, oz - 3.5)); rb.add('concrete', tpart(2, Bx(CS, .1, 1.1), '#ffffff', ox, .05, oz + 3.5)); for (let i = 0; i < 4; i++) rb.add('vm', part(Bx(3, .05, .16), '#c9b45a', ox - 12 + i * 8, .035, oz)); }
   if (rZ) { rb.add('asphalt', tpart(5, Bx(6, .045, CS), '#d8d8d8', ox, .025, oz)); for (let i = 0; i < 4; i++) rb.add('vm', part(Bx(.16, .055, 3), '#c9b45a', ox, .04, oz - 12 + i * 8)); }
@@ -1323,6 +1414,7 @@ function genChunk(cx, cz) {
   ch.ints = []; ch.hide = []; ch.smokes = []; ch.flames = []; ch.blink = []; ch.walk = [];
   if (cx === ROCCA.cx && cz === ROCCA.cz) genRocca(ch, occ);
   if (cx === DEPOT.cx && cz === DEPOT.cz) genDepot(ch, occ);
+  { const f = FACT_AT.get(cx + ',' + cz); if (f) genBase(ch, f, occ); }
   ch.poi = poiAt(cx, cz); if (ch.poi) buildPOI(ch, ch.poi, ok, occ);
   roadFeat(ch, cx, cz, ok, occ, rX, rZ, rng(hi(cx, cz, G.seed + 77)));
   // case
@@ -1444,7 +1536,7 @@ function genChunk(cx, cz) {
   const nP = town ? 3 : 1;
   for (let i = 0; i < nP; i++) { const id = cx + ',' + cz + ',p' + i; if (G.taken[id] != null || r() < .4) continue; const x = ox + (r() - .5) * (CS - 4), z = oz + (r() - .5) * (CS - 4); if (!ok(x, z, .3, 1)) continue; const pm = propInst('can_rusted', .12) || (TOON ? (() => { const gm = new T.Group(); const cm = new T.Mesh(CAN_GEO, CANM); cm.position.y = .09; gm.add(cm); return gm; })() : null); if (!pm) break; pm.position.set(x, 0, z); pm.rotation.set(PI / 2 * (r() < .5 ? 1 : 0), r() * 6, 0); if (pm.rotation.x) pm.position.y = .05; ch.group.add(pm); ch.picks.push({ id, x, z, item: 'cibo', mesh: pm }); }
   // risorse
-  const N = { forest: [40, 6, 9], field: [8, 8, 10], town: [5, 2, 3], lake: [12, 6, 7] }[biome];
+  const N = (!town && { mount: [16, 22, 2], swamp: [14, 2, 5], beach: [1, 3, 1], vine: [3, 4, 16] }[ch.tk]) || { forest: [40, 6, 9], field: [8, 8, 10], town: [5, 2, 3], lake: [12, 6, 7] }[biome];
   const inst = {};
   const addRes = (k, key, x, z, s) => {
     const id = cx + ',' + cz + ',' + k + ch.res.length, tk = G.taken[id], alive = !(tk != null && G.t - tk < RESPAWN);
@@ -1453,8 +1545,8 @@ function genChunk(cx, cz) {
     if (k === 'tree') ch.col.push({ t: 'c', x, z, r: .45 * s, res: R }); else if (k === 'rock') ch.col.push({ t: 'c', x, z, r: .85 * s, res: R });
     return R;
   };
-  for (let i = 0; i < N[0]; i++) { const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS, s = .8 + r() * .6; if (!ok(x, z, 1.2 * s)) continue; occ.push({ x, z, hx: 1.1 * s }); const pine = biome === 'forest' ? r() < .65 : r() < .45, v = r(); addRes('tree', (pine ? 'pine' : 'oak') + (!pine && TOON && v < (biome === 'town' ? .4 : .2) ? 2 : (v * 2) | 0), x, z, s); }
-  for (let i = 0; i < N[1]; i++) { const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS, s = .45 + r() * .7; if (!ok(x, z, s)) continue; occ.push({ x, z, hx: s }); addRes('rock', 'rock' + ((r() * 3) | 0), x, z, s); }
+  for (let i = 0; i < N[0]; i++) { const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS, s = .8 + r() * .6; if (!ok(x, z, 1.2 * s)) continue; occ.push({ x, z, hx: 1.1 * s }); const pine = ch.tk === 'mount' ? true : biome === 'forest' ? r() < .65 : r() < .45, v = r(); addRes('tree', (pine ? 'pine' : 'oak') + (!pine && TOON && v < (biome === 'town' ? .4 : .2) ? 2 : (v * 2) | 0), x, z, s); }
+  for (let i = 0; i < N[1]; i++) { const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS, s = ch.tk === 'mount' ? .7 + r() * 1.5 : .45 + r() * .7; if (!ok(x, z, s)) continue; occ.push({ x, z, hx: s }); addRes('rock', 'rock' + ((r() * 3) | 0), x, z, s); }
   for (let i = 0; i < N[2]; i++) { const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS, s = .9 + r() * .4; if (!ok(x, z, .8)) continue; occ.push({ x, z, hx: .8 }); const R = addRes('bush', 'bush', x, z, s); R.berries = R.alive; R.alive = true; if (R.berries) (inst.berry = inst.berry || []).push(R); }
   for (const [x, z, t] of ch.orchard || []) { if (t === 'tree') addRes('tree', 'oak' + ((r() * 2) | 0), x, z, .8); else { const R = addRes('bush', 'bush', x, z, 1); R.berries = R.alive; R.alive = true; if (R.berries) (inst.berry = inst.berry || []).push(R); } }
   const dm = new T.Object3D(); ch.loG = new T.Group(); ch.hiG = new T.Group(); ch.group.add(ch.loG, ch.hiG); ch.hiG.visible = false;
@@ -2586,7 +2678,11 @@ addEventListener('pagehide', () => save()); addEventListener('beforeunload', () 
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (_) {}
 
 /* ================= CICLO ================= */
+/* confini della valle: oltre non si va */
+function worldEdge() { if (S.cave || !G) return; const B = ATLAS.B, p = G.p, c = S.drive; let hit = false; const cl = o => { const x = Math.min(B.x1, Math.max(B.x0, o.x)), z = Math.min(B.z1, Math.max(B.z0, o.z)); if (x !== o.x || z !== o.z) { o.x = x; o.z = z; hit = true; } };
+  cl(p); if (c) { cl(c); if (hit) c.v *= -.3; } if (hit && (S.edgeT || 0) < G.t) { S.edgeT = G.t + 12; toast('Oltre non si passa: frane, rovi e filo spinato. La valle finisce qui.', '#c9c0aa'); } }
 function step(dt) {
+  worldEdge();
   const p = G.p;
   G.t += dt;
   const ph = G.t % CYC, wasNight = nightW > .5;
@@ -2948,7 +3044,7 @@ const mctx = $('map').getContext('2d');
 $('map').addEventListener('pointerdown', e => { e.stopPropagation(); if (!G || S.paused || DLG) return; SFX.click && SFX.click(); BMAP.open(); });
 function mapLegend() {
   sysDlg('📍 Legenda', 'Mappa dello smartwatch', '', [['Chiudi', () => dlgClose()]]); DLG.tw = null; $('dlg').classList.add('done');
-  const LK = ['rifugio', 'letto', 'obiettivo', 'cassaV', 'cassaR', 'auto', 'ambulanza', 'super', 'farmacia', 'polizia', 'ferramenta', 'fattoria', 'militare', 'benzina', 'officina', 'motel', 'bunker', 'campeggio', 'pozzo', 'frutteto', 'chiesa', 'cadavere', 'antenna', 'elicottero', 'incidente'];
+  const LK = ['rifugio', 'letto', 'obiettivo', 'dungeon', 'grotta', 'cassaV', 'cassaR', 'auto', 'ambulanza', 'super', 'farmacia', 'polizia', 'ferramenta', 'fattoria', 'militare', 'benzina', 'officina', 'motel', 'bunker', 'campeggio', 'pozzo', 'frutteto', 'chiesa', 'cadavere', 'antenna', 'elicottero', 'incidente'];
   $('dText').innerHTML = '<div class="mleg">' + LK.map(k => `<span><img src="${MAPI.url(k)}" alt="">${MAPI.list[k][2]}</span>`).join('') + '</div><div class="mleg-n">Case arancioni: ancora da frugare · icone grigie: già svuotate</div>'; }
 function drawMap() {
   if (S.inside && S.inside.rr && !S.cave) return drawPlan();
@@ -2957,9 +3053,9 @@ function drawMap() {
   c.translate(W / 2, W / 2); c.rotate(camYaw); c.scale(sc, sc); c.translate(-p.x, -p.z);
   const BC = { forest: '#2f4020', field: '#55602c', town: '#5a5c46', lake: '#4a5a2c' };
   for (const ch of chunks.values()) {
-    c.fillStyle = BC[ch.biome]; c.fillRect(ch.ox - CS / 2, ch.oz - CS / 2, CS + .5, CS + .5);
+    c.fillStyle = ch.tk === 'sea' || ch.tk === 'lake' ? '#3f7d8c' : ch.tk === 'mount' ? '#5a564c' : ch.tk === 'swamp' ? '#3e4a2a' : ch.tk === 'beach' ? '#8a805a' : BC[ch.biome]; c.fillRect(ch.ox - CS / 2, ch.oz - CS / 2, CS + .5, CS + .5);
     c.fillStyle = '#2e2d2a'; if (roadX(ch.cx, ch.cz)) c.fillRect(ch.ox - CS / 2, ch.oz - 3, CS + .5, 6); if (roadZ(ch.cx, ch.cz)) c.fillRect(ch.ox - 3, ch.oz - CS / 2, 6, CS + .5);
-    if (ch.water) { c.fillStyle = '#3f7d8c'; c.beginPath(); c.arc(ch.water.x, ch.water.z, ch.water.r, 0, 7); c.fill(); }
+    if (ch.water && !ch.water.big) { c.fillStyle = '#3f7d8c'; c.beginPath(); c.arc(ch.water.x, ch.water.z, ch.water.r, 0, 7); c.fill(); }
     for (const h of ch.houses) { const left = ch.conts.some(k => k.id.startsWith(h.id + '/') && !G.cont[k.id]); c.fillStyle = h.spec ? (left ? SPEC[h.spec].col : '#7a7a70') : left ? '#e2662b' : '#6a6a62'; c.fillRect(h.x - h.hw, h.z - h.hd, h.hw * 2, h.hd * 2); }
   }
   c.fillStyle = '#8a6232'; for (const b of builds) c.fillRect(b.x - 1, b.z - 1, 2, 2);
@@ -3009,7 +3105,7 @@ function drawPlan() {
   if (live) { const left = (chunkAt(h.x, h.z)?.conts || []).filter(k => k.id.startsWith(h.id + '/') && !G.cont[k.id]).length; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(W / 2 - 52, W - 30, 104, 20); c.fillStyle = left ? '#ffb52e' : '#9fd67a'; c.font = '800 11px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(left ? left + ' da frugare' : 'casa svuotata', W / 2, W - 20); }
 }
 /* memoria dell'esplorazione: i chunk visti da vicino diventano colorati sulla mappa grande */
-function exploreAround(pcx, pcz) { G.ex = G.ex || {}; G.kn = G.kn || {}; for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const k = (pcx + dx) + ',' + (pcz + dz); G.ex[k] = 1; const ch = chunks.get(k); if (!ch) continue; for (const h of ch.houses) if (h.spec) G.kn[h.id] = [h.x, h.z, h.spec]; const P = ch.poi; if (P && G.poi && G.poi[P.id] === 'f') G.kn[P.id] = [P.x, P.z, P.k]; } }
+function exploreAround(pcx, pcz) { G.ex = G.ex || {}; G.kn = G.kn || {}; for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const k = (pcx + dx) + ',' + (pcz + dz); G.ex[k] = 1; const ch = chunks.get(k); if (!ch) continue; for (const h of ch.houses) if (h.spec) G.kn[h.id] = [h.x, h.z, h.spec]; if (ch.caveE) G.kn[ch.caveE.id] = [ch.caveE.x, ch.caveE.z, DUNG_AT.has(k) ? 'dungeon' : 'grotta']; if (ch.fbase) G.kn['fb_' + ch.fbase.k] = [ch.ox, ch.oz, 'fazione_' + ch.fbase.k]; const P = ch.poi; if (P && G.poi && G.poi[P.id] === 'f') G.kn[P.id] = [P.x, P.z, P.k]; } }
 /*<bmap>*/
 /* mappa grande: si apre toccando la minimappa. Colorato = esplorato, bianco e nero = ancora da scoprire */
 const BMAP = (() => {
@@ -3021,39 +3117,53 @@ const BMAP = (() => {
   const COL = { forest: '#4c7a34', field: '#9aa04c', town: '#a09a7c', lake: '#6a8a3e' };
   const grey = hex => { const n = parseInt(hex.slice(1), 16), l = Math.round(((n >> 16) * .3 + ((n >> 8) & 255) * .59 + (n & 255) * .11) * .3 + 38); return `rgb(${l},${l},${l})`; };
   const bio = (cx, cz) => { const k = cx + ',' + cz; let b = BCOL.get(k); if (!b) { b = biomeOf(cx, cz); BCOL.set(k, b); if (BCOL.size > 60000) BCOL.clear(); } return b; };
+  const TCOL = { sea: '#3a6a86', lake: '#3f7d8c', beach: '#d6c690', mount: '#9a9484', swamp: '#5e6c3c', forest: '#4c7a34', vine: '#a8a446', field: '#a8a856', town: '#a89e84', road: '#3a3630' };
+  const LABELS = [['MONTI DEL LUPO', 1500, 120, 1.25], ['BOSCO NERO', 330, 800, 1.15], ['PALUDE MORTA', 560, 1400, 1.05], ['VIGNETI', 1600, 1780, 1], ['MARE ADRIATICO', 2950, 900, 1.15], ['Isola del Faro', 2980, 420, .8], ['Lago Scuro', 960, 880, .8], ['La Diga', 1860, 140, .75]];
+  let IMGc = null, IMGg = null, OX = 0, OZ = 0;
+  function buildImg() { const B = ATLAS.B, m = 6; OX = B.cx0 - m; OZ = B.cz0 - m; const w = B.cx1 - B.cx0 + 1 + 2 * m, h = B.cz1 - B.cz0 + 1 + 2 * m;
+    const mk = () => { const cv2 = document.createElement('canvas'); cv2.width = w; cv2.height = h; return cv2; }; IMGc = mk(); IMGg = mk(); const ic = IMGc.getContext('2d'), ig = IMGg.getContext('2d'), dc = ic.createImageData(w, h), dg = ig.createImageData(w, h);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const cx = OX + i, cz = OZ + j, t = ATLAS.tk(cx, cz), rd = ATLAS.road(cx, cz), tw = ATLAS.town(cx, cz); const hex = rd && t !== 'sea' && t !== 'lake' ? TCOL.road : tw ? TCOL.town : TCOL[t]; const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, k = (j * w + i) * 4;
+      const sh = ((cx * 7 + cz * 13) & 7) - 3.5; dc.data[k] = r + sh; dc.data[k + 1] = g + sh; dc.data[k + 2] = b + sh; dc.data[k + 3] = 255;
+      const l = (r * .3 + g * .59 + b * .11) * .42 + 30 + sh, wl = t === 'sea' || t === 'lake'; dg.data[k] = wl ? l * .8 : l; dg.data[k + 1] = wl ? l * .9 : l; dg.data[k + 2] = wl ? l * 1.15 : l; dg.data[k + 3] = 255; }
+    ic.putImageData(dc, 0, 0); ig.putImageData(dg, 0, 0); }
+  const hexB = (c, x, y, r, col, em) => { c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * PI / 3 - PI / 2; c.lineTo(x + Math.cos(a) * r + 2, y + Math.sin(a) * r + 3); } c.fill(); c.fillStyle = col; c.strokeStyle = '#1e1610'; c.lineWidth = r * .14; c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * PI / 3 - PI / 2; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#1e1610'; c.font = `900 ${r}px system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(em, x, y + r * .06); };
+  const lab = (c, t, x, y, sz, col) => { c.font = `900 ${sz}px system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = sz / 4; c.strokeStyle = 'rgba(20,14,8,.85)'; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); };
   function draw() {
-    if (!open) return; const W = cv.width = innerWidth * devicePixelRatio, H = cv.height = innerHeight * devicePixelRatio, dp = devicePixelRatio, z = zm * dp;
-    c.fillStyle = '#14120e'; c.fillRect(0, 0, W, H);
-    const cx0 = Math.floor(vx - W / 2 / z) - 1, cx1 = Math.ceil(vx + W / 2 / z) + 1, cz0 = Math.floor(vz - H / 2 / z) - 1, cz1 = Math.ceil(vz + H / 2 / z) + 1;
+    if (!open) return; if (!IMGc) buildImg(); const W = cv.width = innerWidth * devicePixelRatio, H = cv.height = innerHeight * devicePixelRatio, dp = devicePixelRatio, z = zm * dp;
+    c.fillStyle = '#14120e'; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = zm < 3.5;
     const sx = cx => W / 2 + (cx - vx) * z, sy = cz => H / 2 + (cz - vz) * z, ex = G.ex || {};
-    for (let cx = cx0; cx <= cx1; cx++) for (let cz = cz0; cz <= cz1; cz++) { const b = bio(cx, cz), e = ex[cx + ',' + cz]; c.fillStyle = e ? COL[b] : grey(COL[b]); c.fillRect(sx(cx - .5), sy(cz - .5), z + 1, z + 1);
-      if (b === 'lake' && e) { c.fillStyle = '#3f7d8c'; c.beginPath(); c.arc(sx(cx), sy(cz), z * .28, 0, 7); c.fill(); }
-      if (b === 'town') { c.fillStyle = e ? 'rgba(120,60,30,.35)' : 'rgba(255,255,255,.08)'; c.fillRect(sx(cx - .3), sy(cz - .3), z * .6, z * .6); }
-      const rw = Math.max(1.5, z * .16); c.fillStyle = e ? '#3a3630' : '#2a2a2a'; if (roadX(cx, cz)) c.fillRect(sx(cx - .5), sy(cz) - rw / 2, z + 1, rw); if (roadZ(cx, cz)) c.fillRect(sx(cx) - rw / 2, sy(cz - .5), rw, z + 1); }
-    // velo leggero sopra le zone non esplorate per farle sembrare carta vecchia
-    const P = (x, wz) => [W / 2 + (x / CS - vx) * z, H / 2 + (wz / CS - vz) * z], r = Math.max(9, Math.min(16, z * .55)) * dp / (dp > 1 ? 1.4 : 1);
+    c.drawImage(IMGg, sx(OX - .5), sy(OZ - .5), IMGg.width * z, IMGg.height * z);
+    // le zone esplorate a colori
+    const cx0 = vx - W / 2 / z - 1, cx1 = vx + W / 2 / z + 1, cz0 = vz - H / 2 / z - 1, cz1 = vz + H / 2 / z + 1;
+    for (const k in ex) { const q = k.indexOf(','), cx = +k.slice(0, q), cz = +k.slice(q + 1); if (cx < cx0 || cx > cx1 || cz < cz0 || cz > cz1) continue; const i = cx - OX, j = cz - OZ; if (i < 0 || j < 0 || i >= IMGc.width || j >= IMGc.height) continue; c.drawImage(IMGc, i, j, 1, 1, sx(cx - .5), sy(cz - .5), z + .6, z + .6); }
+    const P = (x, wz) => [W / 2 + (x / CS - vx) * z, H / 2 + (wz / CS - vz) * z], PI2 = (X, Y) => P(ATLAS.fromX(X), ATLAS.fromY(Y)), r = Math.max(9, Math.min(16, z * .55)) * dp / (dp > 1 ? 1.4 : 1);
+    // nomi della cartina
+    for (const [t, X, Y, k] of LABELS) { const [x, y] = PI2(X, Y); lab(c, t, x, y, Math.max(11, Math.min(30, zm * 2.2)) * k * dp, '#efe6d2'); }
+    for (const t of ATLAS.TOWNS) { const [x, y] = P(t.cx * CS, t.cz * CS); lab(c, t.n, x, y - Math.max((t.t === 'city' ? t.r : 2.4) * z, 22 * dp), (t.t === 'city' ? 15 : 12) * dp, '#fff2d0'); }
     for (const b of builds) { const [x, y] = P(b.x, b.z); c.fillStyle = '#c8a060'; c.fillRect(x - 2 * dp, y - 2 * dp, 4 * dp, 4 * dp); }
     if (z > 5 * dp) for (const k in G.kn || {}) { const [x0, z0, sp] = G.kn[k]; if (!MAPI.list[sp]) continue; const [x, y] = P(x0, z0); if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue; MAPI.draw(c, sp, x, y, r * .85); }
+    // basi delle fazioni (la Rocca la conosci, le altre quando le hai viste) e dungeon scoperti
+    for (const f of ATLAS.FACT) { const known = f.k === 'rocca' || (G.kn && G.kn['fb_' + f.k]); const [x, y] = P(f.x, f.z); if (!known) continue; hexB(c, x, y, 15 * dp, f.col, f.em); lab(c, f.n.toUpperCase(), x, y + 26 * dp, 11 * dp, '#fff'); }
+    for (const d of ATLAS.DUNG) { const kn = G.kn && G.kn[d.id]; if (!kn) continue; const [x, y] = P(kn[0], kn[1]); MAPI.draw(c, 'dungeon', x, y, r); lab(c, d.n, x, y + r + 9 * dp, 10 * dp, '#fff'); lab(c, '★'.repeat(d.st), x, y + r + 21 * dp, 10 * dp, '#ffcf4a'); }
     for (const k in G.safeH || {}) { const [x, y] = P(G.safeH[k].x, G.safeH[k].z); MAPI.draw(c, 'rifugio', x, y, r); }
     if (G.spawn) { const [x, y] = P(G.spawn.x, G.spawn.z); MAPI.draw(c, 'letto', x, y, r); }
     for (const sg of S.sig || []) if (sg.s === 'quest') { const [x, y] = P(sg.x, sg.z); MAPI.draw(c, 'obiettivo', x, y, r * 1.1); }
     c.font = `900 ${12 * dp}px system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
     for (const mk of G.marks || []) { const [x, y] = P(mk.x, mk.z); c.fillStyle = '#6ad0ff'; c.beginPath(); c.arc(x, y, 10 * dp, 0, 7); c.fill(); c.fillStyle = '#05202c'; c.fillText(mk.n, x, y + dp); }
     { const [x, y] = P(G.p.x, G.p.z); c.save(); c.translate(x, y); c.rotate(PI - G.p.rot); c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 2 * dp; c.beginPath(); c.moveTo(0, -11 * dp); c.lineTo(8 * dp, 8 * dp); c.lineTo(0, 4 * dp); c.lineTo(-8 * dp, 8 * dp); c.closePath(); c.stroke(); c.fill(); c.restore(); }
-    // N in alto
-    c.fillStyle = '#c0392b'; c.beginPath(); c.arc(W / 2, 30 * dp, 13 * dp, 0, 7); c.fill(); c.fillStyle = '#fff'; c.fillText('N', W / 2, 31 * dp);
-    // scala
-    const m100 = 100 / CS * z; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(12 * dp, H - 34 * dp, m100 + 16 * dp, 24 * dp); c.fillStyle = '#f3e7cf'; c.fillRect(20 * dp, H - 20 * dp, m100, 3 * dp); c.font = `700 ${10 * dp}px system-ui`; c.textAlign = 'left'; c.fillText('100 m', 20 * dp, H - 27 * dp);
+    c.fillStyle = '#c0392b'; c.beginPath(); c.arc(W / 2, 30 * dp, 13 * dp, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = `900 ${12 * dp}px system-ui,sans-serif`; c.textAlign = 'center'; c.fillText('N', W / 2, 31 * dp);
+    const unit = z * 31.25 > 160 * dp ? 100 : z * 31.25 > 40 * dp ? 500 : 1000, mpx = unit / CS * z; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(12 * dp, H - 34 * dp, mpx + 16 * dp, 24 * dp); c.fillStyle = '#f3e7cf'; c.fillRect(20 * dp, H - 20 * dp, mpx, 3 * dp); c.font = `700 ${10 * dp}px system-ui`; c.textAlign = 'left'; c.fillText(unit >= 1000 ? '1 km' : unit + ' m', 20 * dp, H - 27 * dp);
+    const PN = ATLAS.placeName(Math.round(G.p.x / CS), Math.round(G.p.z / CS)); box.querySelector('.bmt').innerHTML = (PN.n || 'Mappa') + '<small>' + (PN.sub ? PN.sub + ' · ' : '') + 'colorato: esplorato · grigio: da scoprire</small>';
   }
   function show() { if (!G) return; open = true; wasP = S.paused; S.paused = true; vx = G.p.x / CS; vz = G.p.z / CS; box.hidden = false; draw(); }
   function hide() { open = false; box.hidden = true; S.paused = wasP; }
   const ptr = new Map(); let pd0 = 0, zm0 = zm;
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pd0 = Math.hypot(a[0] - b[0], a[1] - b[1]); zm0 = zm; } });
-  cv.addEventListener('pointermove', e => { const q = ptr.get(e.pointerId); if (!q) return; if (ptr.size === 1) { vx -= (e.clientX - q[0]) / zm; vz -= (e.clientY - q[1]) / zm; } ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 2) { const [a, b] = [...ptr.values()]; zm = Math.max(3, Math.min(40, zm0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / (pd0 || 1))); } draw(); });
+  cv.addEventListener('pointermove', e => { const q = ptr.get(e.pointerId); if (!q) return; if (ptr.size === 1) { vx -= (e.clientX - q[0]) / zm; vz -= (e.clientY - q[1]) / zm; } ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 2) { const [a, b] = [...ptr.values()]; zm = Math.max(1.2, Math.min(40, zm0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / (pd0 || 1))); } draw(); });
   const up = e => { ptr.delete(e.pointerId); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', e => { zm = Math.max(3, Math.min(40, zm * (e.deltaY < 0 ? 1.15 : .87))); draw(); e.preventDefault(); }, { passive: false });
+  cv.addEventListener('wheel', e => { zm = Math.max(1.2, Math.min(40, zm * (e.deltaY < 0 ? 1.15 : .87))); draw(); e.preventDefault(); }, { passive: false });
   box.querySelector('.bmb').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; SFX.click && SFX.click(); if (b.dataset.b === 'x') hide(); else if (b.dataset.b === 'me') { vx = G.p.x / CS; vz = G.p.z / CS; draw(); } else if (b.dataset.b === 'leg') { hide(); mapLegend(); } });
-  box.querySelector('.bmz').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; zm = Math.max(3, Math.min(40, zm * (b.dataset.b === 'in' ? 1.4 : 1 / 1.4))); draw(); });
+  box.querySelector('.bmz').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; zm = Math.max(1.2, Math.min(40, zm * (b.dataset.b === 'in' ? 1.4 : 1 / 1.4))); draw(); });
   addEventListener('resize', draw);
   return { open: show, close: hide, draw, get isOpen() { return open; } };
 })();
@@ -3089,7 +3199,7 @@ function clearWorld() { clearCars(); if (hero && hero.g) hero.g.visible = true;
 function goLandscape() { try { if (!matchMedia('(pointer:coarse)').matches || document.fullscreenElement || !document.documentElement.requestFullscreen) return; document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (_) {} }
 function begin(g) { goLandscape();
   const keepB = (g.builds || []).slice(); // clearWorld svuota la lista se g è la partita in corso (rinascita): la base non va persa
-  clearWorld(); G = g; G.builds = keepB; S.cave = null; if (G.cave) { G.p.x = G.cave.rx; G.p.z = G.cave.rz; G.cave = null; } fitInv(); S.dead = false; S.search = null; S.sneak = false; $('bSneak').setAttribute('aria-pressed', 'false');
+  clearWorld(); G = g; G.builds = keepB; S.cave = null; if (G.cave) { G.p.x = G.cave.rx; G.p.z = G.cave.rz; G.cave = null; } { const pcx = Math.round(G.p.x / CS), pcz = Math.round(G.p.z / CS); if (ATLAS.wet(pcx, pcz) || !ATLAS.inB(pcx, pcz)) { const [dx, dz] = ATLAS.dry(Math.max(ATLAS.B.cx0, Math.min(ATLAS.B.cx1, pcx)), Math.max(ATLAS.B.cz0, Math.min(ATLAS.B.cz1, pcz))); G.p.x = dx * CS; G.p.z = dz * CS; } } fitInv(); S.dead = false; S.search = null; S.sneak = false; $('bSneak').setAttribute('aria-pressed', 'false');
   G.eq.polso = G.eq.polso || null; G.npcGone = G.npcGone || {}; G.followers = G.followers || []; G.xp = G.xp || 0; G.lvl = G.lvl || 0; G.sk = G.sk || {}; if (!G.seen) { G.seen = {}; for (const s2 of [...G.inv, ...Object.values(G.eq)]) if (s2) G.seen[s2.id] = 1; }
   refreshHero(); for (const b of G.builds.slice()) addBuild(b); syncBuilds();
   for (const f of G.followers) if (f.type === 'trait') { f.type = 'civ'; f.betrayT = null; }
@@ -3123,14 +3233,13 @@ loadAssets(f => { $('loadMsg').textContent = 'Carico i modelli… ' + Math.round
 /* ================= MONDO VIVO: nomi, cartelli, cartelloni, luoghi tra un paese e l'altro ================= */
 const TOWNS = ['Valbruna', 'Montefosco', 'Borgorotto', 'Castelvecchio', 'Pianosecco', 'Roccasalda', 'San Ferdinando', 'Villanera', 'Pontelungo', 'Fontechiara', 'Collealto', 'Poggioverde', 'Torremara', 'Pratobello', 'Acquaviva', 'Serralunga', 'Casalfreddo', 'Campodoro', 'Rivalta', 'Sassonero', 'Montecupo', 'Lagoscuro', 'Vallerana', 'Borgofranco', 'Castelnuovo', 'Pietralba', 'Malvento', 'Santa Brigida', 'San Rocco', 'Ripalta', 'Cerreto', 'Fossombra', 'Monteferro', 'Valdicorte', 'Boscorotto', 'Ventoso', 'Terranera', 'Cardeto', 'Selvapiana', 'Morrovalle'];
 function townName(ix, iz) { return TOWNS[(hi(ix, iz, G.seed + 5) >>> 0) % TOWNS.length]; }
+/* avviso quando cambi zona della mappa: Bosco Nero, Palude Morta, territorio di una fazione… */
+function regionTick(pcx, pcz, inTown) { if (inTown || S.cave) return; const P = ATLAS.placeName(pcx, pcz), k = P.n + '|' + P.sub; if (k === S.regK) { S.regT = 0; return; } S.regT = (S.regT || 0) + 1; if (S.regT < 3 && S.regK) return; const first = S.regK == null; S.regK = k; S.regT = 0; if (first) return; G.regV = G.regV || {}; const nw = !G.regV[P.n]; G.regV[P.n] = 1; toast((nw ? '🗺️ ' : '') + P.n + (P.sub ? ' · ' + P.sub : ''), nw ? '#ffd36a' : '#c9c0aa'); if (nw) gainXP(5, G.p.x, G.p.z); }
 const fmtDist = d => d >= 950 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.max(50, Math.round(d / 50) * 50) + ' m';
 // il prossimo paese lungo una strada principale, nella direzione (dx,dz)
 function nextTown(cx, cz, dx, dz) {
-  for (let k = 1; k <= 5; k++) {
-    const ix = dx ? (dx > 0 ? Math.floor(cx / SG) + k : Math.ceil(cx / SG) - k) : Math.round(cx / SG), iz = dz ? (dz > 0 ? Math.floor(cz / SG) + k : Math.ceil(cz / SG) - k) : Math.round(cz / SG);
-    const t = settle(ix, iz); if (t) return { n: townName(ix, iz), d: Math.abs(dx ? ix * SG - cx : iz * SG - cz) * CS, t };
-  }
-  return null;
+  let best = null, bd = 1e9; for (const t of ATLAS.TOWNS) { const vx = t.cx - cx, vz = t.cz - cz, d = Math.hypot(vx, vz); if (d < 1.5 || d > 170) continue; if ((vx * dx + vz * dz) / d < .55) continue; if (d < bd) { bd = d; best = t; } }
+  return best ? { n: best.n, d: bd * CS, t: best.t } : null;
 }
 const TXM = new Map(), SIGNBACK = SM({ color: L('#8a9096') });
 function textMat(key, w, h, draw) { if (TXM.has(key)) return TXM.get(key); const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; const m = SM({ map: t, roughness: .85 }); TXM.set(key, m); return m; }
@@ -3193,6 +3302,7 @@ const POI_IC = { incidente: '!', campeggio: '⛺', pozzo: '💧', frutteto: '�
 const POI_SMOKE = { elicottero: 1, incidente: 1, autofumo: 1 };
 const POI_GRAF = { pozzo: 'ACQUA PULITA', campeggio: 'CAMPO - SCORTE', frutteto: 'FRUTTA', elicottero: 'ELICOTTERO! ARMI', torre: 'TORRE: SI VEDE TUTTO', chiesa: 'RIFUGIO IN CHIESA', antenna: 'ANTENNA', campi: 'CAMPI: NASCONDETEVI NEL MAIS', pontile: 'BARCA AL LAGO' };
 function poiAt(cx, cz) {
+  if (FACT_AT.has(cx + ',' + cz) || DUNG_AT.has(cx + ',' + cz) || ATLAS.wet(cx, cz)) return null;
   if (Math.abs(cx) + Math.abs(cz) <= 2 || (cx === ROCCA.cx && cz === ROCCA.cz) || (cx === DEPOT.cx && cz === DEPOT.cz)) return null;
   const b = biomeOf(cx, cz); if (b === 'town') return null;
   const rX = roadX(cx, cz), rZ = roadZ(cx, cz); if (rX && rZ) return null;
@@ -3413,16 +3523,16 @@ function roadFeat(ch, cx, cz, ok, occ, rX, rZ, r) {
     for (const [dx, dz] of dirs) { const T2 = nextTown(cx, cz, dx, dz); if (!T2) continue; const ry = Math.atan2(dx, dz) - PI / 2, tx2 = T2.n + '  ' + fmtDist(T2.d), nx = Math.sin(ry) * .03, nz = Math.cos(ry) * .03; plane(ch, roadSignMat(tx2, '➜'), 2, .5, x + dx + nx, y, z + dz + nz, ry); plane(ch, roadSignMat(tx2, '⬅'), 2, .5, x + dx - nx, y, z + dz - nz, ry + PI); y -= .55; }
     return;
   }
-  const along = rX, m2 = mod(along ? cx : cz, SG);
+  const along = rX, crs = k => { const a = along ? cx + k : cx, b = along ? cz : cz + k; return roadX(a, b) && roadZ(a, b); }, m2 = crs(-2) && !crs(-1) && !crs(0) ? 2 : crs(2) && !crs(1) && !crs(0) ? -2 : 0;
   // cartello col nome del paese all'ingresso
   for (const s of [-1, 1]) {
     const nx = along ? cx + s : cx, nz = along ? cz : cz + s; if (!settlementAt(nx, nz) || settlementAt(cx, cz)) continue;
-    const ix = Math.round(nx / SG), iz = Math.round(nz / SG), x = along ? ox + s * 11 : ox - 4.2, z = along ? oz - 4.2 : oz + s * 11;
+    const TW = ATLAS.town(nx, nz), x = along ? ox + s * 11 : ox - 4.2, z = along ? oz - 4.2 : oz + s * 11;
     post(x - (along ? 0 : .7), z - (along ? .7 : 0), 2.2); post(x + (along ? 0 : .7), z + (along ? .7 : 0), 2.2);
-    const ry = along ? (s > 0 ? -PI / 2 : PI / 2) : (s > 0 ? PI : 0); both(townSignMat(townName(ix, iz)), 2, .62, x, 1.9, z, ry);
+    const ry = along ? (s > 0 ? -PI / 2 : PI / 2) : (s > 0 ? PI : 0); both(townSignMat(TW.n), 2, .62, x, 1.9, z, ry);
   }
   // cartelli con distanze appena fuori dagli incroci
-  if (m2 === 2 || m2 === SG - 2) {
+  if (m2) {
     const s = m2 === 2 ? 1 : -1, T2 = nextTown(cx, cz, along ? s : 0, along ? 0 : s), T3 = nextTown(cx, cz, along ? -s : 0, along ? 0 : -s);
     const x = along ? ox : ox + 4.4 * s, z = along ? oz + 4.4 * s : oz;
     post(x, z, 2.6);
@@ -3465,7 +3575,7 @@ function towerView(P) {
   G.poi = G.poi || {}; let n = 0; const names = [];
   for (const Q of poiNear(8)) { if (Q.id === P.id || G.poi[Q.id] === 'f') continue; if (G.poi[Q.id] !== 'k') { G.poi[Q.id] = 'k'; n++; } }
   const pcx = Math.round(G.p.x / CS), pcz = Math.round(G.p.z / CS); G.townsK = G.townsK || {};
-  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const ix = Math.round(pcx / SG) + i, iz = Math.round(pcz / SG) + j; if (settle(ix, iz) && Math.hypot(ix * SG - pcx, iz * SG - pcz) < 13) { const k = ix + ',' + iz; if (!G.townsK[k]) { G.townsK[k] = 1; names.push(townName(ix, iz)); } } }
+  for (const t of ATLAS.TOWNS) if (Math.hypot(t.cx - pcx, t.cz - pcz) < 40 && !G.townsK[t.n]) { G.townsK[t.n] = 1; names.push(t.n); }
   S.tower = 6; SFX.levelup(); gainXP(10, G.p.x, G.p.z);
   toast(n || names.length ? 'Dalla torre vedi ' + (n ? n + ' luoghi' : '') + (n && names.length ? ' e ' : '') + (names.length ? names.join(', ') : '') + '. Segui i ? sulla mappa' : 'Dalla torre non vedi niente di nuovo', '#ffd36a');
   save();
@@ -3494,8 +3604,9 @@ function worldTick(dt) {
   for (const k in evObjs) { const o = evObjs[k]; if (!o.arrow) continue; const c = G.cont[o.cont.id] || [], show = o.ev && o.ev.bag ? c.some(x => x) : c.some(x => x && x.id === 'smartwatch'); o.arrow.ag.visible = o.arrow.ring.visible = show; if (show) { o.arrow.ag.position.y = 2.1 + Math.abs(Math.sin(t * 3)) * .6; o.arrow.ag.rotation.y = t * 1.5; o.arrow.ring.material.opacity = .35 + Math.sin(t * 4) * .2; } }
   S.wT = (S.wT || 0) - dt; if (S.wT > 0) return; S.wT = 1;
   // ingresso in un paese
-  const pcx = Math.round(p.x / CS), pcz = Math.round(p.z / CS), st = settlementAt(pcx, pcz), tk = st ? Math.round(pcx / SG) + ',' + Math.round(pcz / SG) : null;
-  if (tk !== S.townK) { S.townK = tk; if (tk) { const [ix, iz] = tk.split(',').map(Number), nm = townName(ix, iz); G.townsV = G.townsV || {}; if (!G.townsV[tk]) { G.townsV[tk] = 1; toast((st === 'city' ? 'Città di ' : 'Paese di ') + nm + ' — prima volta qui', '#ffd36a'); gainXP(10, p.x, p.z); } else toast('Bentornato a ' + nm, '#c9c0aa'); } }
+  const pcx = Math.round(p.x / CS), pcz = Math.round(p.z / CS), TW = ATLAS.town(pcx, pcz), st = TW && TW.t, tk = TW ? TW.n : null;
+  regionTick(pcx, pcz, tk);
+  if (tk !== S.townK) { S.townK = tk; if (tk) { const nm = tk; G.townsV = G.townsV || {}; if (!G.townsV[tk]) { G.townsV[tk] = 1; toast((st === 'city' ? 'Città di ' : 'Paese di ') + nm + ' — prima volta qui', '#ffd36a'); gainXP(10, p.x, p.z); } else toast('Bentornato a ' + nm, '#c9c0aa'); } }
   // luoghi vicini: scoperta e zombie di guardia
   G.guard = G.guard || {};
   for (const ch of chunks.values()) { const P = ch.poi; if (!P) continue; const d = Math.hypot(P.x - p.x, P.z - p.z);
@@ -3985,6 +4096,55 @@ function genRocca(ch, occ) {
   // le guardie
   for (const [id, name, x, z, rot] of [['roccaCapo', 'Il Capo', ROCCA.x, ROCCA.z + 4, 0], ['roccaGuardia', 'Guardia Tommaso', ROCCA.gx + 1.6, Z1 - 1.6, PI]]) if (!npcs.some(q => q.id === id)) { const n = spawnNpc({ id, chunk: ch.cx + ',' + ch.cz, type: 'guard', name, x, z, hx: x, hz: z, rot, weapon: id === 'roccaGuardia' ? 'lancia' : null }); if (n) n.rot = rot; }
 }
+/* --- basi delle fazioni: recinto, cancello a sud, cartello, tende, fuoco, bandiera e qualche abitante --- */
+const BASE_STYLE = { guarnigione: { wall: 'metal', c: '#6a7060', tent: ['#5a6a3a', '#6a7048'] }, corvi: { wall: 'logs', c: '#5a3a28', tent: ['#3a2a22', '#7a2a22'] }, cenere: { wall: 'logs', c: '#4a3a40', tent: ['#4a3050', '#2a2228'] },
+  porto: { wall: 'planks', c: '#7a6a50', tent: ['#3a6a8a', '#d8d0c0'] }, varena: { wall: 'planks', c: '#8a6a48', tent: ['#c87a3a', '#6a7a4a'] }, kronos: { wall: 'concrete', c: '#d8dce0', tent: ['#e8ecf0', '#b8c4cc'] } };
+const FACT_NAMES = { guarnigione: ['Sergente Bassi', 'Caporale Neri', 'Soldato Riva', 'Tenente Orsi'], corvi: ['Corvo Nero', 'Becco', 'Artiglio', 'Spina'], cenere: ['Fratello Cinereo', 'Sorella Polvere', 'Il Devoto', 'Il Penitente'],
+  porto: ['Capitano Russo', 'Marta la pescatrice', 'Gino del molo', 'Rosa delle reti'], varena: ['Tetto', 'Gabbiano', 'Lince', 'Volpe'], kronos: ['Dottoressa Ferri', 'Dottor Vianello', 'Assistente Moro', 'Guardia Kronos'] };
+const FACT_GOODS = { guarnigione: [['munizioni', 8], ['medkit', 1], ['bende', 3], ['metallo', 4]], porto: [['pesce', 3], ['acqua', 3], ['cibo', 3], ['stoffa', 4]], varena: [['bende', 3], ['chiodi', 8], ['pile', 2], ['stoffa', 3]], kronos: [['medkit', 2], ['pile', 3], ['bende', 4]] };
+function genBase(ch, f, occ) {
+  const st = BASE_STYLE[f.k], x = ch.ox, z = ch.oz, HW = 11, b = buckets(), R2 = rng(hi(ch.cx, ch.cz, 4243)); occ.push({ x, z, hx: HW + 2, hz: HW + 2 });
+  const X0 = x - HW, X1 = x + HW, Z0 = z - HW, Z1 = z + HW, GW = 2.2;
+  const wallSeg = (ax, fixed, a0, a1) => { const len = a1 - a0; if (len <= .1) return; const mid = (a0 + a1) / 2, h = st.wall === 'concrete' ? 3.2 : 3;
+    if (st.wall === 'logs') for (let v = a0; v <= a1; v += .46) { const hh = h + R2() * .5; b.add('vm', part(Cy(.22, .24, hh, 7), R2() < .5 ? '#6a4a2a' : '#5a3e24', ax === 'x' ? v : fixed, hh / 2, ax === 'x' ? fixed : v)); if (R2() < .5) b.add('vm', part(Co(.24, .5, 7), '#7a5a3a', ax === 'x' ? v : fixed, hh + .25, ax === 'x' ? fixed : v)); }
+    else { const col = st.wall === 'metal' ? '#7a7e76' : st.wall === 'concrete' ? '#d0d4d6' : '#8a6a44'; const n = Math.ceil(len / 2); for (let i = 0; i < n; i++) { const s0 = a0 + i * len / n, s1 = s0 + len / n, m2 = (s0 + s1) / 2, hh = h - (st.wall === 'concrete' ? 0 : R2() * .5), tint = st.wall === 'metal' ? ['#7a7e76', '#6a6e62', '#8a6a4a'][(R2() * 3) | 0] : col;
+      b.add('vm', part(Bx(ax === 'x' ? len / n - .05 : .18, hh, ax === 'x' ? .18 : len / n - .05), tint, ax === 'x' ? m2 : fixed, hh / 2, ax === 'x' ? fixed : m2)); }
+      if (st.wall !== 'concrete') for (let v = a0; v <= a1 + .01; v += len / Math.ceil(len / 2)) b.add('vm', part(Bx(.22, h + .3, .22), '#4a3a2a', ax === 'x' ? v : fixed, (h + .3) / 2, ax === 'x' ? fixed : v)); }
+    ch.col.push(ax === 'x' ? { t: 'b', x: mid, z: fixed, hw: len / 2, hd: .4 } : { t: 'b', x: fixed, z: mid, hw: .4, hd: len / 2 }); };
+  wallSeg('x', Z0, X0, X1); wallSeg('z', X0, Z0, Z1); wallSeg('z', X1, Z0, Z1); wallSeg('x', Z1, X0, x - GW); wallSeg('x', Z1, x + GW, X1);
+  // torrette ai lati del cancello e architrave col nome
+  for (const sx of [-1, 1]) { const tx = x + sx * (GW + .9), tz = Z1; for (const [a, c] of [[-.7, -.7], [.7, -.7], [-.7, .7], [.7, .7]]) b.add('vm', part(Bx(.2, 4.6, .2), '#4a3a2a', tx + a, 2.3, tz + c)); b.add('vm', part(Bx(1.9, .12, 1.9), '#5a4632', tx, 4.2, tz)); }
+  b.add('vm', part(Bx(GW * 2 + 2.4, .3, .3), '#4a3a2a', x, 4.1, Z1));
+  // dentro: tende o baracche, casse, fuoco, bandiera
+  const tent = (tx, tz, ry, c) => b.add('vm', part(Cy(1.3, 1.3, 2.8, 3), c, tx, .66, tz, 0, ry, PI / 2, 1, 1, .9));
+  if (f.k === 'kronos' || f.k === 'guarnigione') { for (const [hx, hz] of [[x - 6, z - 6], [x + 6, z - 6]]) { b.add('vm', part(Bx(5, 2.8, 3.6), st.tent[0], hx, 1.4, hz)); b.add('vm', part(Bx(5.4, .15, 4), '#5a5a58', hx, 2.85, hz)); ch.col.push({ t: 'b', x: hx, z: hz, hw: 2.5, hd: 1.8 }); } }
+  else { tent(x - 6, z - 6, .2, st.tent[0]); tent(x + 6.5, z - 5, -.3, st.tent[1]); tent(x - 7, z + 3, 1.4, st.tent[(R2() * 2) | 0]); }
+  b.add('vm', part(Cy(.07, .07, 7, 6), '#9a9a96', x + 3, 3.5, z + 2)); b.add('vm', part(Bx(1.6, 1, .05), f.col, x + 3.82, 6.4, z + 2));
+  ch.group.add(bucketGroup(b, ch));
+  const sm = textMat('base_' + f.k, 512, 128, (c, w, h) => { c.fillStyle = '#2a1e14'; c.fillRect(0, 0, w, h); c.strokeStyle = f.col; c.lineWidth = 10; c.strokeRect(8, 8, w - 16, h - 16); c.fillStyle = '#f3e7cf'; c.font = '900 58px Impact,system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(f.n.toUpperCase(), w / 2, h / 2 + 4); });
+  plane(ch, sm, 4.6, 1.15, x, 4.9, Z1 + .2, 0);
+  addFire(ch, x - 1.5, z + 1.5);
+  if (f.k === 'porto' || f.k === 'varena' || f.k === 'guarnigione') { const id = 'fb_' + f.k; ch.conts.push({ id, k: 'militare', x: x + 7, z: z + 6, ix: x + 7, iz: z + 7, crate: placeCrate(ch.group, x + 7, z + 6, .2, f.k === 'guarnigione' ? 'r' : 'g', id) }); }
+  // abitanti
+  G.npcGone = G.npcGone || {}; const NN = FACT_NAMES[f.k], hostile = f.npc === 'bandit';
+  const spots = [[x, Z1 - 1.8, PI], [x - 4, z, 0], [x + 4.5, z - 1, 1], [x - 2, z - 6, 2]];
+  spots.slice(0, hostile ? 4 : 3).forEach(([nx, nz, rot], i) => { const id = 'f_' + f.k + i; if (G.npcGone[id] || npcs.some(q => q.id === id)) return;
+    const n = spawnNpc({ id, chunk: ch.cx + ',' + ch.cz, type: hostile ? 'bandit' : 'guard', kind: f.npc === 'civ' && NPC_KIND.civ ? NPC_KIND.civ.filter(k => ASSETS.chars[k])[i % 3] : undefined, name: NN[i], x: nx, z: nz, hx: nx, hz: nz, rot, fac: f.k, weapon: hostile ? (i % 2 ? 'chiodata' : 'mazza') : f.k === 'guarnigione' ? 'lancia' : null, inv: hostile ? [] : (FACT_GOODS[f.k] || []).map(([id2, k]) => ({ id: id2, n: k })) });
+    if (n) n.rot = rot; });
+  ch.fbase = f;
+}
+function factionTalk(n) {
+  const f = ATLAS.FACT.find(q => q.k === n.fac); G.facMet = G.facMet || {}; const first = !G.facMet[f.k]; G.facMet[f.k] = 1;
+  const L2 = { guarnigione: ['Qui comanda l\'esercito. Se vuoi munizioni, le paghi. Niente risse dentro il recinto.', 'Teniamo la strada per la Base Echo. Là dentro c\'è roba che non dovresti toccare.'],
+    porto: ['Benvenuto alla Lega del Porto! Pesce fresco, acqua pulita, stoffa: si commercia, non si spara.', 'Le barche escono all\'alba. Il faro sull\'isola però è pieno di quelle cose.'],
+    varena: ['Giù in strada si muore. Noi viviamo sui tetti di Varena: da lassù li vedi arrivare.', 'L\'ospedale San Lazzaro? Ci sono medicine, ma è un nido.'],
+    kronos: ['(Ti scruta da dietro una mascherina) Non dovresti essere qui. Ma visto che ci sei… abbiamo bisogno di campioni.', 'Il virus non è nato per caso. Più di così non posso dirti. Non ancora.'] }[f.k] || ['…'];
+  const txt = (first ? f.n + ': ' + f.sub + '.\n' : '') + L2[(G.t / 97 | 0) % L2.length];
+  const ops = []; if (n.inv && n.inv.length) ops.push({ t: '🔁 Scambiamo?', f: () => tradeMenu(n) }); ops.push({ t: 'Ciao', f: dlgClose });
+  return dlgShow(n, txt, ops);
+}
+function genDungeonSign(ch, d, x, z) { const sm = textMat('dg_' + d.i, 512, 160, (c, w, h) => { c.fillStyle = '#1e1612'; c.fillRect(0, 0, w, h); c.strokeStyle = '#a82a22'; c.lineWidth = 10; c.strokeRect(8, 8, w - 16, h - 16); c.fillStyle = '#f3e7cf'; c.font = '900 50px Impact,system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(d.n.toUpperCase(), w / 2, 62); c.fillStyle = '#ffcf4a'; c.font = '900 40px system-ui,sans-serif'; c.fillText('★'.repeat(d.st) + '☆'.repeat(5 - d.st), w / 2, 118); });
+  const b = buckets(); b.add('vm', part(Bx(.16, 2.4, .16), '#4a3a2a', x - 1.1, 1.2, z)); b.add('vm', part(Bx(.16, 2.4, .16), '#4a3a2a', x + 1.1, 1.2, z)); ch.group.add(bucketGroup(b, ch)); plane(ch, sm, 2.6, .82, x, 2.1, z + .1, 0); const back = plane(ch, sm, 2.6, .82, x, 2.1, z - .1, PI); void back; }
 function setGate(ch, closed) { const R2 = ch.rocca; if (!R2) return; R2.doors.forEach((d, i) => d.rotation.y = closed ? 0 : (i ? -1 : 1) * 1.6); const k = ch.col.indexOf(R2.gate); if (closed && k < 0) ch.col.push(R2.gate); if (!closed && k >= 0) ch.col.splice(k, 1); }
 
 /* --- la scena: ti cacciano con un calcio --- */
@@ -4209,6 +4369,7 @@ function pageTick() {
 }
 // Tommaso e il Capo parlano in base al capitolo
 function guardTalk(n) {
+  if (n.fac) return factionTalk(n);
   const C = storyCh(), sf = SF();
   if (n.id === 'roccaGuardia') {
     if (G.story && G.story.end) return dlgShow(n, G.story.end === 'rivolta' ? 'Capo, cosa ci serve oggi? Ho messo da parte qualcosa per te.' : 'Bentornato, cittadino. Ora le tasse le paghi anche tu, eh!', [{ t: '🔁 Scambiamo?', f: () => { n.inv = n.inv && n.inv.length ? n.inv : [{ id: 'munizioni', n: 6 }, { id: 'medkit', n: 1 }, { id: 'tanica', n: 1 }, { id: 'cibo', n: 3 }]; tradeMenu(n); } }, { t: 'Ciao', f: dlgClose }]);
@@ -4896,7 +5057,7 @@ const FX = (() => {
 LOOT.cave = { n: 'Cassa rossa della grotta', empty: 0, t: [['pompa', 1, 1, .06], ['cecchino', 1, 1, .03], ['lingotto', 1, 2, .5], ['metallo', 2, 4, .6], ['munizioni', 3, 8, .45], ['medkit', 1, 1, .35], ['pile', 1, 2, .3], ['torcia', 1, 3, .4], ['pistola', 1, 1, .08], ['fucile', 1, 1, .04], ['giubbotto', 1, 1, .06], ['elmetto', 1, 1, .08]] };
 CRATE_OF.cave = 'r'; BOOKLOOT.cave = [['fabbro', .08], ['scasso', .05], ['caccia', .04]];
 const CAVE_BASE = 1300, CELL = 4, CN = 8;
-const caveAt = (cx, cz) => { if (Math.hypot(cx, cz) < 1.5 || biomeOf(cx, cz) === 'town' || biomeOf(cx, cz) === 'lake') return false; return ((hi(cx, cz, G.seed + 717) >>> 0) % 100) < 11; };
+const caveAt = (cx, cz) => { if (DUNG_AT.has(cx + ',' + cz)) return true; if (ATLAS.wet(cx, cz) || FACT_AT.has(cx + ',' + cz) || Math.hypot(cx, cz) < 1.5 || biomeOf(cx, cz) === 'town' || biomeOf(cx, cz) === 'lake') return false; return ((hi(cx, cz, G.seed + 717) >>> 0) % 100) < 11; };
 // ingresso in superficie: rocce grandi attorno a un buco nero
 function caveEntrance(ch, x, z, rot) {
   const b = buckets(), R = rng(hi(ch.cx, ch.cz, 55)), s = Math.sin(rot), c = Math.cos(rot), L = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
@@ -4906,7 +5067,8 @@ function caveEntrance(ch, x, z, rot) {
   { const [px, pz] = L(0, .35); b.add('vm', part(Bx(2.6, .06, 1.2), '#2a241e', px, .03, pz, 0, rot)); }
   ch.group.add(bucketGroup(b, ch));
   for (let i = 0; i < 9; i++) { const a = -1.3 + i * .32, [px, pz] = L(Math.sin(a) * 2.6, -Math.cos(a) * 1.4 - .6); ch.col.push({ t: 'c', x: px, z: pz, r: 1 }); }
-  const [ix, iz] = L(0, .9), id = 'cv' + ch.cx + ',' + ch.cz;
+  const DG = DUNG_AT.get(ch.cx + ',' + ch.cz), [ix, iz] = L(0, .9), id = DG ? DG.id : 'cv' + ch.cx + ',' + ch.cz;
+  if (DG) { const [sx, sz] = L(2.6, 1.6); genDungeonSign(ch, DG, sx, sz); }
   ch.ints.push({ k: 'cave', x: ix, z: iz, r: .6, id, ex: ix + s * 1.2, ez: iz + c * 1.2 });
   ch.caveE = { x, z, id };
 }
@@ -4970,6 +5132,7 @@ function enterCave(it, lvl = 1, back) {
   // zombie nelle sale lontane, uno grosso in fondo
   const cand = ch.far.slice(0, 8); cand.forEach(([i, j], n) => { const x = ch.ox - CS / 2 + CELL / 2 + i * CELL, z = ch.oz - CS / 2 + CELL / 2 + j * CELL; spawnZombie(x + (RND() - .5), z + (RND() - .5), 'idle', n === 0 || (lvl > 1 && n === 4) ? 'brute' : n % 3 === 1 ? 'crawler' : 'normal'); });
   if (lvl > 1) { const ex = ch.far.slice(8, 11); ex.forEach(([i, j]) => spawnZombie(ch.ox - CS / 2 + CELL / 2 + i * CELL, ch.oz - CS / 2 + CELL / 2 + j * CELL, 'idle', 'normal')); }
+  const DG = ATLAS.DUNG.find(d => d.id === it.id); if (DG) { const ex = ch.far.slice(11, 11 + DG.st * 2); ex.forEach(([i, j], n) => spawnZombie(ch.ox - CS / 2 + CELL / 2 + i * CELL, ch.oz - CS / 2 + CELL / 2 + j * CELL, 'idle', DG.st >= 4 && n === 0 ? 'brute' : 'normal')); G.dgV = G.dgV || {}; if (!G.dgV[DG.id] && lvl === 1) { G.dgV[DG.id] = 1; gainXP(15 * DG.st, G.p.x, G.p.z); } toast('💀 ' + DG.n + ' ' + '★'.repeat(DG.st) + (lvl > 1 ? ' · livello 2' : ''), '#ff8a6a'); save(); return; }
   SFX.door && SFX.door(); toast(lvl > 1 ? 'Livello 2: più buio, più zombie, bottino migliore' : back ? 'Di nuovo al primo livello' : 'Sei sotto terra. Tieni la torcia accesa e non fare rumore.', '#ffd36a');
   if (!G.tipCave) { G.tipCave = 1; tipNote('Grotte: casse rosse rare e vene di ferro da scavare col piccone. L\'uscita è la luce da dove sei entrato.', '#ffd36a'); }
   save();
@@ -5090,6 +5253,6 @@ function comRender() {
 { const hb = document.getElementById('bCom'); if (hb) hb.onclick = () => openCom(); }
 /*</com>*/
 
-window.ZM = { FLIPS, SPLAT, BMAP, barrNeeds, barrHouseDlg, startBarrHouse, finishBarrHouse, drawPlan, ensureWatch,  saveFollowers, openCom, comTurn, comDay, comFound, comMembers, store,  caveLevel, spawnFeast, feasts, tapWorld, favorTick, npcDie, dropBag, shelterFor, toScreen, corpses: () => corpses, killZombie, followerMenu, enterCave, exitCave, buildCave, caveAt, hero, camOcc, camInHouse, startBuild, stopBuild, furnMenu, furnTick, syncBuilds, camInHouse, TREEHID, TM, roadX, roadZ, spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { ATLAS, biomeOf, FLIPS, SPLAT, BMAP, barrNeeds, barrHouseDlg, startBarrHouse, finishBarrHouse, drawPlan, ensureWatch,  saveFollowers, openCom, comTurn, comDay, comFound, comMembers, store,  caveLevel, spawnFeast, feasts, tapWorld, favorTick, npcDie, dropBag, shelterFor, toScreen, corpses: () => corpses, killZombie, followerMenu, enterCave, exitCave, buildCave, caveAt, hero, camOcc, camInHouse, startBuild, stopBuild, furnMenu, furnTick, syncBuilds, camInHouse, TREEHID, TM, roadX, roadZ, spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }

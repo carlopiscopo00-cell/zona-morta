@@ -2,14 +2,13 @@
 /* ================= MONDO VIVO: nomi, cartelli, cartelloni, luoghi tra un paese e l'altro ================= */
 const TOWNS = ['Valbruna', 'Montefosco', 'Borgorotto', 'Castelvecchio', 'Pianosecco', 'Roccasalda', 'San Ferdinando', 'Villanera', 'Pontelungo', 'Fontechiara', 'Collealto', 'Poggioverde', 'Torremara', 'Pratobello', 'Acquaviva', 'Serralunga', 'Casalfreddo', 'Campodoro', 'Rivalta', 'Sassonero', 'Montecupo', 'Lagoscuro', 'Vallerana', 'Borgofranco', 'Castelnuovo', 'Pietralba', 'Malvento', 'Santa Brigida', 'San Rocco', 'Ripalta', 'Cerreto', 'Fossombra', 'Monteferro', 'Valdicorte', 'Boscorotto', 'Ventoso', 'Terranera', 'Cardeto', 'Selvapiana', 'Morrovalle'];
 function townName(ix, iz) { return TOWNS[(hi(ix, iz, G.seed + 5) >>> 0) % TOWNS.length]; }
+/* avviso quando cambi zona della mappa: Bosco Nero, Palude Morta, territorio di una fazione… */
+function regionTick(pcx, pcz, inTown) { if (inTown || S.cave) return; const P = ATLAS.placeName(pcx, pcz), k = P.n + '|' + P.sub; if (k === S.regK) { S.regT = 0; return; } S.regT = (S.regT || 0) + 1; if (S.regT < 3 && S.regK) return; const first = S.regK == null; S.regK = k; S.regT = 0; if (first) return; G.regV = G.regV || {}; const nw = !G.regV[P.n]; G.regV[P.n] = 1; toast((nw ? '🗺️ ' : '') + P.n + (P.sub ? ' · ' + P.sub : ''), nw ? '#ffd36a' : '#c9c0aa'); if (nw) gainXP(5, G.p.x, G.p.z); }
 const fmtDist = d => d >= 950 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.max(50, Math.round(d / 50) * 50) + ' m';
 // il prossimo paese lungo una strada principale, nella direzione (dx,dz)
 function nextTown(cx, cz, dx, dz) {
-  for (let k = 1; k <= 5; k++) {
-    const ix = dx ? (dx > 0 ? Math.floor(cx / SG) + k : Math.ceil(cx / SG) - k) : Math.round(cx / SG), iz = dz ? (dz > 0 ? Math.floor(cz / SG) + k : Math.ceil(cz / SG) - k) : Math.round(cz / SG);
-    const t = settle(ix, iz); if (t) return { n: townName(ix, iz), d: Math.abs(dx ? ix * SG - cx : iz * SG - cz) * CS, t };
-  }
-  return null;
+  let best = null, bd = 1e9; for (const t of ATLAS.TOWNS) { const vx = t.cx - cx, vz = t.cz - cz, d = Math.hypot(vx, vz); if (d < 1.5 || d > 170) continue; if ((vx * dx + vz * dz) / d < .55) continue; if (d < bd) { bd = d; best = t; } }
+  return best ? { n: best.n, d: bd * CS, t: best.t } : null;
 }
 const TXM = new Map(), SIGNBACK = SM({ color: L('#8a9096') });
 function textMat(key, w, h, draw) { if (TXM.has(key)) return TXM.get(key); const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; const m = SM({ map: t, roughness: .85 }); TXM.set(key, m); return m; }
@@ -72,6 +71,7 @@ const POI_IC = { incidente: '!', campeggio: '⛺', pozzo: '💧', frutteto: '�
 const POI_SMOKE = { elicottero: 1, incidente: 1, autofumo: 1 };
 const POI_GRAF = { pozzo: 'ACQUA PULITA', campeggio: 'CAMPO - SCORTE', frutteto: 'FRUTTA', elicottero: 'ELICOTTERO! ARMI', torre: 'TORRE: SI VEDE TUTTO', chiesa: 'RIFUGIO IN CHIESA', antenna: 'ANTENNA', campi: 'CAMPI: NASCONDETEVI NEL MAIS', pontile: 'BARCA AL LAGO' };
 function poiAt(cx, cz) {
+  if (FACT_AT.has(cx + ',' + cz) || DUNG_AT.has(cx + ',' + cz) || ATLAS.wet(cx, cz)) return null;
   if (Math.abs(cx) + Math.abs(cz) <= 2 || (cx === ROCCA.cx && cz === ROCCA.cz) || (cx === DEPOT.cx && cz === DEPOT.cz)) return null;
   const b = biomeOf(cx, cz); if (b === 'town') return null;
   const rX = roadX(cx, cz), rZ = roadZ(cx, cz); if (rX && rZ) return null;
@@ -292,16 +292,16 @@ function roadFeat(ch, cx, cz, ok, occ, rX, rZ, r) {
     for (const [dx, dz] of dirs) { const T2 = nextTown(cx, cz, dx, dz); if (!T2) continue; const ry = Math.atan2(dx, dz) - PI / 2, tx2 = T2.n + '  ' + fmtDist(T2.d), nx = Math.sin(ry) * .03, nz = Math.cos(ry) * .03; plane(ch, roadSignMat(tx2, '➜'), 2, .5, x + dx + nx, y, z + dz + nz, ry); plane(ch, roadSignMat(tx2, '⬅'), 2, .5, x + dx - nx, y, z + dz - nz, ry + PI); y -= .55; }
     return;
   }
-  const along = rX, m2 = mod(along ? cx : cz, SG);
+  const along = rX, crs = k => { const a = along ? cx + k : cx, b = along ? cz : cz + k; return roadX(a, b) && roadZ(a, b); }, m2 = crs(-2) && !crs(-1) && !crs(0) ? 2 : crs(2) && !crs(1) && !crs(0) ? -2 : 0;
   // cartello col nome del paese all'ingresso
   for (const s of [-1, 1]) {
     const nx = along ? cx + s : cx, nz = along ? cz : cz + s; if (!settlementAt(nx, nz) || settlementAt(cx, cz)) continue;
-    const ix = Math.round(nx / SG), iz = Math.round(nz / SG), x = along ? ox + s * 11 : ox - 4.2, z = along ? oz - 4.2 : oz + s * 11;
+    const TW = ATLAS.town(nx, nz), x = along ? ox + s * 11 : ox - 4.2, z = along ? oz - 4.2 : oz + s * 11;
     post(x - (along ? 0 : .7), z - (along ? .7 : 0), 2.2); post(x + (along ? 0 : .7), z + (along ? .7 : 0), 2.2);
-    const ry = along ? (s > 0 ? -PI / 2 : PI / 2) : (s > 0 ? PI : 0); both(townSignMat(townName(ix, iz)), 2, .62, x, 1.9, z, ry);
+    const ry = along ? (s > 0 ? -PI / 2 : PI / 2) : (s > 0 ? PI : 0); both(townSignMat(TW.n), 2, .62, x, 1.9, z, ry);
   }
   // cartelli con distanze appena fuori dagli incroci
-  if (m2 === 2 || m2 === SG - 2) {
+  if (m2) {
     const s = m2 === 2 ? 1 : -1, T2 = nextTown(cx, cz, along ? s : 0, along ? 0 : s), T3 = nextTown(cx, cz, along ? -s : 0, along ? 0 : -s);
     const x = along ? ox : ox + 4.4 * s, z = along ? oz + 4.4 * s : oz;
     post(x, z, 2.6);
@@ -344,7 +344,7 @@ function towerView(P) {
   G.poi = G.poi || {}; let n = 0; const names = [];
   for (const Q of poiNear(8)) { if (Q.id === P.id || G.poi[Q.id] === 'f') continue; if (G.poi[Q.id] !== 'k') { G.poi[Q.id] = 'k'; n++; } }
   const pcx = Math.round(G.p.x / CS), pcz = Math.round(G.p.z / CS); G.townsK = G.townsK || {};
-  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const ix = Math.round(pcx / SG) + i, iz = Math.round(pcz / SG) + j; if (settle(ix, iz) && Math.hypot(ix * SG - pcx, iz * SG - pcz) < 13) { const k = ix + ',' + iz; if (!G.townsK[k]) { G.townsK[k] = 1; names.push(townName(ix, iz)); } } }
+  for (const t of ATLAS.TOWNS) if (Math.hypot(t.cx - pcx, t.cz - pcz) < 40 && !G.townsK[t.n]) { G.townsK[t.n] = 1; names.push(t.n); }
   S.tower = 6; SFX.levelup(); gainXP(10, G.p.x, G.p.z);
   toast(n || names.length ? 'Dalla torre vedi ' + (n ? n + ' luoghi' : '') + (n && names.length ? ' e ' : '') + (names.length ? names.join(', ') : '') + '. Segui i ? sulla mappa' : 'Dalla torre non vedi niente di nuovo', '#ffd36a');
   save();
@@ -373,8 +373,9 @@ function worldTick(dt) {
   for (const k in evObjs) { const o = evObjs[k]; if (!o.arrow) continue; const c = G.cont[o.cont.id] || [], show = o.ev && o.ev.bag ? c.some(x => x) : c.some(x => x && x.id === 'smartwatch'); o.arrow.ag.visible = o.arrow.ring.visible = show; if (show) { o.arrow.ag.position.y = 2.1 + Math.abs(Math.sin(t * 3)) * .6; o.arrow.ag.rotation.y = t * 1.5; o.arrow.ring.material.opacity = .35 + Math.sin(t * 4) * .2; } }
   S.wT = (S.wT || 0) - dt; if (S.wT > 0) return; S.wT = 1;
   // ingresso in un paese
-  const pcx = Math.round(p.x / CS), pcz = Math.round(p.z / CS), st = settlementAt(pcx, pcz), tk = st ? Math.round(pcx / SG) + ',' + Math.round(pcz / SG) : null;
-  if (tk !== S.townK) { S.townK = tk; if (tk) { const [ix, iz] = tk.split(',').map(Number), nm = townName(ix, iz); G.townsV = G.townsV || {}; if (!G.townsV[tk]) { G.townsV[tk] = 1; toast((st === 'city' ? 'Città di ' : 'Paese di ') + nm + ' — prima volta qui', '#ffd36a'); gainXP(10, p.x, p.z); } else toast('Bentornato a ' + nm, '#c9c0aa'); } }
+  const pcx = Math.round(p.x / CS), pcz = Math.round(p.z / CS), TW = ATLAS.town(pcx, pcz), st = TW && TW.t, tk = TW ? TW.n : null;
+  regionTick(pcx, pcz, tk);
+  if (tk !== S.townK) { S.townK = tk; if (tk) { const nm = tk; G.townsV = G.townsV || {}; if (!G.townsV[tk]) { G.townsV[tk] = 1; toast((st === 'city' ? 'Città di ' : 'Paese di ') + nm + ' — prima volta qui', '#ffd36a'); gainXP(10, p.x, p.z); } else toast('Bentornato a ' + nm, '#c9c0aa'); } }
   // luoghi vicini: scoperta e zombie di guardia
   G.guard = G.guard || {};
   for (const ch of chunks.values()) { const P = ch.poi; if (!P) continue; const d = Math.hypot(P.x - p.x, P.z - p.z);

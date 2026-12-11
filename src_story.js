@@ -153,6 +153,7 @@ function pageTick() {
 }
 // Tommaso e il Capo parlano in base al capitolo
 function guardTalk(n) {
+  if (n.fac) return factionTalk(n);
   const C = storyCh(), sf = SF();
   if (n.id === 'roccaGuardia') {
     if (G.story && G.story.end) return dlgShow(n, G.story.end === 'rivolta' ? 'Capo, cosa ci serve oggi? Ho messo da parte qualcosa per te.' : 'Bentornato, cittadino. Ora le tasse le paghi anche tu, eh!', [{ t: '🔁 Scambiamo?', f: () => { n.inv = n.inv && n.inv.length ? n.inv : [{ id: 'munizioni', n: 6 }, { id: 'medkit', n: 1 }, { id: 'tanica', n: 1 }, { id: 'cibo', n: 3 }]; tradeMenu(n); } }, { t: 'Ciao', f: dlgClose }]);
