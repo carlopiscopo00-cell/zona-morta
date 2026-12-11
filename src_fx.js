@@ -31,7 +31,7 @@ const FX = (() => {
   const ground0 = GROUNDT.color.clone(), wet = new T.Color('#9aa4ae');
   let rainT = 0;
   function tick(dt) {
-    if (!G) return; const p = G.p, night = nightW;
+    if (!G) return; SPLAT.tick(dt); const p = G.p, night = nightW;
     const storm = (G.wx && G.wx.k === 'temporale') ? 2.2 : 1 + Math.min(1, S.rainI || 0) * .8; WS.value = lerp(WS.value, storm, Math.min(1, dt)); WT.value += dt * (.8 + WS.value * .35);
     // fuochi
     const near = flames.map(f => [f, Math.hypot(f.x - p.x, f.z - p.z)]).filter(a => a[1] < 35).sort((a, b) => a[1] - b[1]);

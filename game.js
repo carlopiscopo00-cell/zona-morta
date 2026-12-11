@@ -371,7 +371,7 @@ const PROP_EXTRA = ['painted_wooden_cabinet', 'vintage_wooden_drawer_01', 'paint
 const PROP_FOR = { libreria: ['wooden_bookshelf_worn'], comodino: ['painted_wooden_nightstand', 'vintage_wooden_drawer_01'], tavolo: ['round_wooden_table_01', 'painted_wooden_table'], divano: ['Sofa_01', 'sofa_02'], scaffale: ['steel_frame_shelves_01', 'steel_frame_shelves_02'], credenza: ['painted_wooden_cabinet'], tv: ['Television_01'] };
 const Q_PROPS = ['q_Barrel', 'q_Chest', 'q_Chest_Special', 'q_CinderBlock', 'q_Container_Green', 'q_Container_Red', 'q_Couch', 'q_FireHydrant', 'q_Pallet', 'q_Pallet_Broken', 'q_Pipes', 'q_PlasticBarrier', 'q_StreetLights', 'q_TownSign', 'q_TrafficBarrier_1', 'q_TrafficBarrier_2', 'q_TrafficCone_1', 'q_TrafficCone_2', 'q_TrafficLight_1', 'q_TrashBag_1', 'q_TrashBag_2', 'q_WaterTower', 'q_Wheels_Stack', 'q_Vehicle_Pickup', 'q_Vehicle_Pickup_Armored', 'q_Vehicle_Sports', 'q_Vehicle_Sports_Armored', 'q_Vehicle_Truck', 'q_Vehicle_Truck_Armored'];
 if (TOON) { for (const k in PROP_FOR) PROP_FOR[k] = []; PROP_LIST.length = 0; PROP_EXTRA.length = 0; PROP_EXTRA.push(...Q_PROPS, 'ar_car', 'ar_electric_pole_1', 'ar_road_barrier', 'ar_wooden_spike_barricade', 'ar_tire', 'ar_barrel', 'ar_pallet_cluster_1', 'ar_metal_board_1', 'ar_metal_board_3', 'ar_jerry_can_with_nozzle', 'ar_sleeping_bag'); }
-const propURL = n => n.startsWith('t_') ? 'assets/t/' + n.slice(2) + '.json' : n.startsWith('k_') ? 'assets/k/' + n.slice(2) + '.json' : n.startsWith('q_') ? 'assets/q/' + n.slice(2) + '.json' : n.startsWith('n_') ? 'assets/n/' + n.slice(2) + '.json' : 'assets/props/' + n + '.json';
+const propURL = n => n.startsWith('b_') ? 'assets/b/' + n.slice(2) + '.json' : n.startsWith('t_') ? 'assets/t/' + n.slice(2) + '.json' : n.startsWith('k_') ? 'assets/k/' + n.slice(2) + '.json' : n.startsWith('q_') ? 'assets/q/' + n.slice(2) + '.json' : n.startsWith('n_') ? 'assets/n/' + n.slice(2) + '.json' : 'assets/props/' + n + '.json';
 const N_CARS = ['n_car_NormalCar1', 'n_car_NormalCar2', 'n_car_SUV', 'n_car_SportsCar', 'n_car_SportsCar2', 'n_car_Taxi', 'n_car_Cop'];
 const N_FARM = ['n_farm_Barn', 'n_farm_BigBarn', 'n_farm_SmallBarn', 'n_farm_OpenBarn', 'n_farm_Silo', 'n_farm_Silo_House', 'n_farm_Windmill', 'n_farm_TowerWindmill', 'n_farm_Well', 'n_farm_WaterTower', 'n_farm_ChickenCoop', 'n_farm_Fence'];
 if (TOON) PROP_EXTRA.push(...N_CARS, ...N_FARM);
@@ -379,6 +379,14 @@ if (TOON) PROP_EXTRA.push(...N_CARS, ...N_FARM);
 const T_PROPS = ['t_SackTrench', 't_SackTrench_Small', 't_Landmine', 't_BearTrap_Open', 't_ExplodingBarrel', 't_Debris_BrokenCar', 't_Debris_Pile', 't_Debris_Tires', 't_Tank', 't_Container_Small', 't_Barrier_Large', 't_MetalFence', 't_WaterTank_Platform', 't_Structure_2', 't_GasCan', 't_Shovel'];
 const K_PROPS = ['k_tent', 'k_tent-canvas', 'k_workbench-anvil', 'k_fence-fortified', 'k_structure-metal', 'k_campfire-pit', 'k_bedroll', 'k_signpost'];
 if (TOON) PROP_EXTRA.push(...T_PROPS, ...K_PROPS);
+/* attrezzi KayKit (CC0): solo decorazione di banco, fornace e bandiera della comunità */
+const B_PROPS = ['b_anvil', 'b_grindstone', 'b_lantern', 'b_bucket_metal', 'b_rope_bundle_A', 'b_saw', 'b_hammer', 'b_wrench_A', 'b_tongs', 'b_map_rolled', 'b_journal_closed', 'b_blueprint_stacked'];
+PROP_EXTRA.push(...B_PROPS);
+const BUILD_DECOR = { banco: [['b_saw', .62, -.45, .98, .1, .3], ['b_hammer', .34, .3, .98, .18, 1.2], ['b_wrench_A', .26, .62, .98, -.05, -.4], ['b_blueprint_stacked', .5, .05, .98, -.22, .1], ['b_grindstone', .7, 1.35, 0, .1, 1.57]],
+  fornace: [['b_anvil', .62, 1.15, 0, .15, .4], ['b_tongs', .4, 1.12, .52, .1, 1.1], ['b_bucket_metal', .38, -1.05, 0, .3, 0]],
+  bandiera: [['b_lantern', .32, .45, 0, .35, 0], ['b_map_rolled', .42, -.5, 0, .3, .8], ['b_journal_closed', .3, -.3, 0, .55, .3]],
+  cassa: [['b_rope_bundle_A', .42, .85, 0, .1, .5]] };
+function decorBuild(o) { const D = BUILD_DECOR[o.k]; if (!D || o.decor) return; if (!D.every(d => PROPS[d[0]])) return; o.decor = 1; for (const [n, w, x, y, z, ry] of D) { const pm = propInst(n, w); pm.position.set(x, y, z); pm.rotation.y = ry; pm.traverse(q => { if (q.isMesh) q.castShadow = true; }); o.mesh.add(pm); } }
 const SPEC_FOR = { super: { scaffale: ['wooden_display_shelves_01', 'steel_frame_shelves_02'] }, polizia: { credenza: ['metal_office_desk'] }, militare: { credenza: ['old_military_crate'], scaffale: ['steel_frame_shelves_02'] }, farmacia: { comodino: ['medical_box'] } };
 if (TOON) for (const sp in SPEC_FOR) SPEC_FOR[sp] = {};
 function propFor(k, spec, r) { const L2 = ((spec && SPEC_FOR[spec] && SPEC_FOR[spec][k]) || PROP_FOR[k] || []).filter(n => PROPS[n]); return L2.length ? L2[(r() * L2.length) | 0] : null; }
@@ -796,7 +804,7 @@ function loadExtraProps(GL) {
     sc.userData = { sx: sz.x || 1, sz: sz.z || 1, cx: (b.min.x + b.max.x) / 2, cz: (b.min.z + b.max.z) / 2, my: b.min.y, ry: PROP_RY[n] || 0 };
     PROPS[n] = sc; done();
   }, undefined, done);
-  function done() { if (--left > 0) return; ASSETS.extra = true; buildIcons(); for (const k in evObjs) { scene.remove(evObjs[k].g); delete evObjs[k]; } if (G && hero) { refreshHero(); for (const n of npcs) if (n.weapon) attachWeapon(n.c, n.weapon); } if (G && chunks.size) { for (const [k, ch] of [...chunks]) dropChunk(k, ch); S.inside = null; updateChunks(); } }
+  function done() { if (--left > 0) return; ASSETS.extra = true; buildIcons(); for (const b of builds) decorBuild(b); for (const k in evObjs) { scene.remove(evObjs[k].g); delete evObjs[k]; } if (G && hero) { refreshHero(); for (const n of npcs) if (n.weapon) attachWeapon(n.c, n.weapon); } if (G && chunks.size) { for (const [k, ch] of [...chunks]) dropChunk(k, ch); S.inside = null; updateChunks(); } }
 }
 /* ===== ICONE 3D: disegnate dal gioco stesso, nello stesso stile cartoon ===== */
 async function buildIcons() {
@@ -1221,13 +1229,13 @@ function militaryCamp(ch, cx, cz, ok, occ) {
 }
 // colonne di fumo: dalle auto bruciate (vicino) e dagli incendi lontani (all'orizzonte)
 const FUMO = (() => {
-  const far = [], mk = (n, col) => Array.from({ length: n }, (_, i) => { const sp = new T.Sprite(new T.SpriteMaterial({ map: SMOKE_TEX, color: col, transparent: true, depthWrite: false, fog: false, opacity: 0 })); sp.userData.ph = i / n; scene.add(sp); return sp; });
+  const far = [], mk = (n, col) => Array.from({ length: n }, (_, i) => { const sp = new T.Sprite(smokeMat(col, { fog: false })); sp.userData.ph = i / n; scene.add(sp); return sp; });
   function init() { if (far.length) return; const R = rng(G.seed + 2024); for (let k = 0; k < 3; k++) far.push({ a: R() * 6.28, d: 240 + R() * 160, sp: mk(14, '#5a524c') }); for (const F of far) { F.x = Math.cos(F.a) * F.d; F.z = Math.sin(F.a) * F.d; } }
   function tick(t) {
     if (!G) return; init(); const p = G.p, vis = nightW < .85 ? 1 - nightW * .8 : .15;
     for (const F of far) { const dx = F.x - p.x, dz = F.z - p.z, d = Math.hypot(dx, dz), k = d > 135 ? 135 / d : 1, bx = p.x + dx * k, bz = p.z + dz * k, sc = k;
       F.sp.forEach(s2 => { const l = ((t * .02 + s2.userData.ph) % 1 + 1) % 1; s2.position.set(bx + Math.sin(t * .1 + s2.userData.ph * 9) * 2 * l * sc, (4 + l * 46) * sc, bz); s2.scale.setScalar((5 + l * 16) * sc); s2.material.opacity = (d < 60 ? 0 : 1) * vis * Math.min(1, l * 4) * (1 - l) * .75; }); }
-    for (const ch of chunks.values()) { if (!ch.carSmk) continue; if (!ch.smokeFx) ch.smokeFx = ch.carSmk.map(([x, z]) => ({ x, z, sp: Array.from({ length: 7 }, (_, i) => { const sp = new T.Sprite(new T.SpriteMaterial({ map: SMOKE_TEX, color: '#4a4440', transparent: true, depthWrite: false, opacity: 0 })); sp.userData.ph = i / 7; ch.group.add(sp); return sp; }) }));
+    for (const ch of chunks.values()) { if (!ch.carSmk) continue; if (!ch.smokeFx) ch.smokeFx = ch.carSmk.map(([x, z]) => ({ x, z, sp: Array.from({ length: 7 }, (_, i) => { const sp = new T.Sprite(smokeMat('#4a4440')); sp.userData.ph = i / 7; ch.group.add(sp); return sp; }) }));
       if (!ch.group.visible) continue; for (const S2 of ch.smokeFx) S2.sp.forEach(s2 => { const l = ((t * .09 + s2.userData.ph) % 1 + 1) % 1; s2.position.set(S2.x + Math.sin(t * .7 + s2.userData.ph * 6) * .5 * l, .8 + l * 6, S2.z); s2.scale.setScalar(.9 + l * 3.2); s2.material.opacity = Math.min(1, l * 5) * (1 - l) * .55; }); }
   }
   return { tick };
@@ -1520,6 +1528,26 @@ const blockedAt = (x, z, rad) => { const e = { x, z }; collide(e, rad, true); re
 const builds = [], flames = [];
 const FIRE_TEX = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,240,180,1)'); gr.addColorStop(.35, 'rgba(255,150,40,.85)'); gr.addColorStop(1, 'rgba(255,60,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
 const SMOKE_TEX = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+/* animazioni a fotogrammi (Brackeys VFX Bundle, CC0): fiamme, fumo, sangue, colpi, esplosioni. Se il file non c'è si torna ai vecchi sprite */
+const FLIPS = {}, FLIPA = [];
+[['flame', 16, 4, 64], ['smoke', 8, 8, 64], ['blood', 6, 5, 30], ['hit', 6, 4, 24], ['boom', 6, 5, 30]].forEach(([n, c, r, k]) => { const F = FLIPS[n] = { c, r, n: k, ok: false }; F.tex = new T.TextureLoader().load('assets/fx/' + n + '.png?v=f1', () => { F.ok = true; }, undefined, () => { F.bad = true; }); F.tex.encoding = T.sRGBEncoding; });
+function flipMat(n, o = {}) { const F = FLIPS[n]; const m = new T.SpriteMaterial({ map: F.tex, color: o.color || '#ffffff', transparent: true, depthWrite: false, blending: o.add ? T.AdditiveBlending : T.NormalBlending, opacity: o.opacity ?? 0, fog: o.fog ?? true });
+  m.userData.F = F; m.userData.fr = { value: new T.Vector4(0, 1 - 1 / F.r, 1 / F.c, 1 / F.r) };
+  m.onBeforeCompile = sh => { sh.uniforms.fr = m.userData.fr; sh.vertexShader = 'uniform vec4 fr;\n' + sh.vertexShader.replace('#include <uv_vertex>', 'vUv = uv * fr.zw + fr.xy;'); }; m.customProgramCacheKey = () => 'flipbook'; return m; }
+function setFrame(m, k) { const F = m.userData.F; k = ((Math.floor(k) % F.n) + F.n) % F.n; const c = k % F.c, r = (k / F.c) | 0; m.userData.fr.value.set(c / F.c, 1 - (r + 1) / F.r, 1 / F.c, 1 / F.r); }
+const flipOk = n => FLIPS[n] && FLIPS[n].ok;
+/* materiale del fumo: sbuffo disegnato (fotogramma a caso, ruotato) se c'è, altrimenti il vecchio cerchio sfumato */
+function smokeMat(col, o = {}) { if (!flipOk('smoke')) return new T.SpriteMaterial(Object.assign({ map: SMOKE_TEX, color: col, transparent: true, depthWrite: false, opacity: 0 }, o)); const m = flipMat('smoke', Object.assign({ color: col }, o)); setFrame(m, Math.random() * 64); m.rotation = Math.random() * 6.28; return m; }
+/* fiamma animata: sprite ancorato in basso */
+function flameSprite(w, h, ph) { const m = flipMat('flame', { add: true, opacity: .95, color: '#ffc58a' }), sp = new T.Sprite(m); sp.center.set(.5, .04); sp.scale.set(w, h, 1); sp.userData = { flame: 1, ph: ph || Math.random() * 64, fps: 26 + Math.random() * 8, w, h }; FLIPA.push(sp); return sp; }
+function flipTick(t) { for (let i = FLIPA.length - 1; i >= 0; i--) { const sp = FLIPA[i]; if (!sp.parent) { FLIPA.splice(i, 1); continue; } const u = sp.userData; setFrame(sp.material, t * u.fps + u.ph); } }
+/* schizzi a fotogrammi che si giocano una volta sola */
+const SPLAT = (() => { const pool = []; let pi = 0;
+  function play(n, x, y, z, size, col) { if (!flipOk(n)) return; let sp = pool[pi]; if (!sp) { sp = new T.Sprite(flipMat(n, { add: n !== 'blood' && n !== 'boom' })); sp.userData = {}; scene.add(sp); pool[pi] = sp; } pi = (pi + 1) % 10;
+    if (sp.material.userData.F !== FLIPS[n]) { sp.material.dispose(); sp.material = flipMat(n, { add: n !== 'blood' && n !== 'boom' }); }
+    sp.material.color.set(col || '#ffffff'); sp.material.opacity = 1; sp.material.rotation = Math.random() * 6.28; sp.position.set(x, y, z); sp.scale.setScalar(size || 1); sp.visible = true; sp.userData.t = 0; sp.userData.n = n; setFrame(sp.material, 0); }
+  function tick(dt) { for (const sp of pool) { if (!sp || !sp.visible) continue; const u = sp.userData, F = FLIPS[u.n]; u.t += dt * (u.n === 'boom' ? 26 : 40); if (u.t >= F.n) { sp.visible = false; continue; } setFrame(sp.material, u.t); } }
+  return { play, tick }; })();
 function pieceCol(k, x, z, rot) {
   if (k === 'muro' || k === 'porta' || k === 'murop' || k === 'finestra' || k === 'portaf') return rot % 2 ? { t: 'b', x, z, hw: .22, hd: 1 } : { t: 'b', x, z, hw: 1, hd: .22 };
   if (k === 'recinto') return rot % 2 ? { t: 'b', x, z, hw: .12, hd: 1, low: 1 } : { t: 'b', x, z, hw: 1, hd: .12, low: 1 };
@@ -1539,8 +1567,11 @@ function addBuild(b) {
   else m = new T.Mesh(BUILD_GEO[b.k] || GEO[b.k] || BUILD_GEO.letto, BUILD_MAT[b.k] || VM);
   m.position.set(b.x, 0, b.z); m.rotation.y = b.rot * PI / 2; m.castShadow = m.receiveShadow = true; scene.add(m);
   const o = Object.assign({}, b, { mesh: m, col: pieceCol(b.k, b.x, b.z, b.rot) });
-  if (b.k === 'falo') { o.fl = []; for (let i = 0; i < 18; i++) { const smoke = i >= 13, sp = new T.Sprite(new T.SpriteMaterial({ map: smoke ? SMOKE_TEX : FIRE_TEX, color: smoke ? '#6a645c' : '#ffffff', transparent: true, depthWrite: false, blending: smoke ? T.NormalBlending : T.AdditiveBlending, opacity: 0 })); sp.userData = { ph: i / 13 + Math.random() * .3, smoke, ox: (Math.random() - .5) * .35, oz: (Math.random() - .5) * .35 }; sp.position.set(b.x, .4, b.z); scene.add(sp); o.fl.push(sp); } flames.push(o); }
-  if (b.k === 'torcia') { o.small = 1; o.fl = []; for (let i = 0; i < 6; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: FIRE_TEX, color: '#ffffff', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); sp.userData = { ph: i / 6 + Math.random() * .2, ox: (Math.random() - .5) * .08, oz: (Math.random() - .5) * .08 }; scene.add(sp); o.fl.push(sp); } flames.push(o); }
+  if (b.k === 'falo' && flipOk('flame')) { o.fl = []; [[0, 0, 1.1, 1.9], [.16, .1, .8, 1.4], [-.15, -.08, .75, 1.3]].forEach(([dx, dz, w, h], i) => { const sp = flameSprite(w, h, i * 21); sp.userData.ox = dx; sp.userData.oz = dz; sp.position.set(b.x + dx, .25, b.z + dz); scene.add(sp); o.fl.push(sp); }); for (let i = 0; i < 5; i++) { const sp = new T.Sprite(smokeMat('#6a645c')); sp.userData = { ph: i / 5 + Math.random() * .2, smoke: 1, ox: (Math.random() - .5) * .35, oz: (Math.random() - .5) * .35 }; scene.add(sp); o.fl.push(sp); } flames.push(o); }
+  else if (b.k === 'falo') { o.fl = []; for (let i = 0; i < 18; i++) { const smoke = i >= 13, sp = new T.Sprite(new T.SpriteMaterial({ map: smoke ? SMOKE_TEX : FIRE_TEX, color: smoke ? '#6a645c' : '#ffffff', transparent: true, depthWrite: false, blending: smoke ? T.NormalBlending : T.AdditiveBlending, opacity: 0 })); sp.userData = { ph: i / 13 + Math.random() * .3, smoke, ox: (Math.random() - .5) * .35, oz: (Math.random() - .5) * .35 }; sp.position.set(b.x, .4, b.z); scene.add(sp); o.fl.push(sp); } flames.push(o); }
+  if (b.k === 'torcia' && flipOk('flame')) { o.small = 1; o.fl = []; for (let i = 0; i < 2; i++) { const sp = flameSprite(.32 - i * .06, .62 - i * .1, i * 30); sp.userData.ox = sp.userData.oz = 0; sp.position.set(b.x, 1.36, b.z); scene.add(sp); o.fl.push(sp); } flames.push(o); }
+  else if (b.k === 'torcia') { o.small = 1; o.fl = []; for (let i = 0; i < 6; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: FIRE_TEX, color: '#ffffff', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); sp.userData = { ph: i / 6 + Math.random() * .2, ox: (Math.random() - .5) * .08, oz: (Math.random() - .5) * .08 }; scene.add(sp); o.fl.push(sp); } flames.push(o); }
+  decorBuild(o);
   if (b.k === 'fornace') { const gl = new T.Mesh(new T.BoxGeometry(.42, .24, .04), new T.MeshBasicMaterial({ color: '#ff8a1e' })); gl.position.set(0, .41, .53); m.add(gl); o.glow = gl; gl.visible = (b.fq || 0) > 0; o.fq = b.fq || 0; o.fo = b.fo || 0; o.ft = b.ft || 0; }
   builds.push(o); return o;
 }
@@ -2020,12 +2051,12 @@ function hitFoe(z, dmg, sneaky, push) {
   z.hp -= dmg; z.hit = .18; juiceHit(dmg, z.hp <= 0, z.T && (z.T.boss || z.type === 'brute'));
   { const d = Math.hypot(z.x - p.x, z.z - p.z) || 1, ux = (z.x - p.x) / d, uz = (z.z - p.z) / d, heavy = dmg >= 25 || (z.T && z.T.boss);
     if (push) { const k = (z.T && (z.T.boss || z.type === 'brute') ? .45 : 1) * push * 7.5; z.kb = [ux * k, uz * k]; z.stun = Math.max(z.stun || 0, .32 + push * .25); }
-    z.rec = .32; z.sq = 1; FX.burst(z.x - ux * .35, 1.35, z.z - uz * .35, '#fff4c8', heavy ? 9 : 5, heavy ? 4.2 : 3.2, 1.4);
+    z.rec = .32; z.sq = 1; FX.burst(z.x - ux * .35, 1.35, z.z - uz * .35, '#fff4c8', heavy ? 9 : 5, heavy ? 4.2 : 3.2, 1.4); SPLAT.play('hit', z.x - ux * .35, 1.35, z.z - uz * .35, heavy ? 1.3 : .9);
     if (SFX.impact) SFX.impact(heavy); S.hitstop = Math.max(S.hitstop || 0, heavy ? .09 : .045);
     if (d < 2.2 && !S.drive) { const e = { x: p.x + ux * .14, z: p.z + uz * .14 }; collide(e, .36, false); p.x = e.x; p.z = e.z; } }
   if (z.hp <= 0) { const d2 = Math.hypot(z.x - p.x, z.z - p.z) || 1, k2 = dmg >= 25 ? 9 : 5; z.flyV = [(z.x - p.x) / d2 * k2, (z.z - p.z) / d2 * k2]; killZombie(z, true); } else { z.state = 'chase'; z.last = G.t; z.tx = p.x; z.tz = p.z; }
 }
-function blood(x, z) { FX.burst(x, 1.15, z, '#8a0e0a', 8, 2.6, 2.4); }
+function blood(x, z) { FX.burst(x, 1.15, z, '#8a0e0a', 8, 2.6, 2.4); SPLAT.play('blood', x, 1.2, z, 1.3); }
 /* ===== SCAVALCARE E SCHIVARE ===== */
 const lowCol = c => c.low || c.car; // solo staccionate e auto: i piccoli oggetti si aggirano, non si saltano
 function lowAt(x, z) { const e = { x, z }; for (const ch of chunks.values()) { if (Math.abs(ch.ox - x) > CS || Math.abs(ch.oz - z) > CS) continue; for (const c of ch.col) if (lowCol(c) && pushOut({ x, z }, .12, c)) return c; } for (const c of carCols()) if (pushOut({ x, z }, .12, c)) return c; return null; }
@@ -2076,7 +2107,7 @@ function shootFree(w, fm) {
   const sx = p.x + Math.sin(p.rot) * .8, sz = p.z + Math.cos(p.rot) * .8, end = hit ? new T.Vector3(hit.e.x, hit.head ? 1.6 : 1.1, hit.e.z) : AO.clone().addScaledVector(AV, w.rng + 4);
   tracer.geometry.setFromPoints([new T.Vector3(sx, 1.25, sz), end]); tracer.material.opacity = .9; tracerT = .08;
   if (!hit) return;
-  const e = hit.e; if (hit.head) { floater(e.x, 2.6, e.z, 'TESTA!', '#ffd36a'); FX.burst(e.x, 1.6, e.z, '#8a0e0a', 10, 3, 2.5); }
+  const e = hit.e; if (hit.head) { floater(e.x, 2.6, e.z, 'TESTA!', '#ffd36a'); FX.burst(e.x, 1.6, e.z, '#8a0e0a', 10, 3, 2.5); SPLAT.play('hit', e.x, 1.7, e.z, 1.4, '#ffe9a8'); }
   hitFoe(e, w.dmg * fm * (hit.head ? 2 : 1), false, .4); if (w.pel) shotSpread(e, w, fm);
 }
 // fucile a pompa: i pallini colpiscono anche gli altri nemici nel cono davanti
@@ -2768,7 +2799,8 @@ function light(t) {
   torch.intensity = (S.cave ? 1 : nightW) * ((G.torchT || 0) > 0 ? 1.2 : 2.2); torch.position.set(p.x, 1.7, p.z); torch.target.position.set(p.x + Math.sin(p.rot) * 7, 0, p.z + Math.cos(p.rot) * 7);
   const near = flames.slice().sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
   fireLights.forEach((l, i) => { const f = near[i]; if (f && Math.hypot(f.x - p.x, f.z - p.z) < 40) { l.position.set(f.x, f.small ? 1.7 : 1.3, f.z); l.distance = f.small ? 10 : 14; l.intensity = (f.small ? .55 : 1) * (1.4 + nightW * 2.4) * (.85 + Math.sin(t * 13 + i) * .08 + Math.sin(t * 7.3 + i * 2) * .07); } else l.intensity = 0; });
-  for (const f of flames) f.fl.forEach(m => { const u = m.userData, sp = u.smoke ? .35 : 1.4, l = ((t * sp + u.ph) % 1 + 1) % 1;
+  flipTick(t);
+  for (const f of flames) f.fl.forEach(m => { const u = m.userData; if (u.flame) { const k = 1 + Math.sin(t * 9 + u.ph) * .05; m.scale.set(u.w * k, u.h * (2 - k), 1); return; } const sp = u.smoke ? .35 : 1.4, l = ((t * sp + u.ph) % 1 + 1) % 1;
     if (u.smoke) { m.position.set(f.x + u.ox + Math.sin(t + u.ph * 9) * .3 * l, 1.2 + l * 2.6, f.z + u.oz); m.scale.setScalar(.5 + l * 1.4); m.material.opacity = (1 - l) * .35 * Math.min(1, l * 4); }
     else if (f.small) { m.position.set(f.x + u.ox, 1.42 + l * .42, f.z + u.oz); m.scale.setScalar((1 - l * .7) * .34); m.material.opacity = Math.min(1, (1 - l) * 1.6); m.material.color.setRGB(1, 1 - l * .45, 1 - l * .9); }
     else { m.position.set(f.x + u.ox * (1 - l), .35 + l * 1.25, f.z + u.oz * (1 - l)); m.scale.setScalar((1 - l * .75) * .75); m.material.opacity = Math.min(1, (1 - l) * 1.6); m.material.color.setRGB(1, 1 - l * .45, 1 - l * .9); } });
@@ -3097,11 +3129,12 @@ function poiAt(cx, cz) {
 const poiSig = P => POI_SMOKE[P.k] || (P.k === 'campeggio' && P.lit) ? 'smoke' : P.k === 'antenna' ? 'light' : null;
 function addSmoke(ch, x, z, col, big) {
   const S2 = { x, z, sp: [], big: big || 1 };
-  for (let i = 0; i < 12; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: SMOKE_TEX, color: col || '#3a3632', transparent: true, depthWrite: false, opacity: 0, fog: false })); sp.userData.ph = i / 12 + Math.random() * .08; sp.userData.ox = (Math.random() - .5) * .8; ch.group.add(sp); S2.sp.push(sp); }
+  for (let i = 0; i < 12; i++) { const sp = new T.Sprite(smokeMat(col || '#3a3632', { fog: false })); sp.userData.ph = i / 12 + Math.random() * .08; sp.userData.ox = (Math.random() - .5) * .8; ch.group.add(sp); S2.sp.push(sp); }
   ch.smokes.push(S2);
 }
 function addFire(ch, x, z) {
   const o = { x, z, fl: [], poi: 1 };
+  if (flipOk('flame')) { [[0, 0, 1.2, 2.1], [.2, .12, .85, 1.5], [-.18, -.1, .8, 1.4]].forEach(([dx, dz, w, h], i) => { const sp = flameSprite(w, h, i * 21); sp.userData.ox = dx; sp.userData.oz = dz; sp.position.set(x + dx, .25, z + dz); ch.group.add(sp); o.fl.push(sp); }); for (let i = 0; i < 5; i++) { const sp = new T.Sprite(smokeMat('#6a645c')); sp.userData = { ph: i / 5 + Math.random() * .2, smoke: 1, ox: (Math.random() - .5) * .35, oz: (Math.random() - .5) * .35 }; ch.group.add(sp); o.fl.push(sp); } flames.push(o); ch.flames.push(o); return; }
   for (let i = 0; i < 14; i++) { const smoke = i >= 10, sp = new T.Sprite(new T.SpriteMaterial({ map: smoke ? SMOKE_TEX : FIRE_TEX, color: smoke ? '#6a645c' : '#ffffff', transparent: true, depthWrite: false, blending: smoke ? T.NormalBlending : T.AdditiveBlending, opacity: 0 })); sp.userData = { ph: i / 10 + Math.random() * .3, smoke, ox: (Math.random() - .5) * .35, oz: (Math.random() - .5) * .35 }; sp.position.set(x, .4, z); ch.group.add(sp); o.fl.push(sp); }
   flames.push(o); ch.flames.push(o);
 }
@@ -4736,7 +4769,7 @@ const FX = (() => {
   const ground0 = GROUNDT.color.clone(), wet = new T.Color('#9aa4ae');
   let rainT = 0;
   function tick(dt) {
-    if (!G) return; const p = G.p, night = nightW;
+    if (!G) return; SPLAT.tick(dt); const p = G.p, night = nightW;
     const storm = (G.wx && G.wx.k === 'temporale') ? 2.2 : 1 + Math.min(1, S.rainI || 0) * .8; WS.value = lerp(WS.value, storm, Math.min(1, dt)); WT.value += dt * (.8 + WS.value * .35);
     // fuochi
     const near = flames.map(f => [f, Math.hypot(f.x - p.x, f.z - p.z)]).filter(a => a[1] < 35).sort((a, b) => a[1] - b[1]);
@@ -4958,6 +4991,6 @@ function comRender() {
 { const hb = document.getElementById('bCom'); if (hb) hb.onclick = () => openCom(); }
 /*</com>*/
 
-window.ZM = { saveFollowers, openCom, comTurn, comDay, comFound, comMembers, store,  caveLevel, spawnFeast, feasts, tapWorld, favorTick, npcDie, dropBag, shelterFor, toScreen, corpses: () => corpses, killZombie, followerMenu, enterCave, exitCave, buildCave, caveAt, hero, camOcc, camInHouse, startBuild, stopBuild, furnMenu, furnTick, syncBuilds, camInHouse, TREEHID, TM, roadX, roadZ, spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { FLIPS, SPLAT,  saveFollowers, openCom, comTurn, comDay, comFound, comMembers, store,  caveLevel, spawnFeast, feasts, tapWorld, favorTick, npcDie, dropBag, shelterFor, toScreen, corpses: () => corpses, killZombie, followerMenu, enterCave, exitCave, buildCave, caveAt, hero, camOcc, camInHouse, startBuild, stopBuild, furnMenu, furnTick, syncBuilds, camInHouse, TREEHID, TM, roadX, roadZ, spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }

@@ -89,11 +89,12 @@ function poiAt(cx, cz) {
 const poiSig = P => POI_SMOKE[P.k] || (P.k === 'campeggio' && P.lit) ? 'smoke' : P.k === 'antenna' ? 'light' : null;
 function addSmoke(ch, x, z, col, big) {
   const S2 = { x, z, sp: [], big: big || 1 };
-  for (let i = 0; i < 12; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: SMOKE_TEX, color: col || '#3a3632', transparent: true, depthWrite: false, opacity: 0, fog: false })); sp.userData.ph = i / 12 + Math.random() * .08; sp.userData.ox = (Math.random() - .5) * .8; ch.group.add(sp); S2.sp.push(sp); }
+  for (let i = 0; i < 12; i++) { const sp = new T.Sprite(smokeMat(col || '#3a3632', { fog: false })); sp.userData.ph = i / 12 + Math.random() * .08; sp.userData.ox = (Math.random() - .5) * .8; ch.group.add(sp); S2.sp.push(sp); }
   ch.smokes.push(S2);
 }
 function addFire(ch, x, z) {
   const o = { x, z, fl: [], poi: 1 };
+  if (flipOk('flame')) { [[0, 0, 1.2, 2.1], [.2, .12, .85, 1.5], [-.18, -.1, .8, 1.4]].forEach(([dx, dz, w, h], i) => { const sp = flameSprite(w, h, i * 21); sp.userData.ox = dx; sp.userData.oz = dz; sp.position.set(x + dx, .25, z + dz); ch.group.add(sp); o.fl.push(sp); }); for (let i = 0; i < 5; i++) { const sp = new T.Sprite(smokeMat('#6a645c')); sp.userData = { ph: i / 5 + Math.random() * .2, smoke: 1, ox: (Math.random() - .5) * .35, oz: (Math.random() - .5) * .35 }; ch.group.add(sp); o.fl.push(sp); } flames.push(o); ch.flames.push(o); return; }
   for (let i = 0; i < 14; i++) { const smoke = i >= 10, sp = new T.Sprite(new T.SpriteMaterial({ map: smoke ? SMOKE_TEX : FIRE_TEX, color: smoke ? '#6a645c' : '#ffffff', transparent: true, depthWrite: false, blending: smoke ? T.NormalBlending : T.AdditiveBlending, opacity: 0 })); sp.userData = { ph: i / 10 + Math.random() * .3, smoke, ox: (Math.random() - .5) * .35, oz: (Math.random() - .5) * .35 }; sp.position.set(x, .4, z); ch.group.add(sp); o.fl.push(sp); }
   flames.push(o); ch.flames.push(o);
 }
