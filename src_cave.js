@@ -15,6 +15,7 @@ function caveEntrance(ch, x, z, rot) {
   for (let i = 0; i < 9; i++) { const a = -1.3 + i * .32, [px, pz] = L(Math.sin(a) * 2.6, -Math.cos(a) * 1.4 - .6); ch.col.push({ t: 'c', x: px, z: pz, r: 1 }); }
   const DG = DUNG_AT.get(ch.cx + ',' + ch.cz), [ix, iz] = L(0, .9), id = DG ? DG.id : 'cv' + ch.cx + ',' + ch.cz;
   if (DG) { const [sx, sz] = L(2.6, 1.6); genDungeonSign(ch, DG, sx, sz); }
+  if (DG && DG.id === 'dg4' && PROPS['w_ship-small']) { const [sx, sz] = L(-7, -2), g = propInst('w_ship-small', 5); if (g) { g.position.set(sx, -.4, sz); g.rotation.set(.18, rot + 1.2, .25); ch.group.add(g); ch.col.push({ t: 'c', x: sx, z: sz, r: 4 }); } }
   ch.ints.push({ k: 'cave', x: ix, z: iz, r: .6, id, ex: ix + s * 1.2, ez: iz + c * 1.2 });
   ch.caveE = { x, z, id };
 }

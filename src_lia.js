@@ -69,6 +69,7 @@ function cineTick(dt) {
 }
 /* --- la notte al fuoco --- */
 function liaFire(n, onEnd) {
+  { const oe = onEnd; n.pose = 'sittalk'; S.heroAct = { n: 'sit', t: 999 }; onEnd = () => { n.pose = null; S.heroAct = null; oe && oe(); }; }
   SF().liaFire = 1; const f = builds.find(b => b.k === 'falo' && Math.hypot(b.x - G.p.x, b.z - G.p.z) < 30); if (f) { n.x = f.x + 1.2; n.z = f.z + .6; G.p.x = f.x - 1.2; G.p.z = f.z + .6; n.rot = Math.atan2(G.p.x - n.x, G.p.z - n.z); G.p.rot = Math.atan2(n.x - G.p.x, n.z - G.p.z); }
   cineLines([
     ['Lia', 'Senti come scoppietta il fuoco. È l\'unico rumore buono rimasto al mondo.'],
