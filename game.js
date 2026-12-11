@@ -20,7 +20,7 @@ const IT = {
   metallo: { n: 'Rottami', st: 20, d: 'Metallo recuperato' }, stoffa: { n: 'Stoffa', st: 20, d: 'Per bende, zaini e armi' }, chiodi: { n: 'Chiodi', st: 40, d: 'Si fanno al banco con i rottami' },
   smartwatch: { n: 'Smartwatch', slot: 'polso', leg: 1, d: 'LEGGENDARIO. Indossalo al polso: minimappa, avvisi sugli eventi e 3 punti da segnare. Funziona a pile' },
   pile: { n: 'Pile', st: 10, use: {}, d: 'Ricaricano lo smartwatch: usale per caricarlo' },
-  bacche: { n: 'Bacche', st: 10, use: { hun: 8, thi: 3 }, d: '+8 fame, +3 sete' }, cibo: { n: 'Scatoletta', st: 5, use: { hun: 35 }, d: '+35 fame' },
+  bacche: { n: 'Bacche', st: 10, use: { hun: 8, thi: 3 }, d: '+8 fame, +3 sete' }, verdura: { n: 'Verdure dell\'orto', st: 10, use: { hun: 16, thi: 6 }, d: '+16 fame, +6 sete. Le coltivi nell\'orto' }, cibo: { n: 'Scatoletta', st: 5, use: { hun: 35 }, d: '+35 fame' },
   carne: { n: 'Carne cruda', st: 10, use: { hun: 10, hp: -6 }, d: 'Cuocila al fuoco: cruda fa male (-6 vita)' }, carnecotta: { n: 'Carne cotta', st: 10, use: { hun: 38 }, d: '+38 fame' },
   acqua: { n: 'Bottiglia d\'acqua', st: 5, use: { thi: 40 }, d: '+40 sete' }, bende: { n: 'Bende', st: 5, use: { hp: 30 }, d: '+30 vita' }, medkit: { n: 'Kit medico', st: 3, use: { hp: 75 }, d: '+75 vita' },
   ascia: { n: 'Ascia di pietra', slot: 'mano', tool: 'axe', dmg: 14, rng: 1.9, dur: 60, d: 'Taglia alberi più in fretta' },
@@ -96,7 +96,7 @@ const PIECES = {
   sacco: { n: 'Sacco a pelo', c: { stoffa: 5 }, hp: 999, d: 'Dormi anche lontano da casa e rinasci qui' },
   punte: { n: 'Trappola a punte', c: { legno: 4, chiodi: 3 }, hp: 999, d: 'Ferisce e rallenta gli zombie che ci passano', book: 'trappole' },
   lattine: { n: 'Allarme di lattine', c: { metallo: 1, stoffa: 1, chiodi: 1 }, hp: 999, d: 'Suona quando qualcosa si avvicina', book: 'trappole' },
-  orto: { n: 'Orto', c: { legno: 4, pietra: 2, bacche: 3 }, hp: 999, d: 'Ogni giorno ti regala bacche', book: 'orto' },
+  orto: { n: 'Orto', c: { legno: 4, pietra: 2, bacche: 3 }, hp: 999, d: 'Ogni mezza giornata: bacche e verdure', book: 'orto' },
   tavolo: { n: 'Tavolo del sopravvissuto', c: { legno: 8, pietra: 4, stoffa: 3, metallo: 2 }, hp: 999, d: 'Spendi i livelli per migliorare le abilità', bench: 1 }
 };
 const LOOT = {
@@ -310,13 +310,13 @@ const PTEX = (() => {
   let sd = 1234567; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const mk = (s, fn) => { const c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d'); fn(x, s); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t; };
   const base = (x, s, v) => { x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(0, 0, s, s); };
-  const blot = (x, s, n, r0, r1, a0, a1, dark) => { for (let i = 0; i < n; i++) { const px = R() * s, py = R() * s, r = r0 + R() * (r1 - r0), gr = x.createRadialGradient(px, py, 0, px, py, r), a = a0 + R() * (a1 - a0); const col = dark ? `rgba(40,30,20,${a})` : `rgba(255,255,255,${a})`; gr.addColorStop(0, col); gr.addColorStop(1, dark ? 'rgba(40,30,20,0)' : 'rgba(255,255,255,0)'); x.fillStyle = gr; for (const ox of [-s, 0, s]) for (const oy of [-s, 0, s]) { x.save(); x.translate(ox, oy); x.fillRect(px - r, py - r, r * 2, r * 2); x.restore(); } } };
-  const speck = (x, s, n, a, sz) => { for (let i = 0; i < n; i++) { const v = R() < .5 ? 0 : 255; x.fillStyle = `rgba(${v},${v},${v},${a * R()})`; x.fillRect(R() * s, R() * s, sz, sz); } };
-  const crack = (x, s, n, a) => { x.strokeStyle = `rgba(30,22,16,${a})`; x.lineWidth = 1.2; for (let i = 0; i < n; i++) { let px = R() * s, py = R() * s; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 6; k++) { px += (R() - .5) * 22; py += R() * 16; x.lineTo(px, py); } x.stroke(); } };
+  const blot = (x, s, n, r0, r1, a0, a1, dark) => { for (let i = 0; i < n; i++) { const px = R() * s, py = R() * s, r = r0 + R() * (r1 - r0), gr = x.createRadialGradient(px, py, 0, px, py, r), a = (a0 + R() * (a1 - a0)) * .55; const col = dark ? `rgba(40,30,20,${a})` : `rgba(255,255,255,${a})`; gr.addColorStop(0, col); gr.addColorStop(1, dark ? 'rgba(40,30,20,0)' : 'rgba(255,255,255,0)'); x.fillStyle = gr; for (const ox of [-s, 0, s]) for (const oy of [-s, 0, s]) { x.save(); x.translate(ox, oy); x.fillRect(px - r, py - r, r * 2, r * 2); x.restore(); } } };
+  const speck = (x, s, n, a, sz) => { for (let i = 0; i < n; i++) { const v = R() < .5 ? 0 : 255; x.fillStyle = `rgba(${v},${v},${v},${a * .5 * R()})`; x.fillRect(R() * s, R() * s, sz, sz); } };
+  const crack = (x, s, n, a) => { x.strokeStyle = `rgba(30,22,16,${a * .6})`; x.lineWidth = 1.2; for (let i = 0; i < n; i++) { let px = R() * s, py = R() * s; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 6; k++) { px += (R() - .5) * 22; py += R() * 16; x.lineTo(px, py); } x.stroke(); } };
   return {
     plaster: mk(256, (x, s) => { base(x, s, 236); blot(x, s, 26, 20, 70, .05, .14, true); blot(x, s, 14, 20, 60, .05, .12, false); speck(x, s, 900, .18, 2); crack(x, s, 3, .35);
       for (let i = 0; i < 7; i++) { const px = R() * s, w = 3 + R() * 6, gr = x.createLinearGradient(0, 0, 0, s); gr.addColorStop(0, 'rgba(60,45,30,.14)'); gr.addColorStop(1, 'rgba(60,45,30,0)'); x.fillStyle = gr; x.fillRect(px, 0, w, s * (.3 + R() * .5)); } }),
-    brick: mk(256, (x, s) => { base(x, s, 175); const rows = 8, bw = s / 3, bh = s / rows; for (let r = 0; r < rows; r++) for (let c = -1; c < 4; c++) { const ox = c * bw + (r % 2) * bw / 2, v = 205 + R() * 50 | 0; x.fillStyle = `rgb(${v},${v - 8 + R() * 10 | 0},${v - 14 + R() * 10 | 0})`; x.fillRect(ox + 3, r * bh + 3, bw - 6, bh - 6); x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(ox + 3, r * bh + 3, bw - 6, 3); x.fillStyle = 'rgba(0,0,0,.12)'; x.fillRect(ox + 3, r * bh + bh - 6, bw - 6, 3); }
+    brick: mk(256, (x, s) => { base(x, s, 175); const rows = 8, bw = s / 3, bh = s / rows; for (let r = 0; r < rows; r++) for (let c = -1; c < 4; c++) { const ox = c * bw + (r % 2) * bw / 2, v = 222 + R() * 26 | 0; x.fillStyle = `rgb(${v},${v - 8 + R() * 10 | 0},${v - 14 + R() * 10 | 0})`; x.fillRect(ox + 3, r * bh + 3, bw - 6, bh - 6); x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(ox + 3, r * bh + 3, bw - 6, 3); x.fillStyle = 'rgba(0,0,0,.12)'; x.fillRect(ox + 3, r * bh + bh - 6, bw - 6, 3); }
       blot(x, s, 12, 20, 60, .06, .16, true); speck(x, s, 600, .2, 2); }),
     roof: mk(256, (x, s) => { base(x, s, 222); const rows = 6, rh = s / rows; for (let r = 0; r < rows; r++) { const y = r * rh, gr = x.createLinearGradient(0, y, 0, y + rh); gr.addColorStop(0, 'rgba(255,255,255,.10)'); gr.addColorStop(.75, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.32)'); x.fillStyle = gr; x.fillRect(0, y, s, rh); const n = 5, tw = s / n; for (let c = 0; c <= n; c++) { const px = c * tw + (r % 2) * tw / 2; x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(px, y, 2, rh); }
         for (let c = 0; c < n; c++) if (R() < .25) { x.fillStyle = `rgba(${R() < .5 ? '40,30,20' : '255,255,255'},.12)`; x.fillRect(c * tw + (r % 2) * tw / 2 + 2, y, tw - 3, rh - 2); } }
@@ -1460,7 +1460,7 @@ function genChunk(cx, cz) {
 function setInst(R, show, berry) { const im = berry ? R.bim : R.im, ii = berry ? R.bii : R.ii; if (!im) return; const d = new T.Object3D(); d.position.set(R.x, 0, R.z); d.rotation.set(0, R.rot, 0); d.scale.setScalar(show ? R.s : 0); d.updateMatrix(); im.setMatrixAt(ii, d.matrix); im.instanceMatrix.needsUpdate = true;  if (!berry && R.im2) { R.im2.setMatrixAt(R.ii2, d.matrix); R.im2.instanceMatrix.needsUpdate = true; } }
 function dropChunk(k, ch) { for (const n of npcs.slice()) if (n.chunk === k && !n.follow) removeNpc(n); for (const f of ch.flames || []) { const i = flames.indexOf(f); if (i >= 0) flames.splice(i, 1); } scene.remove(ch.group); ch.group.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); for (const g of ch.disp) g.dispose(); chunks.delete(k); }
 function updateChunks() {
-  if (S.cave) { if (!chunks.has(S.cave.cx + ',' + S.cave.cz)) { const c2 = buildCave(G.cave.id); S.cave = c2; } return; }
+  if (S.cave) { if (!chunks.has(S.cave.cx + ',' + S.cave.cz)) { const c2 = buildCave(G.cave.id, G.cave.lvl || 1); S.cave = c2; } return; }
   const pcx = Math.round(G.p.x / CS), pcz = Math.round(G.p.z / CS);
   for (let dx = -VR; dx <= VR; dx++) for (let dz = -VR; dz <= VR; dz++) if (!chunks.has((pcx + dx) + ',' + (pcz + dz))) {
     const ch = genChunk(pcx + dx, pcz + dz);
@@ -1926,8 +1926,8 @@ $('bPlace').onclick = () => {
 };
 
 /* ================= AZIONI ================= */
-const LABEL = { force: 'Forza', barr: 'Barrica', fixw: 'Ripara', barrdoor: 'Rinforza', exit: 'Scendi', car: 'Auto', locked: 'Chiuso', harvest: 'Raccogli', grow: 'Cresce…', fish: 'Pesca', revive: 'Rialza', cook: 'Cuoci', climb: 'Sali', read: 'Leggi', talk: 'Parla', grab: 'Raccogli', chop: 'Taglia', mine: 'Scava', pick: 'Raccogli', search: 'Fruga', open: 'Apri', drink: 'Bevi', sleep: 'Dormi', bench: 'Banco', smelt: 'Fornace', cave: 'Entra', caveexit: 'Esci', ore: 'Scava', table: 'Abilità', none: '' };
-const CTXI = { force: '🔨', barr: '🪵', fixw: '🔨', barrdoor: '🚪', exit: '🚪', car: '🚗', locked: '🔒', harvest: '🌱', grow: '🌱', fish: '🎣', revive: '🩹', cook: '🍖', climb: '🪜', read: '📜', talk: '💬', grab: '✋', chop: '🪓', mine: '⛏️', pick: '🫐', search: '🔍', open: '📦', drink: '💧', sleep: '🛏️', bench: '🔨', smelt: '🔥', cave: '🕳', caveexit: '🚪', ore: '⛏️', table: '📖', none: '✋' };
+const LABEL = { force: 'Forza', barr: 'Barrica', fixw: 'Ripara', barrdoor: 'Rinforza', exit: 'Scendi', car: 'Auto', locked: 'Chiuso', harvest: 'Raccogli', grow: 'Cresce…', fish: 'Pesca', revive: 'Rialza', cook: 'Cuoci', climb: 'Sali', read: 'Leggi', talk: 'Parla', grab: 'Raccogli', chop: 'Taglia', mine: 'Scava', pick: 'Raccogli', search: 'Fruga', open: 'Apri', drink: 'Bevi', sleep: 'Dormi', bench: 'Banco', smelt: 'Fornace', cave: 'Entra', caveexit: 'Esci', cavedown: 'Scendi', caveup: 'Risali', ore: 'Scava', table: 'Abilità', none: '' };
+const CTXI = { force: '🔨', barr: '🪵', fixw: '🔨', barrdoor: '🚪', exit: '🚪', car: '🚗', locked: '🔒', harvest: '🌱', grow: '🌱', fish: '🎣', revive: '🩹', cook: '🍖', climb: '🪜', read: '📜', talk: '💬', grab: '✋', chop: '🪓', mine: '⛏️', pick: '🫐', search: '🔍', open: '📦', drink: '💧', sleep: '🛏️', bench: '🔨', smelt: '🔥', cave: '🚪', caveexit: '🚪', cavedown: '🪜', caveup: '🪜', ore: '⛏', table: '📖', none: '✋' };
 function context() {
   const p = G.p, w = weapon(), wr = w ? (w.gun && !count('munizioni') ? 1.6 : w.rng) : 1.6;
   let best = null, bd = 1e9;
@@ -2118,7 +2118,7 @@ function tapWorld(sx, sy) {
   const add = (x, y, z, ctx, reach, ix, iz) => { const r = toScreen(x, y, z); if (!r[2]) return; const d = Math.hypot(r[0] - sx, r[1] - sy); if (d < 52) C.push({ d, ctx, x, z, reach, ix: ix ?? x, iz: iz ?? z }); };
   for (const cp of corpses) if (G.cont[cp.c.id]) add(cp.c.x, .35, cp.c.z, { k: 'open', tg: cp.c }, 1.9);
   for (const ch of chunks.values()) { if (Math.abs(ch.ox - p.x) > CS * 1.2 || Math.abs(ch.oz - p.z) > CS * 1.2) continue; for (const c of ch.conts) { if (Math.hypot(c.x - p.x, c.z - p.z) > 16) continue; add(c.x, c.car ? .9 : .45, c.z, { k: G.cont[c.id] ? 'open' : isLocked(c) && !hasBook('scasso') ? 'locked' : 'search', tg: c }, c.car ? 3 : 1.9, c.ix, c.iz); }
-    for (const it of ch.ints || []) if (it.k === 'ore' || it.k === 'cave' || it.k === 'caveexit') add(it.x, .7, it.z, { k: it.k, tg: it }, 1.8); }
+    for (const it of ch.ints || []) if (it.k === 'ore' || it.k === 'cave' || it.k === 'caveexit' || it.k === 'cavedown' || it.k === 'caveup') add(it.x, .7, it.z, { k: it.k, tg: it }, 1.8); }
   for (const b of builds) { if (Math.hypot(b.x - p.x, b.z - p.z) > 16) continue; const k = b.k === 'cassa' ? { k: 'open', tg: { id: 'b' + b.id, k: 'cassa', x: b.x, z: b.z }, cap: 16 } : b.k === 'fornace' ? { k: 'smelt', tg: b } : b.k === 'banco' ? { k: 'bench', tg: b } : b.k === 'tavolo' ? { k: 'table', tg: b } : (b.k === 'letto' || b.k === 'sacco') ? { k: 'sleep', tg: b } : null; if (k) add(b.x, .6, b.z, k, 2.1); }
   for (const n of npcs) { if (n.hostile || n.stealing || n.mount || (n.type === 'bandit' && !n.follow) || Math.hypot(n.x - p.x, n.z - p.z) > 16) continue; add(n.x, 1.1, n.z, n.down != null ? { k: 'revive', tg: n } : { k: 'talk', tg: n }, 2.2); }
   if (!C.length) return false; C.sort((a, b) => a.d - b.d); const T2 = C[0];
@@ -2144,6 +2144,8 @@ function act() {
   if (c.k === 'smelt') { S.hold = false; furnMenu(c.tg); return; }
   if (c.k === 'cave') { S.hold = false; S.cd = 1; enterCave(c.tg); return; }
   if (c.k === 'caveexit') { S.hold = false; S.cd = 1; exitCave(); return; }
+  if (c.k === 'cavedown') { S.hold = false; S.cd = 1; caveLevel(1); return; }
+  if (c.k === 'caveup') { S.hold = false; S.cd = 1; caveLevel(-1); return; }
   if (c.k === 'ore') { mineOre(c.tg); return; }
   if (c.k === 'table') { S.hold = false; openSkills(); return; }
   if (c.k === 'sleep') { S.hold = false; sleep(c.tg); return; }
@@ -2155,7 +2157,7 @@ function act() {
   if (c.k === 'car') { S.hold = false; S.cd = .5; carMenu(c.tg); return; }
   if (c.k === 'locked') { S.hold = false; S.cd = 1; toast('🔒 È chiuso a chiave. Ti servirebbe il libro «Scassinare per principianti»', '#ffb48a'); return; }
   if (c.k === 'grow') { S.hold = false; S.cd = 1; toast('🌱 Sta ancora crescendo', '#9fd67a'); return; }
-  if (c.k === 'harvest') { S.hold = false; S.cd = .6; c.tg.gt = G.t; syncBuilds(); gain('bacche', 3 + ((RND() * 3) | 0), c.tg.x, c.tg.z, 1.2); SFX.pickup(); save(); return; }
+  if (c.k === 'harvest') { S.hold = false; S.cd = .6; c.tg.gt = G.t; syncBuilds(); gain('bacche', 2 + ((RND() * 2) | 0), c.tg.x, c.tg.z, 1.2); gain('verdura', 1 + (RND() < .5 ? 1 : 0), c.tg.x, c.tg.z, 1.6); SFX.pickup(); save(); return; }
   if (c.k === 'fish') { S.hold = false; goFish(); return; }
   if (c.k === 'revive') { S.hold = false; S.cd = .6; reviveNpc(c.tg); return; }
   if (c.k === 'cook') { S.hold = false; S.cd = .6; cookMeat(); return; }
@@ -2625,7 +2627,7 @@ function step(dt) {
     if (hidden && !(z.state === 'chase' && d < 2.5)) range = 0;
     const zh = houseAt(z.x, z.z); if (zh !== inH && d > 2.5 && z.state !== 'chase') range = 0;
     const seen = d < range && (Math.abs(angDiff(Math.atan2(dx, dz), z.rot)) < 1.05 || d < 2 || z.state === 'chase');
-    if (seen) { if (z.state !== 'chase' && z.T && z.T.scream) { z.scream = 1.6; SFX.scream(d, panOf(z)); SENSE.ping(z.x, z.z, 'grido', 2); let nC = 0; for (const o of zs) if (o !== z && Math.hypot(o.x - z.x, o.z - z.z) < 30) { o.state = 'chase'; o.tx = p.x; o.tz = p.z; o.last = G.t; nC++; } toast(nC ? (nC === 1 ? 'Un urlatore ha chiamato uno zombie!' : 'Un urlatore ha chiamato ' + nC + ' zombie!') : 'Un urlatore ti ha visto e urla!', '#ff6a5a'); }
+    if (seen) { if (z.state !== 'chase' && z.T && z.T.scream) { z.scream = 1.6; SFX.scream(d, panOf(z)); SENSE.ping(z.x, z.z, 'grido', 2); let nC = 0; const maxC = Math.min(6, 1 + Math.floor(G.t / CYC)); for (const o of zs.filter(o => o !== z && Math.hypot(o.x - z.x, o.z - z.z) < 30).sort((a, b) => Math.hypot(a.x - z.x, a.z - z.z) - Math.hypot(b.x - z.x, b.z - z.z)).slice(0, maxC)) { o.state = 'chase'; o.tx = p.x; o.tz = p.z; o.last = G.t; nC++; } toast(nC ? (nC === 1 ? 'Un urlatore ha chiamato uno zombie!' : 'Un urlatore ha chiamato ' + nC + ' zombie!') : 'Un urlatore ti ha visto e urla!', '#ff6a5a'); }
       if (z.state !== 'chase') { floater(z.x, 2.6, z.z, '!', '#ff6a5a'); noise(z.x, z.z, 6, false); if (d > 5 && RND() < .5) { z.scream = 1.4; SFX.scream(d, panOf(z)); SENSE.ping(z.x, z.z, 'grido', 2); } else SFX.groan(d, panOf(z)); } z.state = 'chase'; z.tx = p.x; z.tz = p.z; z.last = G.t; }
     z.d = d; if (z.scream > 0) z.scream -= dt;
     else if (z.state === 'chase' && G.t - z.last > 3.5) z.state = 'inv';
@@ -2637,7 +2639,8 @@ function step(dt) {
     } else if (z.state === 'shelter') { const H2 = z.sh;
       if (!H2) { const fd = d || 1; ax = -dx / fd; az = -dz / fd; sp = 3.2; if (d > 24 && !onScr(z.x, z.z)) { killZombie(z, false); continue; } }
       else { const gx = H2.st ? H2.ix : H2.ox, gz = H2.st ? H2.iz : H2.oz, [tx, tz] = H2.st ? [gx, gz] : navPoint(z, gx, gz), vx = tx - z.x, vz = tz - z.z, td = Math.hypot(vx, vz); if (td > .05) { ax = vx / td; az = vz / td; sp = 3.3; }
-        if (!H2.st && Math.hypot(H2.ox - z.x, H2.oz - z.z) < 1) H2.st = 1; if (houseAt(z.x, z.z)) { z.state = 'look'; z.look = 6; z.sh = null; } else if ((z.shT = (z.shT || 0) + dt) > 40 && !onScr(z.x, z.z)) { killZombie(z, false); continue; } } }
+        if (!H2.st && Math.hypot(H2.ox - z.x, H2.oz - z.z) < 1) H2.st = 1;
+        z.stk = (z.stk || 0) + dt; if (z.stk > 2.5) { const mv = Math.hypot(z.x - (z.skx ?? z.x + 9), z.z - (z.skz ?? 0)); z.stk = 0; if (mv < .5) { if (!onScr(z.x, z.z)) { killZombie(z, false); continue; } z.sh = null; } z.skx = z.x; z.skz = z.z; } if (houseAt(z.x, z.z)) { z.state = 'look'; z.look = 6; z.sh = null; } else if ((z.shT = (z.shT || 0) + dt) > 40 && !onScr(z.x, z.z)) { killZombie(z, false); continue; } } }
     else if (z.state === 'feed' || z.state === 'trap') { sp = 0; } else if (z.state === 'migr') { ax = z.mx; az = z.mz; sp = 1.25; } else if (z.state === 'look' || z.state === 'idle') { z.look -= dt; z.rot += Math.sin(G.t * 1.3 + i) * dt * .8; if (z.state === 'look' && z.look <= 0) z.state = 'wander'; }
     else { if (RND() < dt * .4) z.wa += (RND() - .5) * 2; ax = Math.sin(z.wa); az = Math.cos(z.wa); sp = 1.1; }
     for (const f of flames) { const fx = z.x - f.x, fz = z.z - f.z, fd = Math.hypot(fx, fz); if (fd < (f.small ? 3 : 7.5) && fd > .01) { ax += fx / fd * 2.5; az += fz / fd * 2.5; sp = Math.max(sp, 2.5); } }
@@ -2844,7 +2847,7 @@ function animate(dt, t) {
       cp.copy(S.icam); } } else S.icamH = null;
   // alberi tra te e la telecamera: spariscono finché non sei passato (le chiome non ti coprono più)
   S.tfT = (S.tfT || 0) - dt; if (S.tfT <= 0) { S.tfT = .12; const cp = cam.position, now = new Set();
-    if (!S.inside) { const sx = p.x - cp.x, sz = p.z - cp.z, sl = sx * sx + sz * sz || 1; for (const ch of chunks.values()) { if (Math.abs(ch.ox - p.x) > CS || Math.abs(ch.oz - p.z) > CS) continue; for (const R of ch.res) { if (R.k !== 'tree' || !R.alive || !R.im) continue; const t = ((R.x - cp.x) * sx + (R.z - cp.z) * sz) / sl; if (t < -.15 || t > .92) continue; const qx = cp.x + sx * t - R.x, qz = cp.z + sz * t - R.z; if (qx * qx + qz * qz < 2.4 * 2.4) now.add(R); } } }
+    if (!S.inside) { const sx = p.x - cp.x, sz = p.z - cp.z, sl = sx * sx + sz * sz || 1; for (const ch of chunks.values()) { if (Math.abs(ch.ox - p.x) > CS || Math.abs(ch.oz - p.z) > CS) continue; for (const R of ch.res) { if (R.k !== 'tree' || !R.alive || !R.im) continue; const t = ((R.x - cp.x) * sx + (R.z - cp.z) * sz) / sl; if (t < -.15 || t > .92) continue; const qx = cp.x + sx * t - R.x, qz = cp.z + sz * t - R.z; if (qx * qx + qz * qz < 2.4 * 2.4 || Math.hypot(R.x - cp.x, R.z - cp.z) < 3.4) now.add(R); } } }
     for (const R of TREEHID) if (!now.has(R)) { if (R.alive) setInst(R, true); TREEHID.delete(R); }
     for (const R of now) if (!TREEHID.has(R)) { setInst(R, false); TREEHID.add(R); } }
   // controllo finale: la telecamera non deve mai stare dentro una casa (muri o tetto)
@@ -4750,19 +4753,19 @@ function caveEntrance(ch, x, z, rot) {
   ch.caveE = { x, z, id };
 }
 // pianta della grotta: un cammino casuale su una griglia 8x8 di caselle da 4 m, con qualche sala più larga
-function caveLayout(id) {
-  const R = rng(hi(id.length, [...id].reduce((a, ch2) => a * 31 + ch2.charCodeAt(0) | 0, 7), G.seed + 9)), open = new Set(), K = (i, j) => i + ',' + j;
+function caveLayout(id, lvl = 1) {
+  const R = rng(hi(id.length + lvl * 101, [...id].reduce((a, ch2) => a * 31 + ch2.charCodeAt(0) | 0, 7), G.seed + 9)), open = new Set(), K = (i, j) => i + ',' + j;
   let i = 1, j = 3; open.add(K(i, j)); const path = [[i, j]];
-  for (let n = 0; n < 34; n++) { const d = [[1, 0], [0, 1], [0, -1], [-1, 0], [1, 0]][(R() * 5) | 0]; const ni = Math.max(1, Math.min(CN - 2, i + d[0])), nj = Math.max(1, Math.min(CN - 2, j + d[1])); i = ni; j = nj; open.add(K(i, j)); path.push([i, j]); }
+  for (let n = 0; n < (lvl > 1 ? 44 : 34); n++) { const d = [[1, 0], [0, 1], [0, -1], [-1, 0], [1, 0]][(R() * 5) | 0]; const ni = Math.max(1, Math.min(CN - 2, i + d[0])), nj = Math.max(1, Math.min(CN - 2, j + d[1])); i = ni; j = nj; open.add(K(i, j)); path.push([i, j]); }
   for (let k = 0; k < 3; k++) { const [a, b2] = path[(R() * path.length) | 0]; for (const [di, dj] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const ni = Math.min(CN - 2, a + di), nj = Math.min(CN - 2, b2 + dj); open.add(K(ni, nj)); } }
   return { open, start: [1, 3], R };
 }
-function buildCave(id) {
-  const idx = (hi([...id].reduce((a, ch2) => a * 31 + ch2.charCodeAt(0) | 0, 3), 1, 1) >>> 0) % 300, cx = CAVE_BASE + idx * 2, cz = CAVE_BASE, ox = cx * CS, oz = cz * CS;
+function buildCave(id, lvl = 1) {
+  const idx = (hi([...id].reduce((a, ch2) => a * 31 + ch2.charCodeAt(0) | 0, 3), 1, 1) >>> 0) % 300, cx = CAVE_BASE + idx * 2, cz = CAVE_BASE + (lvl - 1) * 2, ox = cx * CS, oz = cz * CS, pre = lvl > 1 ? id + '/L' + lvl : id;
   const key = cx + ',' + cz; if (chunks.has(key)) return chunks.get(key);
-  const ch = { cx, cz, ox, oz, biome: 'cave', cave: id, res: [], conts: [], cars: [], houses: [], col: [], water: null, group: Object.assign(new T.Group(), { userData: { chunkGroup: 1 } }), disp: [], zsp: true, ints: [], hide: [], smokes: [], flames: [], blink: [], walk: [], picks: [] };
+  const ch = { cx, cz, ox, oz, biome: 'cave', cave: id, lvl, res: [], conts: [], cars: [], houses: [], col: [], water: null, group: Object.assign(new T.Group(), { userData: { chunkGroup: 1 } }), disp: [], zsp: true, ints: [], hide: [], smokes: [], flames: [], blink: [], walk: [], picks: [] };
   scene.add(ch.group); chunks.set(key, ch);
-  const L = caveLayout(id), R = L.R, cpos = (i, j) => [ox - CS / 2 + CELL / 2 + i * CELL, oz - CS / 2 + CELL / 2 + j * CELL], isO = (i, j) => L.open.has(i + ',' + j);
+  const L = caveLayout(id, lvl), R = L.R, cpos = (i, j) => [ox - CS / 2 + CELL / 2 + i * CELL, oz - CS / 2 + CELL / 2 + j * CELL], isO = (i, j) => L.open.has(i + ',' + j);
   ch.caveCells = [...L.open].map(s2 => s2.split(',').map(Number));
   const fg = new T.PlaneGeometry(CS, CS); fg.rotateX(-PI / 2); fg.translate(ox, 0, oz); { const p = fg.attributes.position, uv = fg.attributes.uv; for (let k = 0; k < p.count; k++) uv.setXY(k, p.getX(k) / 4, p.getZ(k) / 4); }
   const floor = new T.Mesh(fg, new T.MeshToonMaterial({ color: '#4a4038', gradientMap: GRAD, map: PTEX.concrete })); floor.receiveShadow = true; ch.group.add(floor); ch.disp.push(fg);
@@ -4775,14 +4778,19 @@ function buildCave(id) {
   ch.group.add(bucketGroup(b, ch));
   // torce alle pareti
   const cells = ch.caveCells.slice().sort(() => R() - .5);
-  for (const [i, j] of cells.slice(0, 6)) { const [x, z] = cpos(i, j); caveTorch(ch, x + (R() - .5) * 1.5, z + (R() - .5) * 1.5); }
+  for (const [i, j] of cells.slice(0, lvl > 1 ? 4 : 6)) { const [x, z] = cpos(i, j); caveTorch(ch, x + (R() - .5) * 1.5, z + (R() - .5) * 1.5); }
   // casse: rosse rare e verdi grandi, lontano dall'ingresso
   const far = ch.caveCells.filter(([i, j]) => Math.abs(i - L.start[0]) + Math.abs(j - L.start[1]) > 3).sort(() => R() - .5);
-  far.slice(0, 4).forEach(([i, j], n) => { const [x, z] = cpos(i, j), cid = id + '/c' + n, red = n < 3, px = x + (R() - .5) * 1.2, pz = z + (R() - .5) * 1.2; ch.conts.push({ id: cid, k: red ? 'cave' : 'cg', x: px, z: pz, ix: px, iz: pz, crate: placeCrate(ch.group, px, pz, R() * 6, red ? 'r' : 'g', cid) }); ch.col.push({ t: 'c', x: px, z: pz, r: .45 }); });
+  far.slice(0, lvl > 1 ? 5 : 4).forEach(([i, j], n) => { const [x, z] = cpos(i, j), cid = pre + '/c' + n, red = n < (lvl > 1 ? 4 : 3), px = x + (R() - .5) * 1.2, pz = z + (R() - .5) * 1.2; ch.conts.push({ id: cid, k: red ? 'cave' : 'cg', x: px, z: pz, ix: px, iz: pz, crate: placeCrate(ch.group, px, pz, R() * 6, red ? 'r' : 'g', cid) }); ch.col.push({ t: 'c', x: px, z: pz, r: .45 }); });
   // vene di ferro: si scavano col piccone
-  far.slice(4, 8).forEach(([i, j], n) => { const [x, z] = cpos(i, j), oid = id + '/o' + n; if (G.taken[oid] != null && G.t - G.taken[oid] < CYC * 3) return; const px = x + (R() - .5) * 1.4, pz = z + (R() - .5) * 1.4, g2 = oreMesh(); g2.position.set(px, 0, pz); g2.rotation.y = R() * 6; ch.group.add(g2); const it = { k: 'ore', x: px, z: pz, r: .7, id: oid, hp: 3, mesh: g2 }; ch.ints.push(it); ch.col.push({ t: 'c', x: px, z: pz, r: .65, ore: it }); });
+  far.slice(lvl > 1 ? 5 : 4, lvl > 1 ? 11 : 8).forEach(([i, j], n) => { const [x, z] = cpos(i, j), oid = pre + '/o' + n; if (G.taken[oid] != null && G.t - G.taken[oid] < CYC * 3) return; const px = x + (R() - .5) * 1.4, pz = z + (R() - .5) * 1.4, g2 = oreMesh(); g2.position.set(px, 0, pz); g2.rotation.y = R() * 6; ch.group.add(g2); const it = { k: 'ore', x: px, z: pz, r: .7, id: oid, hp: 3, mesh: g2 }; ch.ints.push(it); ch.col.push({ t: 'c', x: px, z: pz, r: .65, ore: it }); });
   const [sx, sz] = cpos(L.start[0], L.start[1]); ch.caveStart = { x: sx, z: sz };
-  ch.ints.push({ k: 'caveexit', x: sx - 1.4, z: sz, r: .5 });
+  ch.ints.push({ k: lvl > 1 ? 'caveup' : 'caveexit', x: sx - 1.4, z: sz, r: .5 });
+  // livello 1: un pozzo con la scala porta più giù, dove è più buio e il bottino è migliore
+  if (lvl === 1) { const dn = ch.caveCells.slice().sort((a, b) => (Math.abs(b[0] - L.start[0]) + Math.abs(b[1] - L.start[1])) - (Math.abs(a[0] - L.start[0]) + Math.abs(a[1] - L.start[1])))[0], [dx, dz] = cpos(dn[0], dn[1]);
+    const pit = new T.Mesh(new T.CircleGeometry(1.1, 16), new T.MeshBasicMaterial({ color: '#040302' })); pit.rotation.x = -PI / 2; pit.position.set(dx, .03, dz); ch.group.add(pit); ch.disp.push(pit.geometry);
+    const lb = buckets(); for (const sx2 of [-.3, .3]) lb.add('vm', part(Bx(.07, 1.6, .07), '#6b4a26', dx + sx2, .6, dz - .7, -.35)); for (let k = 0; k < 5; k++) lb.add('vm', part(Bx(.6, .05, .06), '#8a6232', dx, .1 + k * .32, dz - .62 + k * .11)); ch.group.add(bucketGroup(lb, ch));
+    ch.ints.push({ k: 'cavedown', x: dx, z: dz, r: 1.1 }); ch.downAt = { x: dx, z: dz }; }
   { const g2 = new T.Mesh(new T.PlaneGeometry(1.6, 2.6), new T.MeshBasicMaterial({ color: '#d8e8f0', transparent: true, opacity: .55, depthWrite: false })); g2.position.set(sx - 1.95, 1.3, sz); g2.rotation.y = PI / 2; ch.group.add(g2); ch.disp.push(g2.geometry); }
   ch.far = far;
   return ch;
@@ -4795,18 +4803,20 @@ function caveTorch(ch, x, z) {
   for (let i = 0; i < 6; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: FIRE_TEX, color: '#ffffff', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); sp.userData = { ph: i / 6 + Math.random() * .2, ox: (Math.random() - .5) * .08, oz: (Math.random() - .5) * .08 }; ch.group.add(sp); o.fl.push(sp); }
   flames.push(o); ch.flames.push(o);
 }
-function enterCave(it) {
-  const ch = buildCave(it.id); G.cave = { id: it.id, rx: it.ex, rz: it.ez }; S.cave = ch; S.inside = null;
+function enterCave(it, lvl = 1, back) {
+  const ch = buildCave(it.id, lvl); G.cave = { id: it.id, rx: it.ex, rz: it.ez, lvl }; S.cave = ch; S.inside = null;
   for (const [k, c2] of chunks) if (c2 !== ch) dropChunk(k, c2);
   while (zs.length) killZombie(zs[0], false);
-  G.p.x = ch.caveStart.x; G.p.z = ch.caveStart.z; G.p.rot = PI / 2; S.yaw = G.p.rot + PI;
+  if (back && ch.downAt) { G.p.x = ch.downAt.x + 1.6; G.p.z = ch.downAt.z; } else { G.p.x = ch.caveStart.x; G.p.z = ch.caveStart.z; } G.p.rot = PI / 2; S.yaw = G.p.rot + PI;
   for (const n of npcs) if (n.follow) { n.x = G.p.x - 1 - RND(); n.z = G.p.z + (RND() - .5) * 2; }
   // zombie nelle sale lontane, uno grosso in fondo
-  const cand = ch.far.slice(0, 8); cand.forEach(([i, j], n) => { const x = ch.ox - CS / 2 + CELL / 2 + i * CELL, z = ch.oz - CS / 2 + CELL / 2 + j * CELL; spawnZombie(x + (RND() - .5), z + (RND() - .5), 'idle', n === 0 ? 'brute' : n % 3 === 1 ? 'crawler' : 'normal'); });
-  SFX.door && SFX.door(); toast('Sei sotto terra. Tieni la torcia accesa e non fare rumore.', '#ffd36a');
+  const cand = ch.far.slice(0, 8); cand.forEach(([i, j], n) => { const x = ch.ox - CS / 2 + CELL / 2 + i * CELL, z = ch.oz - CS / 2 + CELL / 2 + j * CELL; spawnZombie(x + (RND() - .5), z + (RND() - .5), 'idle', n === 0 || (lvl > 1 && n === 4) ? 'brute' : n % 3 === 1 ? 'crawler' : 'normal'); });
+  if (lvl > 1) { const ex = ch.far.slice(8, 11); ex.forEach(([i, j]) => spawnZombie(ch.ox - CS / 2 + CELL / 2 + i * CELL, ch.oz - CS / 2 + CELL / 2 + j * CELL, 'idle', 'normal')); }
+  SFX.door && SFX.door(); toast(lvl > 1 ? 'Livello 2: più buio, più zombie, bottino migliore' : back ? 'Di nuovo al primo livello' : 'Sei sotto terra. Tieni la torcia accesa e non fare rumore.', '#ffd36a');
   if (!G.tipCave) { G.tipCave = 1; tipNote('Grotte: casse rosse rare e vene di ferro da scavare col piccone. L\'uscita è la luce da dove sei entrato.', '#ffd36a'); }
   save();
 }
+function caveLevel(d) { const c = G.cave; if (!c) return; const nl = Math.max(1, (c.lvl || 1) + d); for (const [k, c2] of chunks) dropChunk(k, c2); while (zs.length) killZombie(zs[0], false); enterCave({ id: c.id, ex: c.rx, ez: c.rz }, nl, d < 0); }
 function exitCave() {
   if (!G.cave) return; const c = G.cave; G.cave = null; S.cave = null;
   for (const [k, c2] of chunks) dropChunk(k, c2); while (zs.length) killZombie(zs[0], false);
@@ -4821,6 +4831,6 @@ function mineOre(it) {
 }
 /*</cave>*/
 
-window.ZM = { spawnFeast, feasts, tapWorld, favorTick, npcDie, dropBag, shelterFor, toScreen, corpses: () => corpses, killZombie, followerMenu, enterCave, exitCave, buildCave, caveAt, hero, camOcc, camInHouse, startBuild, stopBuild, furnMenu, furnTick, syncBuilds, camInHouse, TREEHID, TM, roadX, roadZ, spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { caveLevel, spawnFeast, feasts, tapWorld, favorTick, npcDie, dropBag, shelterFor, toScreen, corpses: () => corpses, killZombie, followerMenu, enterCave, exitCave, buildCave, caveAt, hero, camOcc, camInHouse, startBuild, stopBuild, furnMenu, furnTick, syncBuilds, camInHouse, TREEHID, TM, roadX, roadZ, spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }

@@ -18,19 +18,19 @@ function caveEntrance(ch, x, z, rot) {
   ch.caveE = { x, z, id };
 }
 // pianta della grotta: un cammino casuale su una griglia 8x8 di caselle da 4 m, con qualche sala più larga
-function caveLayout(id) {
-  const R = rng(hi(id.length, [...id].reduce((a, ch2) => a * 31 + ch2.charCodeAt(0) | 0, 7), G.seed + 9)), open = new Set(), K = (i, j) => i + ',' + j;
+function caveLayout(id, lvl = 1) {
+  const R = rng(hi(id.length + lvl * 101, [...id].reduce((a, ch2) => a * 31 + ch2.charCodeAt(0) | 0, 7), G.seed + 9)), open = new Set(), K = (i, j) => i + ',' + j;
   let i = 1, j = 3; open.add(K(i, j)); const path = [[i, j]];
-  for (let n = 0; n < 34; n++) { const d = [[1, 0], [0, 1], [0, -1], [-1, 0], [1, 0]][(R() * 5) | 0]; const ni = Math.max(1, Math.min(CN - 2, i + d[0])), nj = Math.max(1, Math.min(CN - 2, j + d[1])); i = ni; j = nj; open.add(K(i, j)); path.push([i, j]); }
+  for (let n = 0; n < (lvl > 1 ? 44 : 34); n++) { const d = [[1, 0], [0, 1], [0, -1], [-1, 0], [1, 0]][(R() * 5) | 0]; const ni = Math.max(1, Math.min(CN - 2, i + d[0])), nj = Math.max(1, Math.min(CN - 2, j + d[1])); i = ni; j = nj; open.add(K(i, j)); path.push([i, j]); }
   for (let k = 0; k < 3; k++) { const [a, b2] = path[(R() * path.length) | 0]; for (const [di, dj] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const ni = Math.min(CN - 2, a + di), nj = Math.min(CN - 2, b2 + dj); open.add(K(ni, nj)); } }
   return { open, start: [1, 3], R };
 }
-function buildCave(id) {
-  const idx = (hi([...id].reduce((a, ch2) => a * 31 + ch2.charCodeAt(0) | 0, 3), 1, 1) >>> 0) % 300, cx = CAVE_BASE + idx * 2, cz = CAVE_BASE, ox = cx * CS, oz = cz * CS;
+function buildCave(id, lvl = 1) {
+  const idx = (hi([...id].reduce((a, ch2) => a * 31 + ch2.charCodeAt(0) | 0, 3), 1, 1) >>> 0) % 300, cx = CAVE_BASE + idx * 2, cz = CAVE_BASE + (lvl - 1) * 2, ox = cx * CS, oz = cz * CS, pre = lvl > 1 ? id + '/L' + lvl : id;
   const key = cx + ',' + cz; if (chunks.has(key)) return chunks.get(key);
-  const ch = { cx, cz, ox, oz, biome: 'cave', cave: id, res: [], conts: [], cars: [], houses: [], col: [], water: null, group: Object.assign(new T.Group(), { userData: { chunkGroup: 1 } }), disp: [], zsp: true, ints: [], hide: [], smokes: [], flames: [], blink: [], walk: [], picks: [] };
+  const ch = { cx, cz, ox, oz, biome: 'cave', cave: id, lvl, res: [], conts: [], cars: [], houses: [], col: [], water: null, group: Object.assign(new T.Group(), { userData: { chunkGroup: 1 } }), disp: [], zsp: true, ints: [], hide: [], smokes: [], flames: [], blink: [], walk: [], picks: [] };
   scene.add(ch.group); chunks.set(key, ch);
-  const L = caveLayout(id), R = L.R, cpos = (i, j) => [ox - CS / 2 + CELL / 2 + i * CELL, oz - CS / 2 + CELL / 2 + j * CELL], isO = (i, j) => L.open.has(i + ',' + j);
+  const L = caveLayout(id, lvl), R = L.R, cpos = (i, j) => [ox - CS / 2 + CELL / 2 + i * CELL, oz - CS / 2 + CELL / 2 + j * CELL], isO = (i, j) => L.open.has(i + ',' + j);
   ch.caveCells = [...L.open].map(s2 => s2.split(',').map(Number));
   const fg = new T.PlaneGeometry(CS, CS); fg.rotateX(-PI / 2); fg.translate(ox, 0, oz); { const p = fg.attributes.position, uv = fg.attributes.uv; for (let k = 0; k < p.count; k++) uv.setXY(k, p.getX(k) / 4, p.getZ(k) / 4); }
   const floor = new T.Mesh(fg, new T.MeshToonMaterial({ color: '#4a4038', gradientMap: GRAD, map: PTEX.concrete })); floor.receiveShadow = true; ch.group.add(floor); ch.disp.push(fg);
@@ -43,14 +43,19 @@ function buildCave(id) {
   ch.group.add(bucketGroup(b, ch));
   // torce alle pareti
   const cells = ch.caveCells.slice().sort(() => R() - .5);
-  for (const [i, j] of cells.slice(0, 6)) { const [x, z] = cpos(i, j); caveTorch(ch, x + (R() - .5) * 1.5, z + (R() - .5) * 1.5); }
+  for (const [i, j] of cells.slice(0, lvl > 1 ? 4 : 6)) { const [x, z] = cpos(i, j); caveTorch(ch, x + (R() - .5) * 1.5, z + (R() - .5) * 1.5); }
   // casse: rosse rare e verdi grandi, lontano dall'ingresso
   const far = ch.caveCells.filter(([i, j]) => Math.abs(i - L.start[0]) + Math.abs(j - L.start[1]) > 3).sort(() => R() - .5);
-  far.slice(0, 4).forEach(([i, j], n) => { const [x, z] = cpos(i, j), cid = id + '/c' + n, red = n < 3, px = x + (R() - .5) * 1.2, pz = z + (R() - .5) * 1.2; ch.conts.push({ id: cid, k: red ? 'cave' : 'cg', x: px, z: pz, ix: px, iz: pz, crate: placeCrate(ch.group, px, pz, R() * 6, red ? 'r' : 'g', cid) }); ch.col.push({ t: 'c', x: px, z: pz, r: .45 }); });
+  far.slice(0, lvl > 1 ? 5 : 4).forEach(([i, j], n) => { const [x, z] = cpos(i, j), cid = pre + '/c' + n, red = n < (lvl > 1 ? 4 : 3), px = x + (R() - .5) * 1.2, pz = z + (R() - .5) * 1.2; ch.conts.push({ id: cid, k: red ? 'cave' : 'cg', x: px, z: pz, ix: px, iz: pz, crate: placeCrate(ch.group, px, pz, R() * 6, red ? 'r' : 'g', cid) }); ch.col.push({ t: 'c', x: px, z: pz, r: .45 }); });
   // vene di ferro: si scavano col piccone
-  far.slice(4, 8).forEach(([i, j], n) => { const [x, z] = cpos(i, j), oid = id + '/o' + n; if (G.taken[oid] != null && G.t - G.taken[oid] < CYC * 3) return; const px = x + (R() - .5) * 1.4, pz = z + (R() - .5) * 1.4, g2 = oreMesh(); g2.position.set(px, 0, pz); g2.rotation.y = R() * 6; ch.group.add(g2); const it = { k: 'ore', x: px, z: pz, r: .7, id: oid, hp: 3, mesh: g2 }; ch.ints.push(it); ch.col.push({ t: 'c', x: px, z: pz, r: .65, ore: it }); });
+  far.slice(lvl > 1 ? 5 : 4, lvl > 1 ? 11 : 8).forEach(([i, j], n) => { const [x, z] = cpos(i, j), oid = pre + '/o' + n; if (G.taken[oid] != null && G.t - G.taken[oid] < CYC * 3) return; const px = x + (R() - .5) * 1.4, pz = z + (R() - .5) * 1.4, g2 = oreMesh(); g2.position.set(px, 0, pz); g2.rotation.y = R() * 6; ch.group.add(g2); const it = { k: 'ore', x: px, z: pz, r: .7, id: oid, hp: 3, mesh: g2 }; ch.ints.push(it); ch.col.push({ t: 'c', x: px, z: pz, r: .65, ore: it }); });
   const [sx, sz] = cpos(L.start[0], L.start[1]); ch.caveStart = { x: sx, z: sz };
-  ch.ints.push({ k: 'caveexit', x: sx - 1.4, z: sz, r: .5 });
+  ch.ints.push({ k: lvl > 1 ? 'caveup' : 'caveexit', x: sx - 1.4, z: sz, r: .5 });
+  // livello 1: un pozzo con la scala porta più giù, dove è più buio e il bottino è migliore
+  if (lvl === 1) { const dn = ch.caveCells.slice().sort((a, b) => (Math.abs(b[0] - L.start[0]) + Math.abs(b[1] - L.start[1])) - (Math.abs(a[0] - L.start[0]) + Math.abs(a[1] - L.start[1])))[0], [dx, dz] = cpos(dn[0], dn[1]);
+    const pit = new T.Mesh(new T.CircleGeometry(1.1, 16), new T.MeshBasicMaterial({ color: '#040302' })); pit.rotation.x = -PI / 2; pit.position.set(dx, .03, dz); ch.group.add(pit); ch.disp.push(pit.geometry);
+    const lb = buckets(); for (const sx2 of [-.3, .3]) lb.add('vm', part(Bx(.07, 1.6, .07), '#6b4a26', dx + sx2, .6, dz - .7, -.35)); for (let k = 0; k < 5; k++) lb.add('vm', part(Bx(.6, .05, .06), '#8a6232', dx, .1 + k * .32, dz - .62 + k * .11)); ch.group.add(bucketGroup(lb, ch));
+    ch.ints.push({ k: 'cavedown', x: dx, z: dz, r: 1.1 }); ch.downAt = { x: dx, z: dz }; }
   { const g2 = new T.Mesh(new T.PlaneGeometry(1.6, 2.6), new T.MeshBasicMaterial({ color: '#d8e8f0', transparent: true, opacity: .55, depthWrite: false })); g2.position.set(sx - 1.95, 1.3, sz); g2.rotation.y = PI / 2; ch.group.add(g2); ch.disp.push(g2.geometry); }
   ch.far = far;
   return ch;
@@ -63,18 +68,20 @@ function caveTorch(ch, x, z) {
   for (let i = 0; i < 6; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: FIRE_TEX, color: '#ffffff', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); sp.userData = { ph: i / 6 + Math.random() * .2, ox: (Math.random() - .5) * .08, oz: (Math.random() - .5) * .08 }; ch.group.add(sp); o.fl.push(sp); }
   flames.push(o); ch.flames.push(o);
 }
-function enterCave(it) {
-  const ch = buildCave(it.id); G.cave = { id: it.id, rx: it.ex, rz: it.ez }; S.cave = ch; S.inside = null;
+function enterCave(it, lvl = 1, back) {
+  const ch = buildCave(it.id, lvl); G.cave = { id: it.id, rx: it.ex, rz: it.ez, lvl }; S.cave = ch; S.inside = null;
   for (const [k, c2] of chunks) if (c2 !== ch) dropChunk(k, c2);
   while (zs.length) killZombie(zs[0], false);
-  G.p.x = ch.caveStart.x; G.p.z = ch.caveStart.z; G.p.rot = PI / 2; S.yaw = G.p.rot + PI;
+  if (back && ch.downAt) { G.p.x = ch.downAt.x + 1.6; G.p.z = ch.downAt.z; } else { G.p.x = ch.caveStart.x; G.p.z = ch.caveStart.z; } G.p.rot = PI / 2; S.yaw = G.p.rot + PI;
   for (const n of npcs) if (n.follow) { n.x = G.p.x - 1 - RND(); n.z = G.p.z + (RND() - .5) * 2; }
   // zombie nelle sale lontane, uno grosso in fondo
-  const cand = ch.far.slice(0, 8); cand.forEach(([i, j], n) => { const x = ch.ox - CS / 2 + CELL / 2 + i * CELL, z = ch.oz - CS / 2 + CELL / 2 + j * CELL; spawnZombie(x + (RND() - .5), z + (RND() - .5), 'idle', n === 0 ? 'brute' : n % 3 === 1 ? 'crawler' : 'normal'); });
-  SFX.door && SFX.door(); toast('Sei sotto terra. Tieni la torcia accesa e non fare rumore.', '#ffd36a');
+  const cand = ch.far.slice(0, 8); cand.forEach(([i, j], n) => { const x = ch.ox - CS / 2 + CELL / 2 + i * CELL, z = ch.oz - CS / 2 + CELL / 2 + j * CELL; spawnZombie(x + (RND() - .5), z + (RND() - .5), 'idle', n === 0 || (lvl > 1 && n === 4) ? 'brute' : n % 3 === 1 ? 'crawler' : 'normal'); });
+  if (lvl > 1) { const ex = ch.far.slice(8, 11); ex.forEach(([i, j]) => spawnZombie(ch.ox - CS / 2 + CELL / 2 + i * CELL, ch.oz - CS / 2 + CELL / 2 + j * CELL, 'idle', 'normal')); }
+  SFX.door && SFX.door(); toast(lvl > 1 ? 'Livello 2: più buio, più zombie, bottino migliore' : back ? 'Di nuovo al primo livello' : 'Sei sotto terra. Tieni la torcia accesa e non fare rumore.', '#ffd36a');
   if (!G.tipCave) { G.tipCave = 1; tipNote('Grotte: casse rosse rare e vene di ferro da scavare col piccone. L\'uscita è la luce da dove sei entrato.', '#ffd36a'); }
   save();
 }
+function caveLevel(d) { const c = G.cave; if (!c) return; const nl = Math.max(1, (c.lvl || 1) + d); for (const [k, c2] of chunks) dropChunk(k, c2); while (zs.length) killZombie(zs[0], false); enterCave({ id: c.id, ex: c.rx, ez: c.rz }, nl, d < 0); }
 function exitCave() {
   if (!G.cave) return; const c = G.cave; G.cave = null; S.cave = null;
   for (const [k, c2] of chunks) dropChunk(k, c2); while (zs.length) killZombie(zs[0], false);
