@@ -90,6 +90,7 @@ const PIECES = {
   porta: { n: 'Porta', c: { legno: 5, chiodi: 4, metallo: 1 }, hp: 170, d: 'Tu passi, loro no', bench: 1, grid: 'edge' },
   pavimento: { n: 'Pavimento', c: { legno: 3, chiodi: 1 }, hp: 999, d: 'Per una base ordinata', bench: 1, grid: 'cell' },
   cassa: { n: 'Baule', c: { legno: 8, chiodi: 4 }, hp: 999, d: 'Il tuo baule: 16 posti, la roba resta al sicuro', bench: 1 },
+  bandiera: { n: 'Bandiera della comunità', c: { legno: 6, stoffa: 3 }, hp: 999, d: 'Fonda qui la tua comunità (una sola)' },
   fornace: { n: 'Fornace', c: { pietra: 12, legno: 4 }, hp: 999, d: 'Fonde i rottami in lingotti di ferro' },
   murop: { n: 'Muro di pietra', c: { pietra: 8, legno: 1 }, hp: 320, d: 'Il muro più robusto', bench: 1, grid: 'edge' },
   finestra: { n: 'Muro con finestra', c: { legno: 5, chiodi: 2 }, hp: 120, d: 'Vedi fuori, gli zombie non entrano', bench: 1, grid: 'edge' },
@@ -434,6 +435,8 @@ const GEO = {
   for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) { const v = (R() * 28) | 0; P.push(part(Bx(.4, .3, 1), `rgb(${112 + v},${108 + v},${100 + v})`, -.4 + c * .4 + (r % 2) * .04, .15 + r * .3, 0)); }
   P.push(part(Bx(1.3, .12, 1.1), '#5e5c56', 0, 1.26, 0), part(Bx(.5, .3, .08), '#1a120c', 0, .42, .5), part(Bx(.36, .9, .36), '#6a6860', .3, 1.72, -.2), part(Bx(.44, .1, .44), '#4e4c46', .3, 2.2, -.2));
   GEO.fornace = merge(P.splice(0));
+  // bandiera della comunità
+  P.push(part(Cy(.06, .07, 3.4, 6), '#6b4a26', 0, 1.7, 0), part(Bx(1.1, .66, .04), '#d8a838', .58, 3, 0), part(Bx(.5, .3, .045), '#b8452e', .6, 3, 0), part(Cy(.35, .45, .25, 8), '#7d7a72', 0, .12, 0)); GEO.bandiera = merge(P.splice(0));
 })();
 
 /* ================= NATURA E AUTO REALISTICHE ================= */
@@ -1931,18 +1934,19 @@ $('bPlace').onclick = () => {
   if (b.k === 'smonta') { const o = b.tg; if (!o) { toast('Avvicinati a una tua costruzione', '#ff6a5a'); return; }
     if (o.k === 'cassa' && (G.cont['b' + o.id] || []).some(x => x)) { toast('Svuota il baule prima di smontarlo', '#ff6a5a'); return; }
     const P0 = PIECES[o.k] || { c: {} }; let got = []; for (const k in P0.c) { const n = Math.floor(P0.c[k] / 2); if (n > 0) { addItem(k, n); got.push(n + ' ' + IT[k].n.toLowerCase()); } }
-    if (o.k === 'fornace' && o.fo) addItem('lingotto', o.fo); removeBuild(o); SFX.chop && SFX.chop(); toast(got.length ? 'Smontato: recuperi ' + got.join(', ') : 'Smontato', '#9fd67a'); save(); return; }
+    if (o.k === 'fornace' && o.fo) addItem('lingotto', o.fo); if (o.k === 'bandiera' && G.com) { for (const n of comMembers()) n.mode = 'wait', n.wx = n.x, n.wz = n.z; dropBag(o.x, o.z, store()); delete G.cont[COM_STORE]; G.com = null; saveFollowers(); toast('Comunità sciolta: il magazzino è in uno zaino a terra', '#ffb48a'); } removeBuild(o); SFX.chop && SFX.chop(); toast(got.length ? 'Smontato: recuperi ' + got.join(', ') : 'Smontato', '#9fd67a'); save(); return; }
   const P = PIECES[b.k];
   if (!b.ok) { toast(!hasAll(P.c) ? 'Materiali insufficienti' : P.bench && !nearBench() ? 'Serve un banco da lavoro vicino' : 'Non c\'è spazio qui', '#ff6a5a'); return; }
   for (const k in P.c) take(k, P.c[k]);
-  addBuild({ id: G.bid++, k: b.k, x: b.x, z: b.z, rot: P.grid === 'cell' ? 0 : b.rot, hp: P.hp, gt: G.t }); syncBuilds(); SFX.build(); gainXP(3);
+  if (b.k === 'bandiera' && G.com) { toast('Hai già una comunità: smonta la vecchia bandiera per spostarla', '#ff6a5a'); return; }
+  addBuild({ id: G.bid++, k: b.k, x: b.x, z: b.z, rot: P.grid === 'cell' ? 0 : b.rot, hp: P.hp, gt: G.t }); syncBuilds(); SFX.build(); gainXP(3); if (b.k === 'bandiera') { comFound(b.x, b.z); stopBuild(); openCom(); return; }
   noise(b.x, b.z, 7, true); save();
   if (!hasAll(P.c)) { toast('Materiali finiti'); stopBuild(); }
 };
 
 /* ================= AZIONI ================= */
-const LABEL = { force: 'Forza', barr: 'Barrica', fixw: 'Ripara', barrdoor: 'Rinforza', exit: 'Scendi', car: 'Auto', locked: 'Chiuso', harvest: 'Raccogli', grow: 'Cresce…', fish: 'Pesca', revive: 'Rialza', cook: 'Cuoci', climb: 'Sali', read: 'Leggi', talk: 'Parla', grab: 'Raccogli', chop: 'Taglia', mine: 'Scava', pick: 'Raccogli', search: 'Fruga', open: 'Apri', drink: 'Bevi', sleep: 'Dormi', bench: 'Banco', smelt: 'Fornace', cave: 'Entra', caveexit: 'Esci', cavedown: 'Scendi', caveup: 'Risali', ore: 'Scava', table: 'Abilità', none: '' };
-const CTXI = { force: '🔨', barr: '🪵', fixw: '🔨', barrdoor: '🚪', exit: '🚪', car: '🚗', locked: '🔒', harvest: '🌱', grow: '🌱', fish: '🎣', revive: '🩹', cook: '🍖', climb: '🪜', read: '📜', talk: '💬', grab: '✋', chop: '🪓', mine: '⛏️', pick: '🫐', search: '🔍', open: '📦', drink: '💧', sleep: '🛏️', bench: '🔨', smelt: '🔥', cave: '🚪', caveexit: '🚪', cavedown: '🪜', caveup: '🪜', ore: '⛏', table: '📖', none: '✋' };
+const LABEL = { force: 'Forza', barr: 'Barrica', fixw: 'Ripara', barrdoor: 'Rinforza', exit: 'Scendi', car: 'Auto', locked: 'Chiuso', harvest: 'Raccogli', grow: 'Cresce…', fish: 'Pesca', revive: 'Rialza', cook: 'Cuoci', climb: 'Sali', read: 'Leggi', talk: 'Parla', grab: 'Raccogli', chop: 'Taglia', mine: 'Scava', pick: 'Raccogli', search: 'Fruga', open: 'Apri', drink: 'Bevi', sleep: 'Dormi', bench: 'Banco', smelt: 'Fornace', com: 'Comunità', cave: 'Entra', caveexit: 'Esci', cavedown: 'Scendi', caveup: 'Risali', ore: 'Scava', table: 'Abilità', none: '' };
+const CTXI = { force: '🔨', barr: '🪵', fixw: '🔨', barrdoor: '🚪', exit: '🚪', car: '🚗', locked: '🔒', harvest: '🌱', grow: '🌱', fish: '🎣', revive: '🩹', cook: '🍖', climb: '🪜', read: '📜', talk: '💬', grab: '✋', chop: '🪓', mine: '⛏️', pick: '🫐', search: '🔍', open: '📦', drink: '💧', sleep: '🛏️', bench: '🔨', smelt: '🔥', com: '🤝', cave: '🚪', caveexit: '🚪', cavedown: '🪜', caveup: '🪜', ore: '⛏', table: '📖', none: '✋' };
 function context() {
   const p = G.p, w = weapon(), wr = w ? (w.gun && !count('munizioni') ? 1.6 : w.rng) : 1.6;
   let best = null, bd = 1e9;
@@ -1982,6 +1986,7 @@ function context() {
       else if (b.k === 'letto' || b.k === 'sacco') { bd = d; best = { k: 'sleep', tg: b }; }
       else if (b.k === 'banco') { bd = d; best = { k: 'bench', tg: b }; }
       else if (b.k === 'fornace') { bd = d; best = { k: 'smelt', tg: b }; }
+      else if (b.k === 'bandiera') { bd = d; best = { k: 'com', tg: b }; }
       else if (b.k === 'tavolo') { bd = d; best = { k: 'table', tg: b }; }
     }
   }
@@ -2136,7 +2141,7 @@ function tapWorld(sx, sy) {
   for (const cp of corpses) if (G.cont[cp.c.id]) add(cp.c.x, .35, cp.c.z, { k: 'open', tg: cp.c }, 1.9);
   for (const ch of chunks.values()) { if (Math.abs(ch.ox - p.x) > CS * 1.2 || Math.abs(ch.oz - p.z) > CS * 1.2) continue; for (const c of ch.conts) { if (Math.hypot(c.x - p.x, c.z - p.z) > 16) continue; add(c.x, c.car ? .9 : .45, c.z, { k: G.cont[c.id] ? 'open' : isLocked(c) && !hasBook('scasso') ? 'locked' : 'search', tg: c }, c.car ? 3 : 1.9, c.ix, c.iz); }
     for (const it of ch.ints || []) if (it.k === 'ore' || it.k === 'cave' || it.k === 'caveexit' || it.k === 'cavedown' || it.k === 'caveup') add(it.x, .7, it.z, { k: it.k, tg: it }, 1.8); }
-  for (const b of builds) { if (Math.hypot(b.x - p.x, b.z - p.z) > 16) continue; const k = b.k === 'cassa' ? { k: 'open', tg: { id: 'b' + b.id, k: 'cassa', x: b.x, z: b.z }, cap: 16 } : b.k === 'fornace' ? { k: 'smelt', tg: b } : b.k === 'banco' ? { k: 'bench', tg: b } : b.k === 'tavolo' ? { k: 'table', tg: b } : (b.k === 'letto' || b.k === 'sacco') ? { k: 'sleep', tg: b } : null; if (k) add(b.x, .6, b.z, k, 2.1); }
+  for (const b of builds) { if (Math.hypot(b.x - p.x, b.z - p.z) > 16) continue; const k = b.k === 'cassa' ? { k: 'open', tg: { id: 'b' + b.id, k: 'cassa', x: b.x, z: b.z }, cap: 16 } : b.k === 'fornace' ? { k: 'smelt', tg: b } : b.k === 'bandiera' ? { k: 'com', tg: b } : b.k === 'banco' ? { k: 'bench', tg: b } : b.k === 'tavolo' ? { k: 'table', tg: b } : (b.k === 'letto' || b.k === 'sacco') ? { k: 'sleep', tg: b } : null; if (k) add(b.x, .6, b.z, k, 2.1); }
   for (const n of npcs) { if (n.hostile || n.stealing || n.mount || (n.type === 'bandit' && !n.follow) || Math.hypot(n.x - p.x, n.z - p.z) > 16) continue; add(n.x, 1.1, n.z, n.down != null ? { k: 'revive', tg: n } : { k: 'talk', tg: n }, 2.2); }
   if (!C.length) return false; C.sort((a, b) => a.d - b.d); const T2 = C[0];
   if (T2.ctx.k === 'talk' && T2.ctx.tg.follow) { followerMenu(T2.ctx.tg); return true; }
@@ -2159,6 +2164,7 @@ function act() {
   if (c.k === 'open') { S.hold = false; if (!G.cont[c.tg.id]) G.cont[c.tg.id] = []; if (c.tg.fav && FAVS) FAVS.opened = 1; openContainer(c.tg, c.cap || 6); return; }
   if (c.k === 'bench') { S.hold = false; openPanel('craft'); return; }
   if (c.k === 'smelt') { S.hold = false; furnMenu(c.tg); return; }
+  if (c.k === 'com') { S.hold = false; openCom(); return; }
   if (c.k === 'cave') { S.hold = false; S.cd = 1; enterCave(c.tg); return; }
   if (c.k === 'caveexit') { S.hold = false; S.cd = 1; exitCave(); return; }
   if (c.k === 'cavedown') { S.hold = false; S.cd = 1; caveLevel(1); return; }
@@ -2330,7 +2336,7 @@ function betray(n) {
   floater(n.x, 2.4, n.z, 'Grazie per le provviste!', '#ff6a5a'); hotSig = ''; saveFollowers(); save();
 }
 const followers = () => npcs.filter(n => n.follow);
-function saveFollowers() { if (G) G.followers = followers().map(n => ({ id: n.id, type: n.type, name: n.name, kind: n.kind, hp: Math.max(1, n.hp), max: n.max, weapon: n.weapon, mode: n.mode, betrayT: n.betrayT, inv: n.inv, mor: n.mor, miss: n.miss, lastMeal: n.lastMeal, lia: n.lia, freeUntil: n.freeUntil })); }
+function saveFollowers() { if (G) G.followers = followers().map(n => ({ id: n.id, type: n.type, name: n.name, kind: n.kind, hp: Math.max(1, n.hp), max: n.max, weapon: n.weapon, mode: n.mode, betrayT: n.betrayT, inv: n.inv, mor: n.mor, miss: n.miss, lastMeal: n.lastMeal, lia: n.lia, freeUntil: n.freeUntil, rar: n.rar, lvl: n.lvl, xp: n.xp, work: n.work })); }
 function updateNpcs(dt, night, hidden) {
   S.hiddenNow = hidden; const p = G.p, bench = builds.find(b => b.k === 'banco');
   let bf = null, bw = null;
@@ -2367,7 +2373,7 @@ function updateNpcs(dt, night, hidden) {
       if (zd < 1.6 && n.cd <= 0) { n.cd = .9; n.atkT = .5; playA(n.c, 'attack', .08, true, true); n.c.acts.attack && (n.c.acts.attack.timeScale = 2.4); n.rot = Math.atan2(zt.x - n.x, zt.z - n.z); zt.hp -= (n.weapon ? 20 : 11) * (n.follow ? ({ cacciatore: 1.5, poliziotto: 1.25 }[bio(n).job.k] || 1) : 1); zt.hit = .18; if (zt.state !== 'chase') { zt.state = 'inv'; zt.tx = n.x; zt.tz = n.z; } noise(n.x, n.z, 5, false); if (zt.hp <= 0) killZombie(zt, false, true); }
     } else if (n.follow) {
       n.sit = false;
-      const goal = n.mode === 'base' && bench ? { x: bench.x + 1.5, z: bench.z + 1.5 } : n.mode === 'wait' ? { x: n.wx, z: n.wz } : null;
+      const goal = n.mode === 'com' && G.com ? comGoal(n) : n.mode === 'base' && bench ? { x: bench.x + 1.5, z: bench.z + 1.5 } : n.mode === 'wait' ? { x: n.wx, z: n.wz } : null;
       if (goal) { const gd = Math.hypot(goal.x - n.x, goal.z - n.z); if (gd > 1) { tx = goal.x; tz = goal.z; sp = gd > 6 ? 4.4 : 2.4; st = sp > 3 ? 'run' : 'walk'; } }
       else if (d > 2.8) { tx = p.x - dx / d * 2; tz = p.z - dz / d * 2; sp = d > 7 ? 4.6 : 2.8; st = sp > 3 ? 'run' : 'walk'; if (d > 30) { n.x = p.x - 2; n.z = p.z - 2; }
         // entra ed esce dalle case passando dalla porta, non attraverso i muri
@@ -2601,7 +2607,7 @@ function step(dt) {
   if (S.sneak) for (const c2 of chunks.values()) for (const h of c2.hide || []) if (p.x > h.x0 && p.x < h.x1 && p.z > h.z0 && p.z < h.z1) hidden = true;
   if (S.sneak) for (const c2 of chunks.values()) { if (Math.abs(c2.ox - p.x) > CS || Math.abs(c2.oz - p.z) > CS) continue; for (const R of c2.res) if (R.k === 'bush' && Math.abs(R.x - p.x) < 1.3 && Math.abs(R.z - p.z) < 1.3 && Math.hypot(R.x - p.x, R.z - p.z) < 1.2) { hidden = true; break; } if (hidden) break; }
   const ch = chunkAt(p.x, p.z), night = nightW > .5, hard = G.mode === 'estrema' ? 1.4 : 1, want = Math.min(night ? 16 : 12, Math.round(((night ? 10 : 3) + (ch && ch.biome === 'town' ? 2 : 0) + Math.floor(G.t / CYC / 2)) * hard));
-  corpseFly(dt); liaTick(dt); if (!S.cave) { houseTick(dt); eventTick(dt); } watchTick(dt); worldTick(dt); if (!S.cave) { lifeTick(dt); folkTick(dt); } partyTick(dt); if (!S.cave) { carTick(dt); raidTick(dt); favorTick(dt); } trapTick(dt);
+  corpseFly(dt); liaTick(dt); comTick(dt); if (!S.cave) { houseTick(dt); eventTick(dt); } watchTick(dt); worldTick(dt); if (!S.cave) { lifeTick(dt); folkTick(dt); } partyTick(dt); if (!S.cave) { carTick(dt); raidTick(dt); favorTick(dt); } trapTick(dt);
   S.stT = (S.stT || 0) - dt; if (S.stT <= 0) { S.stT = .5; storyTick(); pageTick(); depotTick(); questLine(); }
   // torcia in mano: si consuma, poi se ne accende un'altra se ce l'hai
   if (G.torchT > 0) { G.torchT -= dt; if (G.torchT <= 0) { const k = G.inv.findIndex(x => x && x.id === 'torcia'); if (k >= 0 && night) { useItem(G.inv[k], k); } else toast('La torcia si è spenta', '#ffb050'); } }
@@ -2974,7 +2980,7 @@ function begin(g) { goLandscape();
   G.eq.polso = G.eq.polso || null; G.npcGone = G.npcGone || {}; G.followers = G.followers || []; G.xp = G.xp || 0; G.lvl = G.lvl || 0; G.sk = G.sk || {}; if (!G.seen) { G.seen = {}; for (const s2 of [...G.inv, ...Object.values(G.eq)]) if (s2) G.seen[s2.id] = 1; }
   refreshHero(); for (const b of G.builds.slice()) addBuild(b); syncBuilds();
   for (const f of G.followers) if (f.type === 'trait') { f.type = 'civ'; f.betrayT = null; }
-  for (const f of G.followers) spawnNpc(Object.assign({}, f, { x: G.p.x - 1.5 - RND(), z: G.p.z - 1.5 - RND(), follow: true, chunk: 'follow' }));
+  for (const f of G.followers) { const atCom = f.mode === 'com' && G.com; spawnNpc(Object.assign({}, f, { x: atCom ? G.com.x + 2 * RND() - 1 : G.p.x - 1.5 - RND(), z: atCom ? G.com.z + 2 * RND() - 1 : G.p.z - 1.5 - RND(), follow: true, chunk: 'follow' })); }
   updateChunks(); bars(); xpBar(); hotSig = ''; hotbar(); drawMap(); applySettings();
   $('start').hidden = true; $('dead').hidden = true; S.paused = false;
   S.wOn = null; G.marks = G.marks || []; G.mode = G.mode === 'normale' || !G.mode ? 'libera' : G.mode; S.drive = null; G.books = G.books || {}; G.cars = G.cars || {}; if (G.mode === 'storia') storyStart();
@@ -3759,6 +3765,7 @@ function joinParty(n, gift) {
   for (const [id, q] of gift || []) addTo(P2, id, q, 5);
   for (const s of n.inv) { const pers = FOODS[s.id] || s.id === 'acqua' || s.id === 'bende' || s.id === 'medkit'; const left = pers ? addTo(P2, s.id, s.n, 5) : s.n; if (left) addTo(T2, s.id, left, capT(n)); } n.inv = [];
   if (bio(n).job.k === 'poliziotto') { n.max = 110; n.hp = Math.min(110, n.hp + 30); }
+  comInit(n); if (n.rar === 'epico') setTimeout(() => toast(`★ ${n.name} è un sopravvissuto EPICO: ${TAL[bio(n).job.k][1]}`, '#d9a6ff'), 1600);
   G.cont[bagT(n)] = G.cont[bagT(n)] || []; mem(n).fed = gift && gift.length ? 1 : mem(n).fed;
   saveFollowers(); gainXP(10, n.x, n.z); toast(n.name + ' si unisce a te', '#9fd67a');
 }
@@ -3783,6 +3790,7 @@ function followerMenu(n, msg) {
   const info = `Vita ${Math.max(0, Math.round(n.hp))}/${n.max || 80} · Morale ${morTxt(n.mor ?? 70)} · Scorte: ${food} cibo, ${water} acqua\nCosa sa fare: «${bio(n).job.perk}»`;
   sysDlg(n.name, 'Nel tuo gruppo · ' + jobName(n).replace(/^(il |la |l')/, ''), head + '\n' + info, [
     ['🎒 Zaino', () => { dlgClose(); openContainer({ id: bagT(n), k: 'fbag', x: n.x, z: n.z, title: 'Zaino di ' + n.name }, capT(n)); }],
+    ['🃏 Scheda e comunità', () => { dlgClose(); openCom(); }],
     ['🍞 Scorte e arma', () => { dlgClose(); openContainer({ id: bagP(n), k: 'fpers', x: n.x, z: n.z, title: 'Scorte di ' + n.name }, 5); }],
     ...(hurt && hasB ? [['🩹 Curalo', () => { const k = count('bende') ? 'bende' : 'medkit'; take(k, 1); n.hp = Math.min(n.max || 80, n.hp + (k === 'bende' ? 30 : 75)); SFX.pickup(); saveFollowers(); followerMenu(n, 'Grazie. Va molto meglio.'); }]] : []),
     [n.mode === 'follow' ? '✋ Aspetta qui' : '👣 Seguimi', () => { if (n.mode === 'follow') { n.mode = 'wait'; n.wx = n.x; n.wz = n.z; } else n.mode = 'follow'; saveFollowers(); dlgClose(); }],
@@ -3811,7 +3819,7 @@ function partyTick(dt) {
     // pasti: due al giorno (il cuoco uno)
     const key = day + meal;
     if (n.freeUntil && G.t >= n.freeUntil) { n.freeUntil = 0; toast(n.name + ': da adesso mi servono cibo e acqua nel mio zaino', '#ffd36a'); saveFollowers(); }
-    if (meal && !n.lia && !(n.freeUntil > G.t) && n.lastMeal !== key && !(b.job.k === 'cuoco' && meal === 'm')) {
+    if (meal && !n.lia && n.mode !== 'com' && !(n.freeUntil > G.t) && n.lastMeal !== key && !(b.job.k === 'cuoco' && meal === 'm')) {
       n.lastMeal = key; let ate = false;
       const f = P2.find(s => s && (s.id === 'cibo' || s.id === 'carnecotta')) || P2.find(s => s && s.id === 'bacche' && s.n >= 2);
       if (f) { const q = f.id === 'bacche' ? 2 : 1; f.n -= q; if (f.n <= 0) P2.splice(P2.indexOf(f), 1); ate = true; }
@@ -4849,6 +4857,107 @@ function mineOre(it) {
 }
 /*</cave>*/
 
-window.ZM = { caveLevel, spawnFeast, feasts, tapWorld, favorTick, npcDie, dropBag, shelterFor, toScreen, corpses: () => corpses, killZombie, followerMenu, enterCave, exitCave, buildCave, caveAt, hero, camOcc, camInHouse, startBuild, stopBuild, furnMenu, furnTick, syncBuilds, camInHouse, TREEHID, TM, roadX, roadZ, spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+/*<com>*/
+/* ================= COMUNITÀ: bandiera, carte dei sopravvissuti, rarità, livelli, lavori e mini-fabbrica ================= */
+const RAR = { comune: { n: 'Comune', col: '#9aa8b0' }, epico: { n: 'Epico', col: '#b06ae8' } };
+const WORKS = {
+  riposo: { n: 'Riposo', ico: '🛏', d: 'Recupera umore e vita' },
+  legna: { n: 'Taglialegna', ico: '🪓', d: 'Porta legna al magazzino' },
+  orto: { n: 'Ortolano', ico: '🌱', need: 'orto', d: 'Coltiva verdure negli orti vicino alla bandiera' },
+  fornace: { n: 'Fonditore', ico: '🔥', need: 'fornace', d: '2 rottami + 1 legno del magazzino → 1 lingotto' },
+  officina: { n: 'Armaiolo', ico: '🔧', need: 'banco', d: '1 lingotto → 6 munizioni, oppure 1 rottame → 3 chiodi' },
+  ricerca: { n: 'Esploratore', ico: '🔍', d: 'Va a frugare e torna con roba a caso. A volte si ferisce' },
+  guardia: { n: 'Sentinella', ico: '👁', d: 'Tiene lontani gli zombie dalla comunità' }
+};
+const TAL = { meccanico: ['officina', 'Armaiolo nato: produce il doppio in officina'], infermiere: ['cura', 'Medico: ogni sera cura tutta la comunità'], cuoco: ['cibo', 'Cuoco: la comunità mangia la metà'], cacciatore: ['guardia', 'Cecchino: come sentinella vale il doppio'], poliziotto: ['guardia', 'Capo delle guardie: come sentinella vale il doppio'], muratore: ['legna', 'Boscaiolo: porta il doppio della legna'], insegnante: ['xp', 'Maestro: tutti salgono di livello più in fretta'], contadino: ['orto', 'Pollice verde: raccolto doppio negli orti'] };
+const COM_T = CYC / 6, COM_STORE = 'comstore';
+const comMembers = () => followers().filter(n => n.mode === 'com');
+function comInit(n) { if (!n.rar) n.rar = n.lia || (strHash(n.id + 'r') % 100) < 20 ? 'epico' : 'comune'; n.lvl = n.lvl || 1; n.xp = n.xp || 0; n.work = n.work || 'riposo'; return n; }
+const comXpNeed = L => 20 + L * 15;
+function comMult(n) { comInit(n); const t = n.rar === 'epico' ? TAL[bio(n).job.k] : null; return (n.rar === 'epico' ? 1.5 + .1 * (n.lvl - 1) : 1 + .15 * (n.lvl - 1)) * (t && t[0] === n.work ? 2 : 1); }
+const comNear = k => builds.filter(b => b.k === k && G.com && Math.hypot(b.x - G.com.x, b.z - G.com.z) < 30);
+const store = () => G.cont[COM_STORE] = G.cont[COM_STORE] || [];
+const sCount = id => store().reduce((a, s) => a + (s && s.id === id ? s.n : 0), 0);
+function sTake(id, q) { const S2 = store(); for (const s of S2) if (s && s.id === id && q > 0) { const k = Math.min(q, s.n); s.n -= k; q -= k; } G.cont[COM_STORE] = S2.filter(s => s && s.n > 0); }
+const sAdd = (id, q) => addTo(store(), id, q, 40);
+function comLog(t) { const L = G.com.log = G.com.log || []; L.unshift(t); if (L.length > 12) L.length = 12; }
+function comFound(x, z) { G.com = { x, z, name: 'Comunità di Kevin', tt: 0, day: Math.floor(G.t / CYC), log: [] }; comLog('Hai fondato la comunità.'); toast('Hai fondato la tua comunità!', '#ffd36a'); tipNote('Comunità: dai ai compagni "Manda alla comunità". Lavorano da soli, ma mangiano dal magazzino ogni giorno: tienilo pieno.', '#ffd36a'); save(); }
+function comTurn() {
+  const M = comMembers(); if (!M.length) return; const maestro = M.some(n => n.rar === 'epico' && bio(n).job.k === 'insegnante');
+  for (const n of M) {
+    comInit(n); if (n.down != null) continue; const m = comMult(n), w = n.work; let did = '';
+    if (w === 'riposo') { n.mor = Math.min(100, (n.mor ?? 70) + 6); n.hp = Math.min(n.max || 80, n.hp + 15); }
+    else if (w === 'legna') { const q = Math.round(2 * m); sAdd('legno', q); did = '+' + q + ' legno'; }
+    else if (w === 'orto') { const o = Math.min(3, comNear('orto').length); if (o) { const q = Math.round(o * 1.5 * m); sAdd('verdura', q); did = '+' + q + ' verdure'; } else did = 'manca un orto'; }
+    else if (w === 'fornace') { if (!comNear('fornace').length) did = 'manca la fornace'; else { const k = Math.min(Math.max(1, Math.floor(m)), Math.floor(sCount('metallo') / 2), sCount('legno')); if (k > 0) { sTake('metallo', k * 2); sTake('legno', k); sAdd('lingotto', k); did = '+' + k + ' lingotti'; } else did = 'servono rottami e legna'; } }
+    else if (w === 'officina') { if (!comNear('banco').length) did = 'manca il banco'; else { const k = Math.max(1, Math.floor(m)); if (sCount('lingotto') >= k) { sTake('lingotto', k); sAdd('munizioni', 6 * k); did = '+' + 6 * k + ' munizioni'; } else if (sCount('metallo') >= 1) { sTake('metallo', 1); sAdd('chiodi', 3); did = '+3 chiodi'; } else did = 'servono lingotti o rottami'; } }
+    else if (w === 'ricerca') { if (RND() < Math.min(.9, .5 * m)) { const L = roll(RND() < .6 ? 'cv' : 'cg'); for (const s of L) if (s) sAdd(s.id, s.n); did = L.length ? 'è tornato con ' + L.map(s => s.n + ' ' + IT[s.id].n.toLowerCase()).join(', ') : 'niente di utile'; } if (RND() < .1) { n.hp = Math.max(10, n.hp - 25); did += ' (ferito)'; } }
+    else if (w === 'guardia') { let k = 0; for (const z of zs) if (Math.hypot(z.x - G.com.x, z.z - G.com.z) < 24 && RND() < .5 * m) { z.hp -= 45 * m; z.hit = .2; k++; } n.mor = Math.min(100, (n.mor ?? 70) + 1); if (k) did = 'ha respinto ' + k + ' zombie'; }
+    n.xp += Math.round(6 * (maestro ? 1.5 : 1)); while (n.lvl < 10 && n.xp >= comXpNeed(n.lvl)) { n.xp -= comXpNeed(n.lvl); n.lvl++; comLog(`${n.name} è salit${bio(n).fem ? 'a' : 'o'} al livello ${n.lvl}!`); if (Math.hypot(n.x - G.p.x, n.z - G.p.z) < 25) floater(n.x, 2.6, n.z, 'Livello ' + n.lvl + '!', '#ffd36a'); }
+    if (did) { comLog(`${n.name} (${WORKS[w].n.toLowerCase()}): ${did}`); if (Math.hypot(n.x - G.p.x, n.z - G.p.z) < 20 && did.startsWith('+')) floater(n.x, 2.3, n.z, did, '#9fd67a'); }
+  }
+  saveFollowers(); if (comOpen()) comRender();
+}
+function comDay() {
+  const M = comMembers(); if (!M.length) return; const cuoco = M.some(n => n.rar === 'epico' && bio(n).job.k === 'cuoco'), medico = M.some(n => n.rar === 'epico' && bio(n).job.k === 'infermiere');
+  let hungry = 0;
+  for (const n of M) {
+    if (n.lia && n.down != null) continue; let fed = cuoco && (G.com.day % 2) ? true : false;
+    if (!fed) { const f = ['cibo', 'carnecotta', 'verdura', 'pesce', 'bacche'].find(id => sCount(id) >= (id === 'bacche' ? 2 : 1)); if (f) { sTake(f, f === 'bacche' ? 2 : 1); fed = true; } }
+    const drank = sCount('acqua') > 0; if (drank) sTake('acqua', 1);
+    if (fed && drank) n.mor = Math.min(100, (n.mor ?? 70) + 5); else { n.mor = Math.max(0, (n.mor ?? 70) - 20); hungry++; }
+    if (medico) n.hp = n.max || 80;
+    if ((n.mor ?? 70) <= 10 && !n.lia) { n.follow = false; n.mode = 'follow'; n.hx = n.x; n.hz = n.z; n.roam = 1; const it = []; for (const k of [bagT(n), bagP(n)]) { for (const s of G.cont[k] || []) if (s) it.push(s); delete G.cont[k]; } dropBag(G.com.x + 1.5, G.com.z, it); comLog(`${n.name} se n'è andat${bio(n).fem ? 'a' : 'o'}: troppa fame e paura.`); toast(`${n.name} ha lasciato la comunità`, '#ff6a5a'); }
+  }
+  if (hungry) { comLog(`${hungry} ${hungry === 1 ? 'persona è rimasta' : 'persone sono rimaste'} senza cibo o acqua.`); toast('La comunità ha fame: metti cibo e acqua nel magazzino', '#ffb48a'); }
+  saveFollowers();
+}
+function comTick(dt) {
+  const hb = document.getElementById('bCom'); if (hb) hb.hidden = !(G.com || followers().length);
+  if (!G.com) return; G.com.tt = (G.com.tt || 0) + dt; if (G.com.tt >= COM_T) { G.com.tt -= COM_T; comTurn(); }
+  const day = Math.floor(G.t / CYC); if (G.com.day !== day) { G.com.day = day; comDay(); }
+}
+// dove si mette ogni membro: alla sua postazione, oppure attorno alla bandiera
+function comGoal(n) {
+  const W = WORKS[n.work || 'riposo'], st = W && W.need && comNear(W.need)[0], a = (strHash(n.id) % 360) / 57.3;
+  return st ? { x: st.x + Math.cos(a) * 1.4, z: st.z + Math.sin(a) * 1.4 } : { x: G.com.x + Math.cos(a) * 3.2, z: G.com.z + Math.sin(a) * 3.2 };
+}
+/* ---- schermata a carte ---- */
+const comOpen = () => { const e = document.getElementById('comP'); return e && !e.hidden; };
+function openCom() { if (!G) return; let e = document.getElementById('comP'); if (!e) { e = document.createElement('div'); e.id = 'comP'; document.body.appendChild(e); } e.hidden = false; S.paused = true; comRender(); }
+function closeCom() { const e = document.getElementById('comP'); if (e) e.hidden = true; S.paused = false; }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function comCard(n) {
+  comInit(n); const r = RAR[n.rar], b = bio(n), t = n.rar === 'epico' ? TAL[b.job.k] : null, inCom = n.mode === 'com', need = comXpNeed(n.lvl);
+  const works = Object.entries(WORKS).map(([k, w]) => `<button class="cw${n.work === k ? ' on' : ''}" data-w="${k}" data-id="${esc(n.id)}" title="${esc(w.d)}">${w.ico} ${w.n}</button>`).join('');
+  return `<div class="ccard ${n.rar}" style="--rc:${r.col}">
+    <div class="cc-top"><div class="cc-av">${esc(n.name[0])}</div><div class="cc-nm"><b>${esc(n.name)}</b><span class="cc-r">${r.n}</span><small>${esc(jobName(n))}</small></div><div class="cc-lv">Lv ${n.lvl}</div></div>
+    <div class="cc-bar"><i style="width:${n.lvl >= 10 ? 100 : Math.round(n.xp / need * 100)}%"></i></div>
+    <div class="cc-st">❤ ${Math.round(n.hp)}/${n.max || 80} · Umore ${Math.round(n.mor ?? 70)}%</div>
+    ${t ? `<div class="cc-tal">★ ${esc(t[1])}</div>` : `<div class="cc-tal dim">Sale di livello lavorando: a livello 5 vale quanto un epico</div>`}
+    ${inCom ? `<div class="cc-w">${works}</div><div class="cc-wd">${esc(WORKS[n.work].d)}</div>` : ''}
+    <div class="cc-act">${inCom ? `<button data-go="${esc(n.id)}">👣 Vieni con me</button>` : G.com ? `<button data-send="${esc(n.id)}">🏠 Manda alla comunità</button>` : ''}</div></div>`;
+}
+function comRender() {
+  const e = document.getElementById('comP'); if (!e) return; const M = followers().map(comInit), inC = M.filter(n => n.mode === 'com'), out = M.filter(n => n.mode !== 'com');
+  const food = ['cibo', 'carnecotta', 'verdura', 'pesce'].reduce((a, id) => a + sCount(id), 0) + Math.floor(sCount('bacche') / 2), water = sCount('acqua'), days = inC.length ? Math.floor(Math.min(food, water) / inC.length) : 0;
+  e.innerHTML = `<div class="com-box"><div class="com-h">${G.com ? `<input id="comName" maxlength="28" value="${esc(G.com.name)}"><span class="com-sub">${inC.length} ${inC.length === 1 ? 'persona' : 'persone'} · cibo ${food} · acqua ${water} · ${inC.length ? (days >= 1 ? 'scorte per ' + days + (days === 1 ? ' giorno' : ' giorni') : '<b class="warn">scorte finite!</b>') : 'nessuno al lavoro'}</span>` : `<b>Nessuna comunità</b><span class="com-sub">Costruisci la Bandiera della comunità (in Base) per fondarla</span>`}<button id="comX">✕</button></div>
+    ${G.com ? `<div class="com-tools"><button id="comStore">📦 Magazzino</button><button id="comDep">⬇ Deposita cibo e acqua</button></div>` : ''}
+    ${inC.length ? `<div class="sec"><span>Nella comunità</span></div><div class="com-cards">${inC.map(comCard).join('')}</div>` : ''}
+    ${out.length ? `<div class="sec"><span>Con te</span></div><div class="com-cards">${out.map(comCard).join('')}</div>` : ''}
+    ${!M.length ? '<p class="com-empty">Non hai ancora compagni. Aiuta i sopravvissuti che incontri: dopo un favore si uniscono a te.</p>' : ''}
+    ${G.com && G.com.log && G.com.log.length ? `<div class="sec"><span>Ultime notizie</span></div><ul class="com-log">${G.com.log.slice(0, 6).map(l => '<li>' + esc(l) + '</li>').join('')}</ul>` : ''}</div>`;
+  e.querySelector('#comX').onclick = closeCom;
+  const nm = e.querySelector('#comName'); if (nm) nm.onchange = () => { G.com.name = nm.value.trim() || 'Comunità di Kevin'; save(); };
+  const st = e.querySelector('#comStore'); if (st) st.onclick = () => { closeCom(); openContainer({ id: COM_STORE, k: 'cassa', x: G.com.x, z: G.com.z, title: 'Magazzino · ' + G.com.name }, 40); };
+  const dp = e.querySelector('#comDep'); if (dp) dp.onclick = () => { let k = 0; for (let i = 0; i < G.inv.length; i++) { const s = G.inv[i]; if (s && (FOODS[s.id] || s.id === 'verdura' || s.id === 'acqua')) { const left = sAdd(s.id, s.n); k += s.n - left; if (left) s.n = left; else G.inv[i] = null; } } toast(k ? 'Depositati ' + k + ' tra cibo e acqua' : 'Non hai cibo o acqua da depositare', k ? '#9fd67a' : '#c9c0aa'); save(); comRender(); };
+  e.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { const n = npcs.find(q => q.id == b.dataset.id); if (!n) return; n.work = b.dataset.w; const W = WORKS[n.work]; if (W.need && !comNear(W.need).length) toast(`Per questo lavoro serve: ${PIECES[W.need].n.toLowerCase()} vicino alla bandiera`, '#ffb48a'); saveFollowers(); comRender(); });
+  e.querySelectorAll('[data-send]').forEach(b => b.onclick = () => { const n = npcs.find(q => q.id == b.dataset.send); if (!n) return; comInit(n); n.mode = 'com'; comLog(`${n.name} si è unit${bio(n).fem ? 'a' : 'o'} alla comunità.`); saveFollowers(); comRender(); });
+  e.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const n = npcs.find(q => q.id == b.dataset.go); if (!n) return; n.mode = 'follow'; saveFollowers(); comRender(); });
+}
+{ const hb = document.getElementById('bCom'); if (hb) hb.onclick = () => openCom(); }
+/*</com>*/
+
+window.ZM = { saveFollowers, openCom, comTurn, comDay, comFound, comMembers, store,  caveLevel, spawnFeast, feasts, tapWorld, favorTick, npcDie, dropBag, shelterFor, toScreen, corpses: () => corpses, killZombie, followerMenu, enterCave, exitCave, buildCave, caveAt, hero, camOcc, camInHouse, startBuild, stopBuild, furnMenu, furnTick, syncBuilds, camInHouse, TREEHID, TM, roadX, roadZ, spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }

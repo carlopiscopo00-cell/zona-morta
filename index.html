@@ -175,6 +175,7 @@ body.driving #bAtk,body.driving #bSneak{display:none!important}
 .set .seg button[aria-pressed=true]{background:var(--rust);color:#1d1207}
 .set input[type=range]{width:100%;accent-color:#e2662b;height:28px}
 </style>
+<button class="combtn" id="bCom" aria-label="Comunità" hidden>🤝</button>
 <button class="pause" id="bPause" aria-label="Pausa"><svg width="20" height="20" viewBox="0 0 20 20" fill="#efe6d2"><rect x="4" y="3" width="4" height="14" rx="1"/><rect x="12" y="3" width="4" height="14" rx="1"/></svg></button>
 <div class="xp" id="xp"><b></b><span hidden>0</span></div>
 <div class="hotbar" id="hotbar"></div>
@@ -553,15 +554,47 @@ svg.ci{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.24em;overf
 .mleg-n{margin-top:8px;font-size:12px;opacity:.75}
 @media (orientation:landscape) and (max-height:560px){.mleg{grid-template-columns:repeat(6,1fr);gap:3px 8px}.mleg span{font-size:11.5px}.mleg img{width:20px;height:20px}}
 #dText:has(.mleg){max-height:62vh;overflow-y:auto}
+/* comunità: pulsante e schermata a carte */
+.combtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:calc(50% + 34px);width:44px;height:44px;border-radius:12px;border:2px solid #1e1610;background:linear-gradient(#5a4632,#3a2c1e);color:#efe6d2;font-size:20px;z-index:30;box-shadow:0 3px 0 #1e1610}
+.combtn[hidden]{display:none}
+#comP{position:fixed;inset:0;z-index:300;background:rgba(14,10,6,.95);overflow-y:auto;padding:max(12px,env(safe-area-inset-top)) 12px 24px;font-family:"ZM",system-ui,sans-serif;color:#efe6d2}
+#comP[hidden]{display:none}
+.com-box{max-width:980px;margin:0 auto}
+.com-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#2a2119;border:2px solid #6a4e2e;border-radius:14px;padding:10px 12px}
+.com-h input{flex:1 1 200px;min-width:0;background:#1b1510;border:2px solid #6a4e2e;border-radius:10px;color:#ffd36a;font:16px "ZM Title",sans-serif;padding:6px 10px}
+.com-sub{font-size:13px;opacity:.85}.com-sub .warn{color:#ff7a5a}
+#comX{margin-left:auto;width:38px;height:38px;border-radius:10px;border:2px solid #6a4e2e;background:#3a2c1e;color:#efe6d2;font-size:18px}
+.com-tools{display:flex;gap:8px;margin:10px 0}
+.com-tools button,.cc-act button{background:linear-gradient(#6a8a3a,#4a6a28);border:2px solid #1e1610;border-radius:10px;color:#fff;font:600 13px "ZM",sans-serif;padding:8px 12px;box-shadow:0 2px 0 #1e1610}
+#comP .sec{margin:14px 0 8px}
+.com-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.ccard{background:linear-gradient(#33281e,#261d15);border:3px solid var(--rc);border-radius:14px;padding:10px;box-shadow:0 0 0 2px #1e1610,0 4px 0 #1e1610;position:relative}
+.ccard.epico{background:linear-gradient(#3a2848,#261a30);box-shadow:0 0 14px rgba(176,106,232,.45),0 0 0 2px #1e1610}
+.cc-top{display:flex;align-items:center;gap:8px}
+.cc-av{width:44px;height:44px;border-radius:50%;background:var(--rc);color:#1e1610;font:22px "ZM Title",sans-serif;display:flex;align-items:center;justify-content:center;border:2px solid #1e1610;flex:none}
+.cc-nm{display:flex;flex-direction:column;line-height:1.15;min-width:0}.cc-nm b{font-size:15px}.cc-nm small{font-size:11px;opacity:.75}
+.cc-r{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--rc)}
+.cc-lv{margin-left:auto;background:#1b1510;border:2px solid var(--rc);border-radius:8px;padding:2px 7px;font:13px "ZM Title",sans-serif;color:#ffd36a}
+.cc-bar{height:7px;background:#1b1510;border-radius:4px;margin:8px 0 6px;overflow:hidden}.cc-bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd36a,#f2a805)}
+.cc-st{font-size:12px;opacity:.85}
+.cc-tal{font-size:12px;margin:6px 0;color:#e0c6ff}.cc-tal.dim{color:#c9c0aa;opacity:.7}
+.cc-w{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.cw{background:#1b1510;border:2px solid #4a3a28;border-radius:8px;color:#efe6d2;font:600 11px "ZM",sans-serif;padding:4px 6px}
+.cw.on{border-color:#ffd36a;background:#4a3a1e;color:#ffd36a}
+.cc-wd{font-size:11px;opacity:.75;margin-top:4px}
+.cc-act{margin-top:8px}
+.com-empty{opacity:.8;font-size:14px}
+.com-log{margin:0;padding-left:18px;font-size:12px;opacity:.85}
+@media (orientation:landscape) and (max-height:560px){.combtn{zoom:.78}#comP{zoom:.86}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/SkeletonUtils.js"></script>
-<script src="icons.js?v=xx85952"></script>
-<script src="zicons.js?v=xx85952"></script>
-<script src="mapicons.js?v=xx85952"></script>
+<script src="icons.js?v=xx87536"></script>
+<script src="zicons.js?v=xx87536"></script>
+<script src="mapicons.js?v=xx87536"></script>
 <script>ZICO.watch(document.body)</script>
-<script src="audio.js?v=xx85952"></script>
-<script src="game.js?v=xx85952"></script>
+<script src="audio.js?v=xx87536"></script>
+<script src="game.js?v=xx87536"></script>
 </body>
 </html>

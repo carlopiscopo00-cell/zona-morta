@@ -57,5 +57,6 @@ window.ICON = (() => {
     portaf: s('<rect x="10" y="6" width="28" height="38" rx="2" fill="#6a7078"/><rect x="13" y="9" width="22" height="32" fill="#8a9098"/><path d="M13 18 H35 M13 30 H35" stroke="#5a6068" stroke-width="3"/><g fill="#4a4e54"><circle cx="16" cy="12" r="1.5"/><circle cx="32" cy="12" r="1.5"/><circle cx="16" cy="38" r="1.5"/><circle cx="32" cy="38" r="1.5"/></g><circle cx="31" cy="24" r="2" fill="#d8b04a"/>'),
     smonta: s('<path d="M10 40 L28 22" stroke="#7a4e2a" stroke-width="5" stroke-linecap="round"/><path d="M24 12 L36 6 L42 12 L36 24 L30 18 Z" fill="#9aa0a8" stroke="#5a5e66" stroke-width="1.5"/><path d="M6 10 L16 20 M16 10 L6 20" stroke="#e04a3a" stroke-width="3.5" stroke-linecap="round"/>'),
     verdura: s('<path d="M24 40 C12 40 8 30 10 22 C14 24 18 26 24 26 C30 26 34 24 38 22 C40 30 36 40 24 40 Z" fill="#d8722a"/><path d="M24 26 C22 18 18 12 12 10 C18 10 22 14 24 20 C26 12 30 8 36 8 C32 12 28 18 24 26 Z" fill="#5aa83a"/><circle cx="18" cy="32" r="2.5" fill="#f2a050"/>'),
+    bandiera: s('<rect x="10" y="6" width="3.5" height="36" rx="1.5" fill="#6b4a26"/><path d="M13.5 8 H38 L33 15 L38 22 H13.5 Z" fill="#d8a838"/><path d="M20 11 H30 V19 H20 Z" fill="#b8452e"/><ellipse cx="12" cy="42" rx="7" ry="2.5" fill="#7d7a72"/>'),
   };
 })();

@@ -68,6 +68,7 @@ function joinParty(n, gift) {
   for (const [id, q] of gift || []) addTo(P2, id, q, 5);
   for (const s of n.inv) { const pers = FOODS[s.id] || s.id === 'acqua' || s.id === 'bende' || s.id === 'medkit'; const left = pers ? addTo(P2, s.id, s.n, 5) : s.n; if (left) addTo(T2, s.id, left, capT(n)); } n.inv = [];
   if (bio(n).job.k === 'poliziotto') { n.max = 110; n.hp = Math.min(110, n.hp + 30); }
+  comInit(n); if (n.rar === 'epico') setTimeout(() => toast(`★ ${n.name} è un sopravvissuto EPICO: ${TAL[bio(n).job.k][1]}`, '#d9a6ff'), 1600);
   G.cont[bagT(n)] = G.cont[bagT(n)] || []; mem(n).fed = gift && gift.length ? 1 : mem(n).fed;
   saveFollowers(); gainXP(10, n.x, n.z); toast(n.name + ' si unisce a te', '#9fd67a');
 }
@@ -92,6 +93,7 @@ function followerMenu(n, msg) {
   const info = `Vita ${Math.max(0, Math.round(n.hp))}/${n.max || 80} · Morale ${morTxt(n.mor ?? 70)} · Scorte: ${food} cibo, ${water} acqua\nCosa sa fare: «${bio(n).job.perk}»`;
   sysDlg(n.name, 'Nel tuo gruppo · ' + jobName(n).replace(/^(il |la |l')/, ''), head + '\n' + info, [
     ['🎒 Zaino', () => { dlgClose(); openContainer({ id: bagT(n), k: 'fbag', x: n.x, z: n.z, title: 'Zaino di ' + n.name }, capT(n)); }],
+    ['🃏 Scheda e comunità', () => { dlgClose(); openCom(); }],
     ['🍞 Scorte e arma', () => { dlgClose(); openContainer({ id: bagP(n), k: 'fpers', x: n.x, z: n.z, title: 'Scorte di ' + n.name }, 5); }],
     ...(hurt && hasB ? [['🩹 Curalo', () => { const k = count('bende') ? 'bende' : 'medkit'; take(k, 1); n.hp = Math.min(n.max || 80, n.hp + (k === 'bende' ? 30 : 75)); SFX.pickup(); saveFollowers(); followerMenu(n, 'Grazie. Va molto meglio.'); }]] : []),
     [n.mode === 'follow' ? '✋ Aspetta qui' : '👣 Seguimi', () => { if (n.mode === 'follow') { n.mode = 'wait'; n.wx = n.x; n.wz = n.z; } else n.mode = 'follow'; saveFollowers(); dlgClose(); }],
@@ -120,7 +122,7 @@ function partyTick(dt) {
     // pasti: due al giorno (il cuoco uno)
     const key = day + meal;
     if (n.freeUntil && G.t >= n.freeUntil) { n.freeUntil = 0; toast(n.name + ': da adesso mi servono cibo e acqua nel mio zaino', '#ffd36a'); saveFollowers(); }
-    if (meal && !n.lia && !(n.freeUntil > G.t) && n.lastMeal !== key && !(b.job.k === 'cuoco' && meal === 'm')) {
+    if (meal && !n.lia && n.mode !== 'com' && !(n.freeUntil > G.t) && n.lastMeal !== key && !(b.job.k === 'cuoco' && meal === 'm')) {
       n.lastMeal = key; let ate = false;
       const f = P2.find(s => s && (s.id === 'cibo' || s.id === 'carnecotta')) || P2.find(s => s && s.id === 'bacche' && s.n >= 2);
       if (f) { const q = f.id === 'bacche' ? 2 : 1; f.n -= q; if (f.n <= 0) P2.splice(P2.indexOf(f), 1); ate = true; }
