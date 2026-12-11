@@ -34,7 +34,7 @@ function genRocca(ch, occ) {
 const BASE_STYLE = { guarnigione: { wall: 'metal', c: '#6a7060', tent: ['#5a6a3a', '#6a7048'] }, corvi: { wall: 'logs', c: '#5a3a28', tent: ['#3a2a22', '#7a2a22'] }, cenere: { wall: 'logs', c: '#4a3a40', tent: ['#4a3050', '#2a2228'] },
   porto: { wall: 'planks', c: '#7a6a50', tent: ['#3a6a8a', '#d8d0c0'] }, varena: { wall: 'planks', c: '#8a6a48', tent: ['#c87a3a', '#6a7a4a'] }, kronos: { wall: 'concrete', c: '#d8dce0', tent: ['#e8ecf0', '#b8c4cc'] } };
 const FACT_NAMES = { guarnigione: ['Sergente Bassi', 'Caporale Neri', 'Soldato Riva', 'Tenente Orsi'], corvi: ['Corvo Nero', 'Becco', 'Artiglio', 'Spina'], cenere: ['Fratello Cinereo', 'Sorella Polvere', 'Il Devoto', 'Il Penitente'],
-  porto: ['Capitano Russo', 'Marta la pescatrice', 'Gino del molo', 'Rosa delle reti'], varena: ['Tetto', 'Gabbiano', 'Lince', 'Volpe'], kronos: ['Dottoressa Ferri', 'Dottor Vianello', 'Assistente Moro', 'Guardia Kronos'] };
+  porto: ['Capitana Greta', 'Marta la pescatrice', 'Gino del molo', 'Rosa delle reti'], varena: ['Tetto', 'Gabbiano', 'Lince', 'Volpe'], kronos: ['Dottoressa Ferri', 'Dottor Vianello', 'Assistente Moro', 'Guardia Kronos'] };
 const FACT_GOODS = { guarnigione: [['munizioni', 8], ['medkit', 1], ['bende', 3], ['metallo', 4]], porto: [['pesce', 3], ['acqua', 3], ['cibo', 3], ['stoffa', 4]], varena: [['bende', 3], ['chiodi', 8], ['pile', 2], ['stoffa', 3]], kronos: [['medkit', 2], ['pile', 3], ['bende', 4]] };
 function genBase(ch, f, occ) {
   const st = BASE_STYLE[f.k], x = ch.ox, z = ch.oz, HW = 11, b = buckets(), R2 = rng(hi(ch.cx, ch.cz, 4243)); occ.push({ x, z, hx: HW + 2, hz: HW + 2 });
@@ -68,6 +68,7 @@ function genBase(ch, f, occ) {
   ch.fbase = f;
 }
 function factionTalk(n) {
+  if (n.id === 'f_porto0' && gretaTalk(n)) return; if (allyTalk(n)) return;
   const f = ATLAS.FACT.find(q => q.k === n.fac); G.facMet = G.facMet || {}; const first = !G.facMet[f.k]; G.facMet[f.k] = 1;
   const L2 = { guarnigione: ['Qui comanda l\'esercito. Se vuoi munizioni, le paghi. Niente risse dentro il recinto.', 'Teniamo la strada per la Base Echo. Là dentro c\'è roba che non dovresti toccare.'],
     porto: ['Benvenuto alla Lega del Porto! Pesce fresco, acqua pulita, stoffa: si commercia, non si spara.', 'Le barche escono all\'alba. Il faro sull\'isola però è pieno di quelle cose.'],

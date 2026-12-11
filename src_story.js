@@ -98,10 +98,9 @@ function storyTick() {
   const C = STORY[st.ch]; if (!C) return;
   if (!st.seen) { st.seen = C.id; if (G.intro && G.intro.done) toast('📖 ' + C.title + ': ' + C.intro, '#ffd36a'); }
   if (C.obj.every(o => o.chk())) {
-    if (C.id === 'fuori' && SF().liaMet && !SF().liaDead) { if (!S.liaEv && !S.cineL) liaDeath(); return; }
     for (const [id, n] of C.reward.items) addItem(id, n); gainXP(C.reward.xp, G.p.x, G.p.z); SFX.levelup();
     const nx = STORY[st.ch + 1];
-    sysDlg('✔ ' + C.title, 'Capitolo completato', (C.outro ? C.outro + '\n\n' : '') + (nx ? 'Prossimo: ' + nx.title : ''), [['Continua', dlgClose]]);
+    const rc = recap(false); sysDlg('✔ ' + C.title, C.act1 ? 'Fine dell\'atto 1' : nx && nx.act !== C.act ? 'Fine dell\'atto ' + C.act : 'Capitolo completato', (C.outro ? C.outro + '\n\n' : '') + (rc ? rc + '\n\n' : '') + (nx ? 'Prossimo: ' + nx.title : ''), [['Continua', dlgClose]]);
     st.ch++; st.seen = null; if (!STORY[st.ch]) st.fin = true; save();
   }
 }
@@ -146,7 +145,7 @@ function pickPages() {
   for (const k of want) { if (got.length >= 3) break; let best = null, bd = 1e9; for (let r = 3; r <= 22; r++) { for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const P = poiAt(pcx + i, pcz + j); if (!P || P.k !== k || used[P.id]) continue; const d = Math.hypot(P.x - ROCCA.x, P.z - ROCCA.z); if (d < bd) { bd = d; best = P; } } if (best) break; } if (best) { used[best.id] = 1; got.push({ id: best.id, k, x: best.x, z: best.z, got: 0 }); } }
   G.story.pages = got; for (const p of got) { G.poi = G.poi || {}; if (G.poi[p.id] !== 'f') G.poi[p.id] = 'k'; }
 }
-const PAGES = ['"Razioni della settimana: 40 scatolette in magazzino. Distribuite: 12. Le altre: riserva personale."', '"Famiglia Rinaldi: non ha pagato. Cacciati. Scorte confiscate: 6 bottiglie, 9 scatolette, un fucile."', '"Il deposito militare a nord è nostro. Nessuno deve saperlo. Le chiavi le tengo io."'];
+const PAGES = ['"Razioni della settimana: 40 scatolette in magazzino. Distribuite: 12. Le altre: riserva personale."', '"Famiglia Rinaldi: non ha pagato. Cacciati. Scorte confiscate: 6 bottiglie, 9 scatolette, un fucile."', '"Accordo con i Corvi: ogni luna nuova, quattro bocche inutili in cambio di benzina e protezione. Nessuno deve saperlo."'];
 function pageTick() {
   if (!storyOn() || !G.story.pages) return; const p = G.p;
   G.story.pages.forEach((pg, i) => { if (!pg.got && Math.hypot(pg.x - p.x, pg.z - p.z) < 7) { pg.got = 1; SFX.pickup(); gainXP(15, p.x, p.z); sysDlg('📜 Pagina del registro ' + G.story.pages.filter(q => q.got).length + '/3', 'Scritta a mano dal Capo', PAGES[i] || PAGES[0], [['Tienila', dlgClose]]); save(); } });
@@ -159,15 +158,15 @@ function guardTalk(n) {
     if (G.story && G.story.end) return dlgShow(n, G.story.end === 'rivolta' ? 'Capo, cosa ci serve oggi? Ho messo da parte qualcosa per te.' : 'Bentornato, cittadino. Ora le tasse le paghi anche tu, eh!', [{ t: '🔁 Scambiamo?', f: () => { n.inv = n.inv && n.inv.length ? n.inv : [{ id: 'munizioni', n: 6 }, { id: 'medkit', n: 1 }, { id: 'tanica', n: 1 }, { id: 'cibo', n: 3 }]; tradeMenu(n); } }, { t: 'Ciao', f: dlgClose }]);
     if (C && C.id === 'registro' && !sf.t2) {
       if (nightW < .4) return dlgShow(n, '(Sussurra) Non ora, ci guardano. Torna quando è buio.', [{ t: 'Ok', f: dlgClose }]);
-      return dlgShow(n, 'Sei venuto, bene. Ascolta: il Capo dice che le tasse servono a sfamare tutti. Ma il magazzino è sempre mezzo vuoto. Tiene un registro e ne ha strappato delle pagine quando ha capito che lo sospettavo. Le ha fatte sparire là fuori. Trovale.', [{ t: 'Le troverò', f: () => { sf.t2 = 1; pickPages(); dlgClose(); toast('📜 Ti ha segnato i 3 posti sulla mappa', '#ffd36a'); save(); } }]);
+      return dlgShow(n, 'Sei venuto, bene. Ascolta: il Capo tiene un registro di chi "vale" e chi no. Quelli che non valgono spariscono, e il giorno dopo i Corvi hanno benzina nuova. Ha strappato le pagine quando ha capito che lo sospettavo e le ha nascoste là fuori. Trovale.', [{ t: 'Le troverò', f: () => { sf.t2 = 1; pickPages(); dlgClose(); toast('📜 Ti ha segnato i 3 posti sulla mappa', '#ffd36a'); save(); } }]);
     }
     if (C && C.id === 'registro' && sf.t2 && !sf.t2b) { const n2 = (G.story.pages || []).filter(p => p.got).length; return dlgShow(n, n2 >= 3 ? 'Le hai trovate tutte! Fammi vedere…' : `Ne hai trovate ${n2} su 3. Continua a cercare, i posti sono segnati sulla tua mappa.`, n2 >= 3 ? [{ t: 'Dagli le pagine', f: () => { sf.t2b = 1; dlgClose(); } }] : [{ t: 'Ok', f: dlgClose }]); }
-    if (C && C.id === 'ruote' && !sf.t4) return dlgShow(n, 'Ho trovato dove il Capo nasconde le scorte: un deposito militare, lontano verso nord. A piedi è un suicidio. Lungo la strada qui sotto c\'è un vecchio pickup: serve un po\' di lavoro. Tieni questo, mio padre ci ha insegnato a guidare a tutti noi.', [{ t: 'Prendi il libro', f: () => { sf.t4 = 1; dlgClose(); learnBook('patente'); ensureStoryCar(); save(); } }]);
     if (C && C.id === 'ritorno') return dlgShow(n, 'È il momento. Parla con il Capo, io sono con te. Qualunque cosa decidi.', [{ t: 'Ok', f: dlgClose }]);
     return dlgShow(n, G.mode === 'estrema' ? 'Mi dispiace, amico. Non posso aiutarti. Il Capo ci guarda.' : 'Shh! Non farti vedere con me. Le pile le trovi nei distributori, nelle ferramenta e sugli zombie.', [{ t: 'Ciao', f: dlgClose }]);
   }
   // il Capo
-  if (C && C.id === 'ritorno') {
+  if (C && C.id === 'ritorno') return dlgShow(n, 'Non hai idea di cosa sta per succedere, ragazzo. Nessuna.', [{ t: '…', f: dlgClose }]);
+  if (false) {
     const can = count('cibo') >= 8 && count('acqua') >= 6;
     return dlgShow(n, 'Guarda chi si rivede. Hai portato quello che mi devi, o sei venuto a piangere?', [
       { t: '💰 Pago il mio debito (8 cibo e 6 acqua)', dis: !can, f: () => { take('cibo', 8); take('acqua', 6); endStory('debito', n); } },
@@ -226,8 +225,10 @@ function diaryHtml() {
   if (G.mode === 'storia' && G.story) {
     const C = STORY[G.story.ch];
     if (C) { h += `<div class="sec"><span>${C.title}</span></div><div class="qbox"><p>${C.intro}</p>` + C.obj.map(o => { const ok = o.chk(); return `<div class="qo ${ok ? 'ok' : ''}">${ok ? '✔' : '○'} ${o.t}${o.cnt && !ok ? ` <b>${o.cnt()}</b>` : ''}</div>`; }).join('') + '</div>'; }
-    else h += `<div class="sec"><span>Storia completata</span></div><div class="qbox"><p>${G.story.end === 'rivolta' ? 'Finale: La rivolta. La Rocca è tua.' : 'Finale: Il cittadino. Sei tornato alla Rocca.'}</p></div>`;
+    else h += `<div class="sec"><span>Storia completata</span></div><div class="qbox"><p>${ENDINGS[G.story.end] ? ENDINGS[G.story.end][0] : G.story.end === 'rivolta' ? 'Finale: La rivolta. La Rocca è tua.' : 'Finale: Il cittadino. Sei tornato alla Rocca.'}</p></div>`;
     const done = STORY.slice(0, G.story.ch).map(c => `<div class="qo ok">✔ ${c.title}</div>`).join(''); if (done) h += `<div class="qbox dim">${done}</div>`;
+    if ((G.choices || []).length) h += `<div class="sec"><span>⚖️ Le tue scelte</span><span>${G.choices.length}</span></div><div class="notes">` + G.choices.slice().reverse().map(c => `<div class="nt"><small>Giorno ${c.d} · ${STORY[c.ch] ? STORY[c.ch].title.split(' · ')[0] : ''}</small><p>${c.t}</p></div>`).join('') + '</div>';
+    const fk = Object.keys(G.fac || {}).filter(k => k !== 'rocca'); if (fk.length) h += `<div class="sec"><span>🤝 Fiducia delle fazioni</span></div><div class="qbox">` + fk.map(k => { const v = G.fac[k]; return `<div class="qo">${FAC_N[k]}: <b style="color:${v >= 30 ? '#9fd67a' : v <= -30 ? '#ff7a6a' : '#e8dcc0'}">${v >= 30 ? 'alleata' : v <= -30 ? 'ostile' : 'neutrale'} (${v > 0 ? '+' : ''}${v})</b></div>`; }).join('') + '</div>';
   } else if (G.mode !== 'storia') h += '<div class="empty" style="padding:6px 0">In questa modalità non c\'è una storia: solo tu e il mondo.</div>';
   const nb = Object.keys(G.books || {}).length;
   if ((G.notes || []).length) h += `<div class="sec"><span>📝 Appunti</span><span>${G.notes.length}</span></div><div class="notes">` + G.notes.map(n => `<div class="nt"><small>Giorno ${n.d}${n.w ? ' · ' + n.w : ''}</small><p>${n.t.replace(/</g, '&lt;')}</p></div>`).join('') + '</div>';

@@ -36,6 +36,7 @@ const IT = {
   libro_pesca: { n: "Pesca per tutti", book: 'pesca', col: '#3a7ab8', d: 'Libro di sopravvivenza' },
   libro_fabbro: { n: "Il fabbro", book: 'fabbro', col: '#5a5a62', d: 'Libro di sopravvivenza' },
   libro_furtivo: { n: "L'arte di non farsi notare", book: 'furtivo', col: '#2a2a2a', d: 'Libro di sopravvivenza' },
+  medicinali: { n: 'Medicinali dell\'ospedale', st: 1, d: 'Una cassetta piena di farmaci: Greta li vuole' }, daticura: { n: 'Dati sulla cura', st: 1, d: 'Il disco del Laboratorio Kronos' }, campioni: { n: 'Campioni del virus', st: 1, d: 'Provette con il logo di Kronos' },
   ruota: { n: 'Ruota', st: 2, d: 'Pezzo per auto' }, batteria: { n: 'Batteria d\'auto', st: 1, d: 'Pezzo per auto' }, tanica: { n: 'Tanica di benzina', st: 2, d: '+10 litri per un\'auto' },
   torcia: { n: 'Torcia', st: 10, use: {}, d: 'Usala per tenerla accesa in mano (5 minuti) o piantala a terra da Zaino → Base. Dove c\'è luce gli zombie non nascono' },
   stufato: { n: 'Stufato della nonna', st: 5, use: { hun: 60, hp: 15, thi: 10 }, d: '' }, canna: { n: 'Canna da pesca', st: 1, d: 'Per pescare al lago' },
@@ -843,6 +844,9 @@ async function buildIcons() {
     libro_pesca: () => grp(ms(Box(.62, .14, .82), '#3a7ab8', 0, .07, 0), ms(Box(.56, .12, .78), '#f2ead6', .04, .07, 0), ms(Box(.4, .02, .5), '#ffffff', 0, .145, -.05)),
     libro_fabbro: () => grp(ms(Box(.62, .14, .82), '#5a5a62', 0, .07, 0), ms(Box(.56, .12, .78), '#f2ead6', .04, .07, 0), ms(Box(.4, .02, .5), '#ffffff', 0, .145, -.05)),
     libro_furtivo: () => grp(ms(Box(.62, .14, .82), '#2a2a2a', 0, .07, 0), ms(Box(.56, .12, .78), '#f2ead6', .04, .07, 0), ms(Box(.4, .02, .5), '#ffffff', 0, .145, -.05)),
+    medicinali: () => grp(ms(Box(.7, .45, .5), '#f2f2ee', 0, .22, 0), ms(Box(.42, .12, .02), '#d0282a', 0, .26, .26), ms(Box(.12, .38, .02), '#d0282a', 0, .26, .26)),
+    daticura: () => grp(ms(Box(.6, .14, .44), '#4a5058', 0, .07, 0), ms(Box(.4, .02, .28), '#6ad0ff', 0, .15, 0)),
+    campioni: () => grp(ms(Box(.7, .12, .3), '#d8dce0', 0, .06, 0), ...[-.22, 0, .22].map((a, i) => ms(Cyl(.06, .06, .4, 8), ['#7ad07a', '#d05a5a', '#5ab0e0'][i], a, .3, 0))),
     ruota: () => grp(ms(new T.TorusGeometry(.36, .15, 10, 20), '#2a2a2a', 0, .4, 0), ms(Cyl(.22, .22, .2, 14), '#b8bcc0', 0, .4, 0, PI / 2, 0, 0)),
     batteria: () => grp(ms(Box(.7, .45, .45), '#2a2e34', 0, .22, 0), ms(Box(.72, .06, .47), '#3a7ab8', 0, .46, 0), ms(Cyl(.06, .06, .1, 8), '#d84a3a', -.22, .52, 0), ms(Cyl(.06, .06, .1, 8), '#2a2a2a', .22, .52, 0)),
     tanica: () => grp(ms(Box(.5, .62, .3), '#c8302a', 0, .31, 0), ms(Cyl(.06, .06, .2, 8), '#2a2a2a', .15, .7, 0, 0, 0, -.5), ms(Box(.3, .08, .08), '#a8261f', -.05, .66, 0)),
@@ -1418,6 +1422,7 @@ function genChunk(cx, cz) {
   if (cx === ROCCA.cx && cz === ROCCA.cz) genRocca(ch, occ);
   if (cx === DEPOT.cx && cz === DEPOT.cz) genDepot(ch, occ);
   { const f = FACT_AT.get(cx + ',' + cz); if (f) genBase(ch, f, occ); }
+  if (cx === SCUOLA.cx && cz === SCUOLA.cz) genScuola(ch, occ);
   ch.poi = poiAt(cx, cz); if (ch.poi) buildPOI(ch, ch.poi, ok, occ);
   roadFeat(ch, cx, cz, ok, occ, rX, rZ, rng(hi(cx, cz, G.seed + 77)));
   // case
@@ -2333,6 +2338,7 @@ function sleep(tg) {
   const safeIn = S.inside && G.safeH && G.safeH[S.inside.id];
   if (zs.some(z => { const d = Math.hypot(z.x - G.p.x, z.z - G.p.z); return safeIn ? houseAt(z.x, z.z) === S.inside : d < 5 || (z.state === 'chase' && d < 15); })) { toast('Uno zombie ti sta addosso: allontanalo prima di dormire', '#ff6a5a'); return; }
   if (G.mode === 'storia' && liaN() && !SF().liaFire && !S.cineL) { liaFire(liaN(), () => sleep(tg)); return; }
+  if (G.mode === 'storia' && storyCh() && storyCh().id === 'fuori' && SF().liaFire && !SF().ferito && !S.cineL) { feritoEvent(() => sleep(tg)); return; }
   G.t = (Math.floor(G.t / CYC) + 1) * CYC + 5; G.p.hun = Math.max(0, G.p.hun - 20); G.p.thi = Math.max(0, G.p.thi - 25); G.p.hp = Math.min(100, G.p.hp + 30);
   while (zs.length) killZombie(zs[0], false);
   nightW = 0; toast('Ti svegli al mattino. Giorno ' + (Math.floor(G.t / CYC) + 1)); save();
@@ -2356,6 +2362,7 @@ function finishSearch(c) {
   if (c.force) { forceHouse(c.force); return; }
   if (c.barrH) { finishBarrHouse(c); return; }
   G.cont[c.id] = c.looted && RND() < .75 ? [] : roll(c.k);
+  if (c.qItem && !count(c.qItem)) { G.cont[c.id].unshift({ id: c.qItem, n: 1 }); toast('📦 Eccolo: ' + IT[c.qItem].n, '#ffd36a'); }
   if (c.sealed) for (const s2 of roll(c.k)) addTo(G.cont[c.id], s2.id, s2.n, 6);
   if (isLocked(c)) { for (const s2 of roll(c.k)) addTo(G.cont[c.id], s2.id, s2.n, 6); if (!G.cont[c.id].length) G.cont[c.id] = roll(c.k); }
   if (c.depot) { G.cont[c.id] = [{ id: 'libro_fabbro', n: 1 }, { id: 'fucile', n: 1, d: 140 }, { id: 'munizioni', n: 14 }, { id: 'medkit', n: 2 }, { id: 'cibo', n: 4 }, { id: 'tanica', n: 1 }]; if (G.mode === 'storia') SF().proof = 1; } G.contT = G.contT || {}; G.contT[c.id] = G.t; G.loots++; gainXP(3, c.x, c.z); if (c.looted && !G.cont[c.id].length && !S.tipLoot) { S.tipLoot = 1; tipNote('Qualcuno è passato prima di te…', '#c9c0aa'); }
@@ -2742,7 +2749,7 @@ function step(dt) {
   if (S.sneak) for (const c2 of chunks.values()) { if (Math.abs(c2.ox - p.x) > CS || Math.abs(c2.oz - p.z) > CS) continue; for (const R of c2.res) if (R.k === 'bush' && Math.abs(R.x - p.x) < 1.3 && Math.abs(R.z - p.z) < 1.3 && Math.hypot(R.x - p.x, R.z - p.z) < 1.2) { hidden = true; break; } if (hidden) break; }
   const ch = chunkAt(p.x, p.z), night = nightW > .5, hard = G.mode === 'estrema' ? 1.4 : 1, want = Math.min(night ? 16 : 12, Math.round(((night ? 10 : 3) + (ch && ch.biome === 'town' ? 2 : 0) + Math.floor(G.t / CYC / 2)) * hard));
   corpseFly(dt); liaTick(dt); comTick(dt); if (!S.cave) { houseTick(dt); eventTick(dt); } watchTick(dt); worldTick(dt); if (!S.cave) { lifeTick(dt); folkTick(dt); } partyTick(dt); if (!S.cave) { carTick(dt); raidTick(dt); favorTick(dt); } trapTick(dt);
-  S.stT = (S.stT || 0) - dt; if (S.stT <= 0) { S.stT = .5; storyTick(); pageTick(); depotTick(); questLine(); }
+  S.stT = (S.stT || 0) - dt; if (S.stT <= 0) { S.stT = .5; storyTick(); sagaTick(); pageTick(); questLine(); }
   // torcia in mano: si consuma, poi se ne accende un'altra se ce l'hai
   if (G.torchT > 0) { G.torchT -= dt; if (G.torchT <= 0) { const k = G.inv.findIndex(x => x && x.id === 'torcia'); if (k >= 0 && night) { useItem(G.inv[k], k); } else toast('La torcia si è spenta', '#ffb050'); } }
   // come in Minecraft: al buio nascono più zombie, ma mai vicino alla luce e mai davanti ai tuoi occhi
@@ -3204,7 +3211,7 @@ function begin(g) { goLandscape();
   const keepB = (g.builds || []).slice(); // clearWorld svuota la lista se g è la partita in corso (rinascita): la base non va persa
   clearWorld(); G = g; G.builds = keepB; S.cave = null; if (G.cave) { G.p.x = G.cave.rx; G.p.z = G.cave.rz; G.cave = null; } { const pcx = Math.round(G.p.x / CS), pcz = Math.round(G.p.z / CS); if (ATLAS.wet(pcx, pcz) || !ATLAS.inB(pcx, pcz)) { const [dx, dz] = ATLAS.dry(Math.max(ATLAS.B.cx0, Math.min(ATLAS.B.cx1, pcx)), Math.max(ATLAS.B.cz0, Math.min(ATLAS.B.cz1, pcz))); G.p.x = dx * CS; G.p.z = dz * CS; } } fitInv(); S.dead = false; S.search = null; S.sneak = false; $('bSneak').setAttribute('aria-pressed', 'false');
   G.eq.polso = G.eq.polso || null; G.npcGone = G.npcGone || {}; G.followers = G.followers || []; G.xp = G.xp || 0; G.lvl = G.lvl || 0; G.sk = G.sk || {}; if (!G.seen) { G.seen = {}; for (const s2 of [...G.inv, ...Object.values(G.eq)]) if (s2) G.seen[s2.id] = 1; }
-  refreshHero(); for (const b of G.builds.slice()) addBuild(b); syncBuilds();
+  sagaMigrate(); refreshHero(); for (const b of G.builds.slice()) addBuild(b); syncBuilds();
   for (const f of G.followers) if (f.type === 'trait') { f.type = 'civ'; f.betrayT = null; }
   for (const f of G.followers) { const atCom = f.mode === 'com' && G.com; spawnNpc(Object.assign({}, f, { x: atCom ? G.com.x + 2 * RND() - 1 : G.p.x - 1.5 - RND(), z: atCom ? G.com.z + 2 * RND() - 1 : G.p.z - 1.5 - RND(), follow: true, chunk: 'follow' })); }
   updateChunks(); bars(); xpBar(); hotSig = ''; hotbar(); drawMap(); applySettings();
@@ -3305,6 +3312,7 @@ const POI_IC = { incidente: '!', campeggio: '⛺', pozzo: '💧', frutteto: '�
 const POI_SMOKE = { elicottero: 1, incidente: 1, autofumo: 1 };
 const POI_GRAF = { pozzo: 'ACQUA PULITA', campeggio: 'CAMPO - SCORTE', frutteto: 'FRUTTA', elicottero: 'ELICOTTERO! ARMI', torre: 'TORRE: SI VEDE TUTTO', chiesa: 'RIFUGIO IN CHIESA', antenna: 'ANTENNA', campi: 'CAMPI: NASCONDETEVI NEL MAIS', pontile: 'BARCA AL LAGO' };
 function poiAt(cx, cz) {
+  if (cx === SCUOLA.cx && cz === SCUOLA.cz) return null;
   if (FACT_AT.has(cx + ',' + cz) || DUNG_AT.has(cx + ',' + cz) || ATLAS.wet(cx, cz)) return null;
   if (Math.abs(cx) + Math.abs(cz) <= 2 || (cx === ROCCA.cx && cz === ROCCA.cz) || (cx === DEPOT.cx && cz === DEPOT.cz)) return null;
   const b = biomeOf(cx, cz); if (b === 'town') return null;
@@ -4103,7 +4111,7 @@ function genRocca(ch, occ) {
 const BASE_STYLE = { guarnigione: { wall: 'metal', c: '#6a7060', tent: ['#5a6a3a', '#6a7048'] }, corvi: { wall: 'logs', c: '#5a3a28', tent: ['#3a2a22', '#7a2a22'] }, cenere: { wall: 'logs', c: '#4a3a40', tent: ['#4a3050', '#2a2228'] },
   porto: { wall: 'planks', c: '#7a6a50', tent: ['#3a6a8a', '#d8d0c0'] }, varena: { wall: 'planks', c: '#8a6a48', tent: ['#c87a3a', '#6a7a4a'] }, kronos: { wall: 'concrete', c: '#d8dce0', tent: ['#e8ecf0', '#b8c4cc'] } };
 const FACT_NAMES = { guarnigione: ['Sergente Bassi', 'Caporale Neri', 'Soldato Riva', 'Tenente Orsi'], corvi: ['Corvo Nero', 'Becco', 'Artiglio', 'Spina'], cenere: ['Fratello Cinereo', 'Sorella Polvere', 'Il Devoto', 'Il Penitente'],
-  porto: ['Capitano Russo', 'Marta la pescatrice', 'Gino del molo', 'Rosa delle reti'], varena: ['Tetto', 'Gabbiano', 'Lince', 'Volpe'], kronos: ['Dottoressa Ferri', 'Dottor Vianello', 'Assistente Moro', 'Guardia Kronos'] };
+  porto: ['Capitana Greta', 'Marta la pescatrice', 'Gino del molo', 'Rosa delle reti'], varena: ['Tetto', 'Gabbiano', 'Lince', 'Volpe'], kronos: ['Dottoressa Ferri', 'Dottor Vianello', 'Assistente Moro', 'Guardia Kronos'] };
 const FACT_GOODS = { guarnigione: [['munizioni', 8], ['medkit', 1], ['bende', 3], ['metallo', 4]], porto: [['pesce', 3], ['acqua', 3], ['cibo', 3], ['stoffa', 4]], varena: [['bende', 3], ['chiodi', 8], ['pile', 2], ['stoffa', 3]], kronos: [['medkit', 2], ['pile', 3], ['bende', 4]] };
 function genBase(ch, f, occ) {
   const st = BASE_STYLE[f.k], x = ch.ox, z = ch.oz, HW = 11, b = buckets(), R2 = rng(hi(ch.cx, ch.cz, 4243)); occ.push({ x, z, hx: HW + 2, hz: HW + 2 });
@@ -4137,6 +4145,7 @@ function genBase(ch, f, occ) {
   ch.fbase = f;
 }
 function factionTalk(n) {
+  if (n.id === 'f_porto0' && gretaTalk(n)) return; if (allyTalk(n)) return;
   const f = ATLAS.FACT.find(q => q.k === n.fac); G.facMet = G.facMet || {}; const first = !G.facMet[f.k]; G.facMet[f.k] = 1;
   const L2 = { guarnigione: ['Qui comanda l\'esercito. Se vuoi munizioni, le paghi. Niente risse dentro il recinto.', 'Teniamo la strada per la Base Echo. Là dentro c\'è roba che non dovresti toccare.'],
     porto: ['Benvenuto alla Lega del Porto! Pesce fresco, acqua pulita, stoffa: si commercia, non si spara.', 'Le barche escono all\'alba. Il faro sull\'isola però è pieno di quelle cose.'],
@@ -4317,10 +4326,9 @@ function storyTick() {
   const C = STORY[st.ch]; if (!C) return;
   if (!st.seen) { st.seen = C.id; if (G.intro && G.intro.done) toast('📖 ' + C.title + ': ' + C.intro, '#ffd36a'); }
   if (C.obj.every(o => o.chk())) {
-    if (C.id === 'fuori' && SF().liaMet && !SF().liaDead) { if (!S.liaEv && !S.cineL) liaDeath(); return; }
     for (const [id, n] of C.reward.items) addItem(id, n); gainXP(C.reward.xp, G.p.x, G.p.z); SFX.levelup();
     const nx = STORY[st.ch + 1];
-    sysDlg('✔ ' + C.title, 'Capitolo completato', (C.outro ? C.outro + '\n\n' : '') + (nx ? 'Prossimo: ' + nx.title : ''), [['Continua', dlgClose]]);
+    const rc = recap(false); sysDlg('✔ ' + C.title, C.act1 ? 'Fine dell\'atto 1' : nx && nx.act !== C.act ? 'Fine dell\'atto ' + C.act : 'Capitolo completato', (C.outro ? C.outro + '\n\n' : '') + (rc ? rc + '\n\n' : '') + (nx ? 'Prossimo: ' + nx.title : ''), [['Continua', dlgClose]]);
     st.ch++; st.seen = null; if (!STORY[st.ch]) st.fin = true; save();
   }
 }
@@ -4365,7 +4373,7 @@ function pickPages() {
   for (const k of want) { if (got.length >= 3) break; let best = null, bd = 1e9; for (let r = 3; r <= 22; r++) { for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const P = poiAt(pcx + i, pcz + j); if (!P || P.k !== k || used[P.id]) continue; const d = Math.hypot(P.x - ROCCA.x, P.z - ROCCA.z); if (d < bd) { bd = d; best = P; } } if (best) break; } if (best) { used[best.id] = 1; got.push({ id: best.id, k, x: best.x, z: best.z, got: 0 }); } }
   G.story.pages = got; for (const p of got) { G.poi = G.poi || {}; if (G.poi[p.id] !== 'f') G.poi[p.id] = 'k'; }
 }
-const PAGES = ['"Razioni della settimana: 40 scatolette in magazzino. Distribuite: 12. Le altre: riserva personale."', '"Famiglia Rinaldi: non ha pagato. Cacciati. Scorte confiscate: 6 bottiglie, 9 scatolette, un fucile."', '"Il deposito militare a nord è nostro. Nessuno deve saperlo. Le chiavi le tengo io."'];
+const PAGES = ['"Razioni della settimana: 40 scatolette in magazzino. Distribuite: 12. Le altre: riserva personale."', '"Famiglia Rinaldi: non ha pagato. Cacciati. Scorte confiscate: 6 bottiglie, 9 scatolette, un fucile."', '"Accordo con i Corvi: ogni luna nuova, quattro bocche inutili in cambio di benzina e protezione. Nessuno deve saperlo."'];
 function pageTick() {
   if (!storyOn() || !G.story.pages) return; const p = G.p;
   G.story.pages.forEach((pg, i) => { if (!pg.got && Math.hypot(pg.x - p.x, pg.z - p.z) < 7) { pg.got = 1; SFX.pickup(); gainXP(15, p.x, p.z); sysDlg('📜 Pagina del registro ' + G.story.pages.filter(q => q.got).length + '/3', 'Scritta a mano dal Capo', PAGES[i] || PAGES[0], [['Tienila', dlgClose]]); save(); } });
@@ -4378,15 +4386,15 @@ function guardTalk(n) {
     if (G.story && G.story.end) return dlgShow(n, G.story.end === 'rivolta' ? 'Capo, cosa ci serve oggi? Ho messo da parte qualcosa per te.' : 'Bentornato, cittadino. Ora le tasse le paghi anche tu, eh!', [{ t: '🔁 Scambiamo?', f: () => { n.inv = n.inv && n.inv.length ? n.inv : [{ id: 'munizioni', n: 6 }, { id: 'medkit', n: 1 }, { id: 'tanica', n: 1 }, { id: 'cibo', n: 3 }]; tradeMenu(n); } }, { t: 'Ciao', f: dlgClose }]);
     if (C && C.id === 'registro' && !sf.t2) {
       if (nightW < .4) return dlgShow(n, '(Sussurra) Non ora, ci guardano. Torna quando è buio.', [{ t: 'Ok', f: dlgClose }]);
-      return dlgShow(n, 'Sei venuto, bene. Ascolta: il Capo dice che le tasse servono a sfamare tutti. Ma il magazzino è sempre mezzo vuoto. Tiene un registro e ne ha strappato delle pagine quando ha capito che lo sospettavo. Le ha fatte sparire là fuori. Trovale.', [{ t: 'Le troverò', f: () => { sf.t2 = 1; pickPages(); dlgClose(); toast('📜 Ti ha segnato i 3 posti sulla mappa', '#ffd36a'); save(); } }]);
+      return dlgShow(n, 'Sei venuto, bene. Ascolta: il Capo tiene un registro di chi "vale" e chi no. Quelli che non valgono spariscono, e il giorno dopo i Corvi hanno benzina nuova. Ha strappato le pagine quando ha capito che lo sospettavo e le ha nascoste là fuori. Trovale.', [{ t: 'Le troverò', f: () => { sf.t2 = 1; pickPages(); dlgClose(); toast('📜 Ti ha segnato i 3 posti sulla mappa', '#ffd36a'); save(); } }]);
     }
     if (C && C.id === 'registro' && sf.t2 && !sf.t2b) { const n2 = (G.story.pages || []).filter(p => p.got).length; return dlgShow(n, n2 >= 3 ? 'Le hai trovate tutte! Fammi vedere…' : `Ne hai trovate ${n2} su 3. Continua a cercare, i posti sono segnati sulla tua mappa.`, n2 >= 3 ? [{ t: 'Dagli le pagine', f: () => { sf.t2b = 1; dlgClose(); } }] : [{ t: 'Ok', f: dlgClose }]); }
-    if (C && C.id === 'ruote' && !sf.t4) return dlgShow(n, 'Ho trovato dove il Capo nasconde le scorte: un deposito militare, lontano verso nord. A piedi è un suicidio. Lungo la strada qui sotto c\'è un vecchio pickup: serve un po\' di lavoro. Tieni questo, mio padre ci ha insegnato a guidare a tutti noi.', [{ t: 'Prendi il libro', f: () => { sf.t4 = 1; dlgClose(); learnBook('patente'); ensureStoryCar(); save(); } }]);
     if (C && C.id === 'ritorno') return dlgShow(n, 'È il momento. Parla con il Capo, io sono con te. Qualunque cosa decidi.', [{ t: 'Ok', f: dlgClose }]);
     return dlgShow(n, G.mode === 'estrema' ? 'Mi dispiace, amico. Non posso aiutarti. Il Capo ci guarda.' : 'Shh! Non farti vedere con me. Le pile le trovi nei distributori, nelle ferramenta e sugli zombie.', [{ t: 'Ciao', f: dlgClose }]);
   }
   // il Capo
-  if (C && C.id === 'ritorno') {
+  if (C && C.id === 'ritorno') return dlgShow(n, 'Non hai idea di cosa sta per succedere, ragazzo. Nessuna.', [{ t: '…', f: dlgClose }]);
+  if (false) {
     const can = count('cibo') >= 8 && count('acqua') >= 6;
     return dlgShow(n, 'Guarda chi si rivede. Hai portato quello che mi devi, o sei venuto a piangere?', [
       { t: '💰 Pago il mio debito (8 cibo e 6 acqua)', dis: !can, f: () => { take('cibo', 8); take('acqua', 6); endStory('debito', n); } },
@@ -4445,8 +4453,10 @@ function diaryHtml() {
   if (G.mode === 'storia' && G.story) {
     const C = STORY[G.story.ch];
     if (C) { h += `<div class="sec"><span>${C.title}</span></div><div class="qbox"><p>${C.intro}</p>` + C.obj.map(o => { const ok = o.chk(); return `<div class="qo ${ok ? 'ok' : ''}">${ok ? '✔' : '○'} ${o.t}${o.cnt && !ok ? ` <b>${o.cnt()}</b>` : ''}</div>`; }).join('') + '</div>'; }
-    else h += `<div class="sec"><span>Storia completata</span></div><div class="qbox"><p>${G.story.end === 'rivolta' ? 'Finale: La rivolta. La Rocca è tua.' : 'Finale: Il cittadino. Sei tornato alla Rocca.'}</p></div>`;
+    else h += `<div class="sec"><span>Storia completata</span></div><div class="qbox"><p>${ENDINGS[G.story.end] ? ENDINGS[G.story.end][0] : G.story.end === 'rivolta' ? 'Finale: La rivolta. La Rocca è tua.' : 'Finale: Il cittadino. Sei tornato alla Rocca.'}</p></div>`;
     const done = STORY.slice(0, G.story.ch).map(c => `<div class="qo ok">✔ ${c.title}</div>`).join(''); if (done) h += `<div class="qbox dim">${done}</div>`;
+    if ((G.choices || []).length) h += `<div class="sec"><span>⚖️ Le tue scelte</span><span>${G.choices.length}</span></div><div class="notes">` + G.choices.slice().reverse().map(c => `<div class="nt"><small>Giorno ${c.d} · ${STORY[c.ch] ? STORY[c.ch].title.split(' · ')[0] : ''}</small><p>${c.t}</p></div>`).join('') + '</div>';
+    const fk = Object.keys(G.fac || {}).filter(k => k !== 'rocca'); if (fk.length) h += `<div class="sec"><span>🤝 Fiducia delle fazioni</span></div><div class="qbox">` + fk.map(k => { const v = G.fac[k]; return `<div class="qo">${FAC_N[k]}: <b style="color:${v >= 30 ? '#9fd67a' : v <= -30 ? '#ff7a6a' : '#e8dcc0'}">${v >= 30 ? 'alleata' : v <= -30 ? 'ostile' : 'neutrale'} (${v > 0 ? '+' : ''}${v})</b></div>`; }).join('') + '</div>';
   } else if (G.mode !== 'storia') h += '<div class="empty" style="padding:6px 0">In questa modalità non c\'è una storia: solo tu e il mondo.</div>';
   const nb = Object.keys(G.books || {}).length;
   if ((G.notes || []).length) h += `<div class="sec"><span>📝 Appunti</span><span>${G.notes.length}</span></div><div class="notes">` + G.notes.map(n => `<div class="nt"><small>Giorno ${n.d}${n.w ? ' · ' + n.w : ''}</small><p>${n.t.replace(/</g, '&lt;')}</p></div>`).join('') + '</div>';
@@ -4458,6 +4468,239 @@ GEO.punte = merge([part(Bx(1.8, .16, .35), '#6a4a2e', 0, .08, 0), part(Bx(.35, .
 GEO.lattine = merge([part(Cy(.05, .05, 1.1, 6), '#6a4a2e', -.9, .55, 0), part(Cy(.05, .05, 1.1, 6), '#6a4a2e', .9, .55, 0), part(Bx(1.8, .015, .015), '#e8e0cc', 0, .8, 0), ...[-.5, -.15, .2, .55].map((a, i) => part(Cy(.07, .07, .16, 8), i % 2 ? '#c8302a' : '#b8bcc0', a, .66, 0))]);
 GEO.orto = merge([part(Bx(1.8, .35, 1.1), '#7a5434', 0, .17, 0), part(Bx(1.65, .06, .95), '#4a3020', 0, .36, 0), ...[-.55, 0, .55].flatMap(a => [part(Ic(.2), '#5aa83a', a, .5, -.2), part(Ic(.18), '#6ab84a', a + .1, .48, .25), part(Ic(.05), '#d23a3a', a + .12, .62, -.1)])]);
 /*</story>*/
+/*<saga>*/
+/* ================= LA STORIA NUOVA: 3 atti, 8 capitoli, scelte che pesano =================
+   Atto 1 (cap. 1-3) la macchina di Lia · Atto 2 (cap. 4-6) alleati e nemici · Atto 3 (cap. 7-8) il ritorno alla Rocca.
+   Le scelte finiscono nel diario; ogni fazione ha una fiducia da -100 a 100. */
+const SCUOLA = { cx: -2, cz: 0, x: -64, z: 10 };
+function sagaItemFor(id) { if (!G || G.mode !== 'storia' || !G.story) return null; const C = STORY[G.story.ch]; if (!C) return null; if (id === 'dg2' && C.id === 'porto' && !SF().med) return 'medicinali'; if (id === 'dg5' && C.id === 'kronos' && !SF().dati) return 'daticura'; return null; }
+const LIACAR = { x: -36, z: 4.6, rot: 0 };
+const FAC_N = { guarnigione: 'La Guarnigione', corvi: 'I Corvi', cenere: 'Figli della Cenere', porto: 'Lega del Porto', varena: 'Liberi di Varena', kronos: 'Kronos', rocca: 'La Rocca' };
+function trust(k, d, why) { G.fac = G.fac || {}; const v = Math.max(-100, Math.min(100, (G.fac[k] || 0) + d)); G.fac[k] = v; if (d) toast((d > 0 ? '🤝 ' : '💢 ') + FAC_N[k] + (d > 0 ? ' si fida di più di te' : ' si fida meno di te'), d > 0 ? '#9fd67a' : '#ff9a6a'); }
+const allies = () => Object.entries(G.fac || {}).filter(([k, v]) => v >= 30 && k !== 'rocca').map(([k]) => k);
+function choose(t) { G.choices = G.choices || []; G.choices.push({ ch: G.story.ch, t, d: Math.floor(G.t / CYC) + 1 }); note('scelta_' + G.choices.length, t, 'Scelta'); save(); }
+function sagaNpc(o) { return spawnNpc(Object.assign({ chunk: 'follow' }, o)); }
+function inCaveOf(id) { return S.cave && S.cave.cave === id; }
+const SAGA = [
+  { id: 'fuori', act: 1, title: 'Capitolo 1 · Fuori dalle mura', intro: 'Ti hanno buttato fuori senza niente. Lia ti ha trovato: prima di tutto, restare vivi fino a domani.',
+    obj: [
+      { t: 'Bevi qualcosa', chk: () => SF().drink },
+      { t: 'Accendi un falò (scheda Base)', chk: () => cntB('falo') > 0 },
+      { t: 'Costruisci un banco da lavoro', chk: () => cntB('banco') > 0 },
+      { t: 'Costruisci un letto', chk: () => cntB('letto') > 0 },
+      { t: 'Passa la notte al fuoco con Lia', chk: () => SF().liaFire, tgt: () => myFire() },
+      { t: 'Qualcuno bussa: decidi cosa fare', chk: () => SF().ferito },
+      { t: 'Sopravvivi alla prima notte', chk: () => Math.floor(G.t / CYC) >= 1 }],
+    reward: { xp: 40, items: [['cibo', 2]] },
+    outro: 'Al mattino Lia ti porta in un garage di Ripalta e toglie un telo: sotto c\'è una vecchia utilitaria. "È mia. Con questa arriviamo da mia sorella, al Porto. Peccato che non sappia guidare nessuno dei due."' },
+  { id: 'patente', act: 1, title: 'Capitolo 2 · La patente', intro: 'L\'auto di Lia è ferma a Ripalta. Senza patente non sai guidarla: il libro è nella vecchia scuola guida, piena di zombie.',
+    obj: [
+      { t: 'Guarda l\'auto di Lia', chk: () => SF().carSeen, tgt: () => [LIACAR.x, LIACAR.z] },
+      { t: 'Trova «La patente» nella scuola guida', chk: () => hasBook('patente') || SF().nico, tgt: () => [SCUOLA.x, SCUOLA.z] },
+      { t: 'Il ragazzo nascosto: decidi cosa fare', chk: () => SF().nico, tgt: () => [SCUOLA.x, SCUOLA.z] }],
+    reward: { xp: 60, items: [['bende', 2]] },
+    outro: 'Lia sfoglia il libro e ride: "Cambio, frizione, specchietti. Sembra facile, detto così." Ora all\'auto servono una ruota e la benzina.' },
+  { id: 'ruote', act: 1, title: 'Capitolo 3 · Ruote', intro: 'All\'auto mancano una ruota e la benzina. Cercale in officine, garage e distributori. I Corvi pattugliano la strada.',
+    obj: [
+      { t: 'Trova una ruota', chk: () => { const c = G.cars && G.cars.storia; return (c && c.w >= 4) || count('ruota') > 0; } },
+      { t: 'Trova una tanica di benzina', chk: () => { const c = G.cars && G.cars.storia; return (c && c.fuel > 0) || count('tanica') > 0; } },
+      { t: 'Il posto di blocco dei Corvi', chk: () => !!SF().pedaggio && SF().pedaggio !== 'lotta?', cnt: () => SF().pedaggio === 'lotta?' ? 'combatti!' : '' },
+      { t: 'Monta i pezzi e metti in moto l\'auto di Lia', chk: () => SF().drove, tgt: () => { const c = G.cars && G.cars.storia; return c ? [c.x, c.z] : null; } },
+      { t: 'Fonda la comunità con Lia: pianta la bandiera', chk: () => !!G.com }],
+    reward: { xp: 120, items: [['chiodi', 10], ['metallo', 4]] },
+    outro: 'La bandiera sventola sul garage. Lia ti dà una gomitata: "Guarda qua. Una casa vera. Ora però mantieni la promessa: andiamo al Porto."', act1: 1 },
+  { id: 'porto', act: 2, title: 'Capitolo 4 · Il Porto', intro: 'Accompagna Lia da sua sorella, alla Lega del Porto. Con l\'auto la strada è lunga ma si fa.',
+    obj: [
+      { t: 'Porta Lia alla Lega del Porto', chk: () => SF().porto, tgt: () => { const f = ATLAS.FACT.find(q => q.k === 'porto'); return [f.x, f.z + 14]; } },
+      { t: 'Parla con la capitana Greta', chk: () => SF().greta, tgt: () => { const f = ATLAS.FACT.find(q => q.k === 'porto'); return [f.x, f.z + 6]; } },
+      { t: 'Prendi i medicinali all\'Ospedale San Lazzaro', chk: () => count('medicinali') > 0 || SF().med, tgt: () => { const d = ATLAS.DUNG.find(q => q.id === 'dg2'); return [d.cx * CS, d.cz * CS]; } },
+      { t: 'Decidi: i medicinali alla Lega o alla tua gente', chk: () => !!SF().med, tgt: () => { const f = ATLAS.FACT.find(q => q.k === 'porto'); return [f.x, f.z + 6]; } }],
+    reward: { xp: 150, items: [['munizioni', 8]] },
+    outro: 'Sulla via del ritorno trovi un biglietto infilato nel tergicristallo: "Di notte, al cancello della Rocca. Ho le prove. — T."' },
+  { id: 'registro', act: 2, title: 'Capitolo 5 · Il registro del Capo', intro: 'Tommaso vuole parlarti, ma solo col buio. Il Capo nasconde qualcosa.',
+    obj: [
+      { t: 'Di notte, parla con Tommaso al cancello della Rocca', chk: () => SF().t2, tgt: () => [ROCCA.gx + 1, ROCCA.gz + 1] },
+      { t: 'Trova le 3 pagine del registro', chk: () => (G.story.pages || []).length === 3 && G.story.pages.every(p => p.got), tgt: () => { const p = (G.story.pages || []).find(q => !q.got); return p ? [p.x, p.z] : null; }, cnt: () => (G.story.pages || []).filter(p => p.got).length + '/3' },
+      { t: 'Riporta le pagine a Tommaso', chk: () => SF().t2b, tgt: () => [ROCCA.gx + 1, ROCCA.gz + 1] },
+      { t: 'Chiedi aiuto: Guarnigione o Liberi di Varena', chk: () => !!SF().ally, tgt: () => { const a = ATLAS.FACT.find(q => q.k === 'varena'), b = ATLAS.FACT.find(q => q.k === 'guarnigione'); const da = Math.hypot(a.x - G.p.x, a.z - G.p.z), db = Math.hypot(b.x - G.p.x, b.z - G.p.z); const f = da < db ? a : b; return [f.x, f.z + 14]; } }],
+    reward: { xp: 150, items: [['medkit', 1]] },
+    outro: 'Quando torni a casa il falò è spento e la porta è sfondata. Sul muro, col carbone: un cerchio con un occhio. Il segno dei Figli della Cenere.' },
+  { id: 'palude', act: 2, title: 'Capitolo 6 · La palude', intro: 'I Figli della Cenere hanno preso Lia e uno dei tuoi, per offrirli alle orde. Sono nella Cattedrale della Cenere, nella Palude Morta.',
+    obj: [
+      { t: 'Entra nella Cattedrale della Cenere', chk: () => SF().catt, tgt: () => { const d = ATLAS.DUNG.find(q => q.id === 'dg14'); return [d.cx * CS, d.cz * CS]; } },
+      { t: 'Raggiungi il fondo della cripta', chk: () => !!SF().altare, tgt: () => S.cave && S.cave.downAt ? [S.cave.downAt.x, S.cave.downAt.z] : null }],
+    reward: { xp: 200, items: [] },
+    outro: 'Tra le cose del Profeta trovi una cassetta frigo con il logo di un fulmine e una K: campioni del virus, rubati al Laboratorio Kronos.' },
+  { id: 'kronos', act: 3, title: 'Capitolo 7 · Kronos', intro: 'I campioni vengono dal Laboratorio Kronos, nel Bosco Nero. Là sotto c\'è la verità sul virus.',
+    obj: [
+      { t: 'Entra nel Laboratorio Kronos', chk: () => SF().lab, tgt: () => { const d = ATLAS.DUNG.find(q => q.id === 'dg5'); return [d.cx * CS, d.cz * CS]; } },
+      { t: 'Trova i dati sulla cura', chk: () => count('daticura') > 0 || SF().dati },
+      { t: 'Decidi cosa fare dei dati', chk: () => !!SF().dati }],
+    reward: { xp: 220, items: [['medkit', 2]] },
+    outro: 'Per tutta la strada del ritorno vedi fumo alzarsi dalla Rocca. Tommaso ti aspetta sulla collina, ferito: "Il Capo ha capito tutto. Vuole aprire i cancelli alle orde, piuttosto che arrendersi."' },
+  { id: 'ritorno', act: 3, title: 'Capitolo 8 · Ritorno alla Rocca', intro: 'Torna alla Rocca con i tuoi. Il Capo sta per aprire i cancelli alle orde.',
+    obj: [
+      { t: 'Raggiungi la Rocca', chk: () => SF().rocca, tgt: () => [ROCCA.gx, ROCCA.gz + 14] },
+      { t: 'Decidi come entrare', chk: () => !!SF().rway },
+      { t: 'Fermate l\'orda alla Rocca', chk: () => !!G.story.end || SF().rway === 'cade', cnt: () => { const n = zs.filter(z => z.rocca && z.hp > 0).length; return n ? n + ' zombie' : ''; } }],
+    reward: { xp: 300, items: [] },
+    outro: '' }
+];
+const CH_FUORI = 0;
+/* --- capitolo 1: il ferito alla porta --- */
+function feritoEvent(then) {
+  if (SF().ferito) { then && then(); return; }
+  cineLines([
+    ['', 'Mezzanotte. Qualcuno batte forte sulla porta.', 3],
+    ['Voce', 'Vi prego… aprite! Mi chiamo Bruno. Mi hanno morso a una gamba, ma è solo un graffio, lo giuro!'],
+    ['Lia', '(sottovoce) Decidi tu. Io ho già visto come finisce, con i morsi.']
+  ], () => sysDlg('🚪 Bruno alla porta', 'Una scelta', 'Fuori è buio pesto e si sentono i lamenti avvicinarsi.', [
+    ['🚪 Fallo entrare', () => { dlgClose(); SF().ferito = 'dentro'; SF().feritoTurn = RND() < .5 ? 1 : 0; G.liaT = (G.liaT || 0) + 1; choose('Hai fatto entrare Bruno, il ferito, anche se era stato morso.'); liaSay('Hai un cuore grande. Speriamo che non ci costi caro.'); then && then(); }],
+    ['🔒 Lascialo fuori', () => { dlgClose(); SF().ferito = 'fuori'; G.liaT = (G.liaT || 0) - 1; choose('Hai lasciato Bruno fuori dalla porta, nella notte.'); liaSay('…Va bene. Ma me lo ricorderò, quella voce.'); then && then(); }]]), liaN());
+}
+function feritoMorning() { // al mattino: Bruno si è trasformato oppure resta con voi
+  const sf = SF(); if (sf.ferito !== 'dentro' || sf.feritoDone || Math.floor(G.t / CYC) < 1) return; sf.feritoDone = 1;
+  if (sf.feritoTurn) { const z = spawnZombie(G.p.x + 2.5, G.p.z + 1.5, 'chase'); if (z) z.name = 'Bruno'; toast('Bruno si è trasformato nella notte!', '#ff6a5a'); liaSay('L\'avevo detto… colpiscilo, presto!'); choose('Bruno si è trasformato. Il morso non era un graffio.'); }
+  else { const n = sagaNpc({ id: 'bruno', type: 'civ', name: 'Bruno', x: G.p.x + 2, z: G.p.z + 1.5 }); if (n) { joinParty(n); saveFollowers(); } toast('Bruno è ancora vivo: la febbre è passata. Ora è dei vostri.', '#9fd67a'); choose('Bruno è sopravvissuto e si è unito a voi.'); }
+  save();
+}
+/* --- capitolo 2: la scuola guida --- */
+function genScuola(ch, occ) {
+  const x = SCUOLA.x, z = SCUOLA.z, b = buckets(); occ.push({ x, z, hx: 5, hz: 4 });
+  b.add('vm', part(Bx(7, .2, 5), '#8a8a84', x, .1, z)); b.add('vm', part(Bx(7, 3, .2), '#c8c0a8', x, 1.5, z - 2.4)); for (const sx of [-1, 1]) b.add('vm', part(Bx(.2, 3, 5), '#c8c0a8', x + sx * 3.4, 1.5, z));
+  b.add('vm', part(Bx(2.4, 3, .2), '#c8c0a8', x - 2.3, 1.5, z + 2.4)); b.add('vm', part(Bx(2.4, 3, .2), '#c8c0a8', x + 2.3, 1.5, z + 2.4)); b.add('vm', part(Bx(7.6, .25, 5.6), '#5a5a58', x, 3.1, z));
+  b.add('vm', part(Bx(2.4, .9, .7), '#6a4a2a', x + 1.4, .45, z - 1.2)); b.add('vm', part(Bx(1.2, .05, .8), '#e8e0c0', x - 1.6, .9, z - 1.4)); b.add('vm', part(Bx(1.2, .9, .8), '#7a5a3a', x - 1.6, .45, z - 1.4));
+  ch.col.push({ t: 'b', x, z: z - 2.4, hw: 3.6, hd: .3 }, { t: 'b', x: x - 3.4, z, hw: .3, hd: 2.6 }, { t: 'b', x: x + 3.4, z, hw: .3, hd: 2.6 }, { t: 'b', x: x - 2.3, z: z + 2.4, hw: 1.2, hd: .3 }, { t: 'b', x: x + 2.3, z: z + 2.4, hw: 1.2, hd: .3 }, { t: 'b', x: x + 1.4, z: z - 1.2, hw: 1.2, hd: .4 });
+  ch.group.add(bucketGroup(b, ch));
+  const sm = textMat('scuola', 512, 128, (c, w, h) => { c.fillStyle = '#1d4f8a'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '900 64px Impact,system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('AUTOSCUOLA', w / 2, h / 2 + 4); });
+  plane(ch, sm, 4, 1, x, 3.7, z + 2.82, 0);
+}
+function scuolaTick() {
+  const C = storyCh(); if (!C || C.id !== 'patente') return; const sf = SF(), d = Math.hypot(SCUOLA.x - G.p.x, SCUOLA.z - G.p.z);
+  if (d < 32 && !sf.scuolaZ) { sf.scuolaZ = 1; for (let i = 0; i < 5; i++) { const a = RND() * 6.28; spawnZombie(SCUOLA.x + Math.cos(a) * (4 + RND() * 5), SCUOLA.z + Math.sin(a) * (4 + RND() * 5), 'wander'); } toast('La scuola guida è infestata. Pulisci la zona.', '#ff9a6a'); }
+  if (d < 2.6 && !sf.nico && !DLG && !S.cineL && !zs.some(z => z.hp > 0 && Math.hypot(z.x - SCUOLA.x, z.z - SCUOLA.z) < 10)) {
+    learnBook('patente');
+    cineLines([['', 'Sul bancone, sotto la polvere: «La patente». Poi un rumore dietro gli scaffali.', 3], ['Ragazzo', 'Non sparate! Mi chiamo Nico, ho quindici anni. Sto qui da un mese. Ho un po\' di scorte… prendetele, ma non fatemi male.'], ['Lia', 'Dio mio, è solo un ragazzino.']], () => sysDlg('🎒 Nico, il ragazzo della scuola guida', 'Una scelta', 'Nico stringe uno zaino pieno: scatolette, acqua, bende.', [
+      ['🤝 Dividete le scorte', () => { dlgClose(); sf.nico = 'diviso'; addItem('cibo', 2); addItem('acqua', 2); G.liaT = (G.liaT || 0) + 1; choose('Hai diviso le scorte con Nico e l\'hai lasciato alla scuola guida.'); liaSay('Giusto così. Ognuno la sua parte.'); save(); }],
+      ['🎒 Prendi tutto', () => { dlgClose(); sf.nico = 'derubato'; addItem('cibo', 4); addItem('acqua', 4); addItem('bende', 2); G.liaT = (G.liaT || 0) - 2; choose('Hai preso tutte le scorte di Nico, un ragazzino solo.'); liaSay('…Non ti riconosco. Andiamocene.'); save(); }],
+      ['🚗 Portalo con voi', () => { dlgClose(); sf.nico = 'con noi'; const n = sagaNpc({ id: 'nico', type: 'civ', name: 'Nico', x: SCUOLA.x, z: SCUOLA.z + 1 }); if (n) { joinParty(n); saveFollowers(); } G.liaT = (G.liaT || 0) + 1; choose('Hai portato Nico con voi.'); liaSay('Benvenuto in famiglia, Nico.'); save(); }]]), liaN());
+  }
+}
+/* --- capitolo 3: il pedaggio dei Corvi --- */
+function pedaggioTick() {
+  const C = storyCh(); if (!C || C.id !== 'ruote') return; const sf = SF();
+  if (sf.pedaggio === 'lotta?') { if (!npcs.some(n => n.corvoP && n.hp > 0 && !n.dead)) { sf.pedaggio = 'lotta'; choose('Hai combattuto i Corvi al posto di blocco.'); trust('corvi', -40); save(); } return; }
+  if (sf.pedaggio || DLG || S.cineL || S.drive) return;
+  const has = count('ruota') > 0 || count('tanica') > 0, far = Math.hypot(G.p.x, G.p.z) > 70; if (!has || !far) return;
+  const a = (G.p.rot || 0), xs = [];
+  for (let i = 0; i < 3; i++) { const x = G.p.x + Math.sin(a) * 7 + (i - 1) * 2, z = G.p.z + Math.cos(a) * 7; const n = sagaNpc({ id: 'corvoP' + i, type: 'guard', fac: 'corvi', name: ['Becco', 'Artiglio', 'Spina'][i], x, z, weapon: i ? 'mazza' : 'chiodata' }); if (n) { n.corvoP = 1; n.rot = a + PI; xs.push(n); } }
+  const nico = npcs.find(n => n.id === 'nico' && n.follow);
+  cineLines([['', 'Tre figure in nero vi tagliano la strada. Sul giubbotto, un corvo dipinto.', 3], ['Becco', 'Strada dei Corvi, amico. Qui si paga il pedaggio: cibo e acqua. O ci prendiamo quello che porti.']], () => {
+    const ops = [['💰 Paga (4 cibo, 3 acqua)', () => { if (count('cibo') < 4 || count('acqua') < 3) { toast('Non hai abbastanza cibo e acqua', '#ff6a5a'); return; } take('cibo', 4); take('acqua', 3); dlgClose(); sf.pedaggio = 'pagato'; trust('corvi', 20); choose('Hai pagato il pedaggio ai Corvi.'); corviGo(); save(); }],
+      ['⚔️ Combatti', () => { dlgClose(); sf.pedaggio = 'lotta?'; for (const n of npcs) if (n.corvoP) { n.type = 'bandit'; n.hostile = true; } toast('I Corvi attaccano!', '#ff6a5a'); save(); }]];
+    if (nico) ops.push(['🗣️ Tratta: usa Nico come esca', () => { dlgClose(); sf.pedaggio = 'esca'; removeNpc(nico); G.npcGone.nico = 1; saveFollowers(); G.liaT = (G.liaT || 0) - 2; choose('Hai usato Nico come esca per passare il posto di blocco. Non l\'hai più rivisto.'); trust('corvi', 10); liaSay('Come hai potuto…'); corviGo(); save(); }]);
+    sysDlg('🐦‍⬛ Il pedaggio dei Corvi', 'Una scelta', 'Sono armati e vi guardano lo zaino.', ops);
+  }, xs[0]);
+}
+function corviGo() { for (const n of npcs.slice()) if (n.corvoP) setTimeout(() => removeNpc(n), 1500); }
+/* --- capitolo 4: Greta e la sorella di Lia --- */
+function portoTick() {
+  const C = storyCh(); if (!C || C.id !== 'porto') return; const f = ATLAS.FACT.find(q => q.k === 'porto'), sf = SF(), n = liaN();
+  if (!sf.porto && Math.hypot(f.x - G.p.x, f.z - G.p.z) < 30 && n && Math.hypot(f.x - n.x, f.z - n.z) < 40) { sf.porto = 1; cineLines([['', 'Una ragazza corre giù dal pontile e salta al collo di Lia.', 3], ['Sara', 'Lia! Sei viva! Pensavo… pensavo di non vederti più.'], ['Lia', 'Te l\'avevo promesso, no? Lui è quello che mi ha riportata a casa.'], ['Sara', 'Allora sei dei nostri. Vai a parlare con Greta, la capitana: qui comanda lei.']], () => save(), n); }
+}
+function gretaTalk(n) {
+  const C = storyCh(), sf = SF();
+  if (C && C.id === 'porto' && sf.porto && !sf.greta) return !dlgShow(n, 'Così tu sei quello che ha riportato la sorella di Sara. Bene. Qui c\'è posto per te e per la tua gente… ma niente è gratis. All\'Ospedale San Lazzaro, a Varena, ci sono ancora medicine. Portamele e avrai la Lega dalla tua parte.', [{ t: 'Ci vado', f: () => { sf.greta = 1; dlgClose(); save(); } }]);
+  if (C && C.id === 'porto' && sf.greta && !sf.med && count('medicinali')) return !dlgShow(n, 'Le hai? Fammi vedere.', [
+    { t: '📦 Consegnale alla Lega', f: () => { take('medicinali', 1); sf.med = 'lega'; trust('porto', 40); addItem('munizioni', 6); addItem('pesce', 4); choose('Hai consegnato i medicinali alla Lega del Porto.'); dlgClose(); } },
+    { t: '🏠 Le tengo per la mia gente', f: () => { take('medicinali', 1); sf.med = 'tenuti'; trust('porto', -25); addItem('medkit', 3); choose('Hai tenuto i medicinali per la tua comunità, rompendo la parola data a Greta.'); dlgClose(); } }]);
+  return null;
+}
+/* --- capitolo 5: l'alleato --- */
+function allyTalk(n) {
+  const C = storyCh(), sf = SF(); if (!C || C.id !== 'registro' || !sf.t2b || sf.ally) return null;
+  if (n.fac === 'guarnigione') return !dlgShow(n, 'Il Capo vende la sua gente ai Corvi? Lo sospettavamo. Ti daremo armi e uomini… ma quando sarà finita, la Rocca la teniamo d\'occhio noi.', [{ t: '🎖️ Accetto l\'aiuto della Guarnigione', f: () => { sf.ally = 'guarnigione'; trust('guarnigione', 50); addItem('munizioni', 10); choose('Hai chiesto aiuto alla Guarnigione: armi in cambio di controllo.'); dlgClose(); } }, { t: 'Ci penso', f: dlgClose }]);
+  if (n.fac === 'varena') return !dlgShow(n, 'Siamo pochi, ma liberi. Nessuno comanda nessuno, qui. Se vuoi una mano contro il Capo, ci saremo. Alle nostre condizioni: niente padroni, dopo.', [{ t: '🏙️ Accetto l\'aiuto dei Liberi di Varena', f: () => { sf.ally = 'varena'; trust('varena', 50); addItem('bende', 4); choose('Hai chiesto aiuto ai Liberi di Varena: pochi, ma liberi.'); dlgClose(); } }, { t: 'Ci penso', f: dlgClose }]);
+  return null;
+}
+/* --- capitolo 6: il rapimento e l'altare --- */
+function rapimento() {
+  const sf = SF(); if (sf.rapiti) return; sf.rapiti = 1; const n = liaN();
+  const pool = followers().filter(q => !q.lia), who = pool[(RND() * pool.length) | 0];
+  sf.preso = who ? who.name : 'Marco'; if (who) { removeNpc(who); G.npcGone[who.id] = 1; } if (n) { removeNpc(n); } sf.liaTaken = 1; saveFollowers(); save();
+}
+function altareTick() {
+  const C = storyCh(); if (!C || C.id !== 'palude') return; const sf = SF();
+  if (!sf.rapiti) rapimento();
+  if (inCaveOf('dg14') && !sf.catt) { sf.catt = 1; save(); }
+  if (!inCaveOf('dg14') || sf.altare || DLG || S.cineL || !S.cave.downAt) return;
+  if (Math.hypot(S.cave.downAt.x - G.p.x, S.cave.downAt.z - G.p.z) > 5) return;
+  const who = sf.preso || 'Marco';
+  cineLines([['', 'In fondo alla cripta, due gabbie sopra una fossa. In una c\'è Lia. Nell\'altra, ' + who + '.', 3.6], ['Il Profeta', 'Benvenuto, fratello. La Cenere chiede un dono. Le corde sono due, ma il tempo per tagliarle… è per una sola.'], ['Lia', 'Non pensare a me! Salva ' + who + '!'], ['', 'Le gabbie iniziano a scendere verso le mani che si agitano là sotto.', 3]], () => sysDlg('⚖️ La scelta della Cenere', 'Puoi salvare solo uno', 'Le corde scricchiolano. Hai un solo colpo di coltello.', [
+    ['❤️ Salva Lia', () => { dlgClose(); sf.altare = 'lia'; sf.liaTaken = 0; choose('Alla Cattedrale hai salvato Lia. ' + who + ' è caduto tra le orde.'); G.fac = G.fac || {}; for (const m of followers()) m.mor = Math.max(0, (m.mor ?? 70) - 30); toast('La tua gente non ti perdonerà facilmente', '#ff9a6a'); cineLines([['Lia', 'Mi hai… scelto. Non so se ringraziarti o odiarti.'], ['', 'Torni a casa con Lia. Nessuno, alla comunità, ti guarda negli occhi.', 3.5]], () => { spawnLia(true); sagaClues(); save(); }); }],
+    ['🤝 Salva ' + who, () => { dlgClose(); sf.altare = 'gruppo'; sf.liaDead = 1; choose('Alla Cattedrale hai salvato ' + who + '. Lia è morta.'); trust('porto', -40); cineLines([['Lia', 'Hai fatto bene. Davvero. Di\' a Sara… che le voglio bene.'], ['', 'La gabbia di Lia scompare nel buio. Il suo braccialetto resta impigliato tra le sbarre.', 4], ['', who + ' piange in silenzio per tutta la strada del ritorno.', 3]], () => { addItem('braccialetto', 1); const n = sagaNpc({ id: 'salvato', type: 'civ', name: who, x: G.p.x + 1.5, z: G.p.z + 1 }); if (n) { joinParty(n); saveFollowers(); } sagaClues(); save(); }); }]]));
+}
+function sagaClues() { addItem('campioni', 1); note('campioni', 'La Cenere aveva campioni del virus rubati al Laboratorio Kronos, nel Bosco Nero.', 'Kevin'); }
+/* --- capitolo 7: i dati sulla cura --- */
+function kronosTick() {
+  const C = storyCh(); if (!C || C.id !== 'kronos') return; const sf = SF();
+  if (inCaveOf('dg5') && !sf.lab) { sf.lab = 1; save(); }
+  if (count('daticura') && !sf.dati && !DLG && !S.cineL) {
+    cineLines([['', 'Nel disco del laboratorio: il virus è nato qui, in un progetto militare. E c\'è una cura a metà: per finirla serve il sangue di qualcuno che è immune.', 4.2], ['Kevin', 'Questi dati valgono più di qualsiasi arma. A chi li do?']], () => sysDlg('💾 I dati sulla cura', 'Una scelta', 'Chi avrà la cura, avrà la valle.', [
+      ['🎖️ Alla Guarnigione', () => { dlgClose(); take('daticura', 1); sf.dati = 'guarnigione'; trust('guarnigione', 40); trust('porto', -10); choose('Hai dato i dati sulla cura alla Guarnigione.'); }],
+      ['⚓ Alla Lega del Porto', () => { dlgClose(); take('daticura', 1); sf.dati = 'lega'; trust('porto', 40); trust('guarnigione', -15); choose('Hai dato i dati sulla cura alla Lega del Porto.'); }],
+      ['🔥 Distruggili', () => { dlgClose(); take('daticura', 1); sf.dati = 'distrutti'; trust('kronos', -30); choose('Hai distrutto i dati sulla cura: nessuno deve avere quel potere.'); }]]));
+  }
+}
+/* --- capitolo 8: la Rocca --- */
+function roccaTick() {
+  const C = storyCh(); if (!C || C.id !== 'ritorno') return; const sf = SF();
+  if (!sf.rocca && Math.hypot(ROCCA.gx - G.p.x, ROCCA.gz + 10 - G.p.z) < 26) { sf.rocca = 1; save(); }
+  if (sf.rocca && !sf.rway && !DLG && !S.cineL) {
+    const tom = !G.npcGone.roccaGuardia && !sf.tomDead, A = allies();
+    cineLines([['', 'Dalle mura della Rocca sale un urlo. Il cancello si apre da solo: il Capo ha tagliato le corde.', 3.5], ['Il Capo', 'Volevate la Rocca? Prendetevela! Ma prima dovete passare da LORO!'], ['', 'Dalla valle, centinaia di sagome barcollano verso il cancello aperto.', 3]], () => {
+      const ops = [['⚔️ Entra con la forza' + (A.length ? ' (con ' + A.map(k => FAC_N[k]).join(', ') + ')' : ''), () => { dlgClose(); sf.rway = 'forza'; choose('Sei entrato alla Rocca con la forza.'); if (A.length < 2) { sf.tomDead = 1; choose('Tommaso è morto aprendo il cancello per te: eravate troppo pochi.'); } roccaHorde(10); save(); }]];
+      if (tom) ops.push(['🤫 Di nascosto, con Tommaso', () => { dlgClose(); sf.rway = 'nascosto'; choose('Sei entrato alla Rocca di nascosto, con Tommaso.'); roccaHorde(5); save(); }]);
+      ops.push(['🚶 Lascia che la Rocca cada', () => { dlgClose(); sf.rway = 'cade'; choose('Hai lasciato che la Rocca cadesse.'); sagaEnd(sf.dati === 'lega' ? 'cura' : 'spenta'); }]);
+      sysDlg('🏰 La Rocca', 'L\'ultima scelta', 'I cancelli sono aperti, le orde arrivano. Cosa fai?', ops);
+    });
+  }
+  if ((sf.rway === 'forza' || sf.rway === 'nascosto') && !G.story.end && sf.hordeOn && !zs.some(z => z.rocca && z.hp > 0)) {
+    const A = allies(), tom = !sf.tomDead;
+    sagaEnd((sf.ally === 'guarnigione' || sf.dati === 'guarnigione') && sf.rway === 'forza' ? 'potere' : tom && A.length >= 2 ? 'nuova' : 'potere');
+  }
+}
+function roccaHorde(n) { SF().hordeOn = 1; for (let i = 0; i < n; i++) { const a = RND() * 6.28, z = spawnZombie(ROCCA.gx + Math.cos(a) * (10 + RND() * 8), ROCCA.gz + 8 + Math.sin(a) * (8 + RND() * 6), 'chase', i === 0 ? 'brute' : 'normal'); if (z) z.rocca = 1; } toast('Fermate l\'orda!', '#ff6a5a'); }
+const ENDINGS = {
+  nuova: ['Finale · La nuova Rocca', 'Il Capo fugge nella notte e i cancelli si richiudono dietro l\'ultima orda. Tommaso ti mette in mano le chiavi: "Non farla diventare quello che era." Con i tuoi alleati accanto, la Rocca diventa una casa per tutti, non solo per chi paga.'],
+  potere: ['Finale · Il prezzo del potere', 'La Rocca è vostra. I soldati della Guarnigione pattugliano le mura, i fucili sempre carichi. Nessuno muore più di fame… ma nessuno può più dire di no. Sei al sicuro. Ti chiedi se sia la stessa cosa che essere liberi.'],
+  cura: ['Finale · La cura', 'Volti le spalle alla Rocca in fiamme. Al Porto, nella stiva della nave di Greta, i dati sulla cura diventano provette e speranza. La Rocca non c\'è più, ma la valle forse ha un futuro.'],
+  spenta: ['Finale · La comunità si spegne', 'Uno dopo l\'altro, se ne sono andati tutti. Il falò del garage si spegne e nessuno lo riaccende. Kevin cammina da solo verso nord, mentre le orde si prendono la valle, un paese alla volta.']
+};
+function sagaEnd(kind) {
+  if (G.story.end) return; G.story.end = kind; G.story.fin = true; const [t, txt0] = ENDINGS[kind], sfE = SF(), txt = kind === 'potere' && sfE.ally !== 'guarnigione' && sfE.dati !== 'guarnigione' ? 'La Rocca è vostra, ma a caro prezzo. Per tenerla ci vogliono guardie sulle mura e regole dure, proprio come prima. Nessuno muore più di fame… ma la gente abbassa gli occhi quando passi. Ti chiedi se sei diventato come il Capo.' : txt0;
+  if (kind === 'nuova' || kind === 'potere') { G.roccaOpen = 1; for (const ch of chunks.values()) setGate(ch, false); G.npcGone.roccaCapo = 1; const capo = npcs.find(n => n.id === 'roccaCapo'); if (capo) removeNpc(capo); }
+  choose('Finale: ' + t.replace('Finale · ', ''));
+  setTimeout(() => sysDlg(t, 'Fine della storia — il mondo continua', txt + '\n\n' + recap(true), [['Continua a giocare', dlgClose]]), 400);
+  gainXP(300, G.p.x, G.p.z); SFX.levelup(); save();
+}
+function recap(all) { const L2 = (G.choices || []).filter(c => all || c.ch === G.story.ch); return L2.length ? 'Le tue scelte:\n' + L2.map(c => '• ' + c.t).join('\n') : ''; }
+/* la comunità si spegne: dopo l'atto 1, se resti senza comunità per un giorno intero */
+function comFailTick() {
+  if (!storyOn() || G.story.ch < 3) return; const sf = SF(); const ok = G.com && followers().length > 0;
+  if (ok) { sf.comLost = null; return; } if (sf.comLost == null) { sf.comLost = G.t; toast('⚠️ La tua comunità è vuota. Se resta così fino a domani, la storia finisce male.', '#ff9a6a'); return; }
+  if (G.t - sf.comLost > CYC) sagaEnd('spenta');
+}
+function sagaTick() {
+  if (!G || G.mode !== 'storia' || !G.story || G.story.fin) return;
+  feritoMorning(); scuolaTick(); pedaggioTick(); portoTick(); altareTick(); kronosTick(); roccaTick(); comFailTick();
+  const C = storyCh(); if (C && C.id === 'fuori' && SF().liaFire && !SF().ferito && nightW > .4 && !DLG && !S.cineL) feritoEvent();
+}
+/* vecchi salvataggi della storia a 6 capitoli: ripartono dal capitolo 2 con Lia viva */
+function sagaMigrate() { if (!G || G.mode !== 'storia' || !G.story || G.story.v === 2) return; const old = G.story.ch; G.story.v = 2; if (old > 0 && !G.story.fin) { G.story.ch = 1; G.story.seen = null; const sf = SF(); sf.liaDead = 0; sf.liaGrave = null; sf.ferito = sf.ferito || 'fuori'; toast('📖 La storia è cambiata: riparti dal capitolo 2, con Lia.', '#ffd36a'); } }
+/*</saga>*/
+
+STORY.length = 0; STORY.push(...SAGA);
 /*<favor>*/
 /* ================= IL FAVORE: prima di unirsi a te, un sopravvissuto ti chiede aiuto ================= */
 let FAVS = null; // oggetti del luogo del favore (non salvati: si ricreano quando ti avvicini)
@@ -4606,7 +4849,7 @@ function carSpot(cx, cz) {
   if (r() < .28) return { id: 'car' + cx + ',' + cz, x, z, rot, moto: 1, q: 'moto', col: ['#c0322a', '#2a2a30', '#2f5fa8', '#e8a020'][(r() * 4) | 0], w: Math.max(0, 2 - ((r() * 2.6) | 0)), bat: r() < .4 ? 1 : 0, fuel: r() < .5 ? (r() * 5) | 0 : 0, hp: 60 + ((r() * 40) | 0) };
   return { id: 'car' + cx + ',' + cz, x, z, rot, q: (() => { const L2 = [...CAR_Q, ...N_CARS.filter(n => n !== 'n_car_Cop')]; return L2[(r() * L2.length) | 0]; })(), w: Math.max(0, 4 - ((r() * 4.5) | 0)), bat: r() < .3 ? 1 : 0, fuel: r() < .4 ? (r() * 8) | 0 : 0, hp: 60 + ((r() * 40) | 0) };
 }
-function ensureStoryCar() { G.cars = G.cars || {}; if (!G.cars.storia) G.cars.storia = { id: 'storia', x: 41, z: -49.6, rot: PI / 2, q: 'q_Vehicle_Pickup', w: 2, bat: 0, fuel: 0, hp: 80 }; }
+function ensureStoryCar() { G.cars = G.cars || {}; if (!G.cars.storia) G.cars.storia = { id: 'storia', x: LIACAR.x, z: LIACAR.z, rot: LIACAR.rot, q: TOON ? 'n_car_NormalCar2' : 'q_Vehicle_Sports', w: 3, bat: 1, fuel: 0, hp: 90 }; }
 function motoGeo(col) { // moto cartoon fatta a mano: davanti verso +X
   const ps = [], w = r => [part(Cy(.34, .34, .16, 14), '#1c1c1e', 0, 0, 0, PI / 2), part(Cy(.17, .17, .18, 10), '#9a9aa0', 0, 0, 0, PI / 2)];
   for (const x of [-.72, .78]) for (const p2 of w()) { p2.translate(x, .34, 0); ps.push(p2); }
@@ -4641,11 +4884,11 @@ function carMenu(c) {
   const why = !lic ? 'Ti serve il libro «La patente»' : miss.length ? 'Mancano: ' + miss.join(', ') : '';
   ops.push([why ? '🔑 ' + why : '🔑 Mettila in moto', () => { if (why) return; dlgClose(); startDrive(c); }, why ? 'dim' : '']);
   ops.push(['Chiudi', dlgClose]);
-  sysDlg(c.moto ? '🏍️ Moto' : '🚗 Auto', c.id === 'storia' ? 'Il pickup di cui parlava Tommaso' : c.moto ? 'Veloce e leggera, ma se cadi ti fai male' : 'Abbandonata sul bordo della strada', cs, ops);
+  sysDlg(c.moto ? '🏍️ Moto' : '🚗 Auto', c.id === 'storia' ? 'L\'auto di Lia' : c.moto ? 'Veloce e leggera, ma se cadi ti fai male' : 'Abbandonata sul bordo della strada', cs, ops);
 }
 function startDrive(c) {
   S.drive = c; c.v = 0; S.yaw = c.rot + PI; hero.g.visible = !!c.moto; document.body.classList.add('driving'); SFX.engine && SFX.engine(true, 0); toast('In marcia! Joystick su/giù per accelerare e frenare, a destra/sinistra per sterzare', '#9fd67a');
-  if (G.mode === 'storia') SF().drove = 1; S.engT = 0;
+  if (G.mode === 'storia' && c.id === 'storia') SF().drove = 1; S.engT = 0;
 }
 function exitCar() {
   const c = S.drive; if (!c) return; S.drive = null; c.v = 0; hero.g.visible = true; document.body.classList.remove('driving'); SFX.engine && SFX.engine(false, 0);
@@ -4672,7 +4915,7 @@ function driveTick(dt, jx, jy) {
   for (const n of followers()) { n.ride = 1; n.c.g.visible = false; n.x = c.x; n.z = c.z; }
 }
 function carTick(dt) {
-  if (!G) return; G.cars = G.cars || {}; if (G.mode === 'storia' && G.story && G.story.ch >= 3) ensureStoryCar();
+  if (!G) return; G.cars = G.cars || {}; if (G.mode === 'storia' && G.story && G.story.ch >= 1) ensureStoryCar();
   S.carT = (S.carT || 0) - dt;
   if (S.carT <= 0) {
     S.carT = 1; const pcx = Math.round(G.p.x / CS), pcz = Math.round(G.p.z / CS);
@@ -4864,7 +5107,7 @@ const SENSE = (() => {
 /*</sense>*/
 /*<lia>*/
 /* ================= LIA: la prima compagna della storia ================= */
-// Tommaso l'ha mandata a cercarti. Ti insegna a sopravvivere, ti segue senza chiedere cibo e non può morire... fino alla fine del capitolo 1.
+// Tommaso l'ha mandata a cercarti. Ti insegna a sopravvivere e ti segue senza chiedere cibo. Muore solo per una scelta, alla fine dell'atto 2.
 const liaN = () => npcs.find(n => n.lia);
 const LIA_TIPS = [
   ['bottiglia', () => !SF().drink && count('acqua') > 0 && G.t - (SF().liaT0 || 0) > 15, 'Hai una bottiglia d\'acqua nello zaino: bevila adesso, prima di tutto il resto.'],
@@ -4883,7 +5126,7 @@ const LIA_TALK = [
   'Io? Ero alla Rocca anch\'io. Ho detto al Capo davanti a tutti che le sue tasse erano un furto. Il giorno dopo ero fuori, come te.',
   'Tommaso mi porta da mangiare di nascosto, ogni tanto. Ieri mi ha detto: "Stanno per cacciare uno che non sa nemmeno accendere un fuoco. Guardalo tu." Eccomi.',
   'Sai una cosa? Da quando sono qui fuori parlo solo da sola. È bello sentire un\'altra voce, per una volta.',
-  'Prima di tutto questo facevo la veterinaria. Curavo cani e gatti. Adesso curo te. Non è così diverso, sai?',
+  'Prima di tutto questo facevo l\'infermiera, all\'ospedale di Varena. Adesso curo te. Non è così diverso, sai?', 'Ho una sorella, Sara. È scappata al Porto Vecchio coi pescatori. E io ho una vecchia auto ferma in un garage, qui a Ripalta. Un giorno la raggiungo.',
   'Non guardarmi così… mi fai arrossire. Va bene, va bene: anche a me piace stare con te.'
 ];
 // cosa manca per costruire qualcosa, detto a parole
@@ -4987,7 +5230,7 @@ function liaTick(dt) {
   const st = SF(), n = liaN();
   if (st.liaDead) { if (st.liaGrave && !liaGraveM) liaGrave(); return; }
   if (!st.liaMet && G.story.ch === 0) { liaMeet(); return; }
-  if (!n) { if (st.liaMet && !st.liaDead) spawnLia(true); return; }
+  if (!n) { if (st.liaMet && !st.liaDead && !st.liaTaken) spawnLia(true); return; }
   if (!n.scarf) liaScarf(n);
   if (n.hp < 25) { n.hp = 60; floater(n.x, 2.4, n.z, 'Sto bene!', '#ffc4d6'); }
   n.down = n.down === 999 ? 999 : null;
@@ -5106,6 +5349,7 @@ function buildCave(id, lvl = 1) {
   const far = ch.caveCells.filter(([i, j]) => Math.abs(i - L.start[0]) + Math.abs(j - L.start[1]) > 3).sort(() => R() - .5);
   far.slice(0, lvl > 1 ? 5 : 4).forEach(([i, j], n) => { const [x, z] = cpos(i, j), cid = pre + '/c' + n, red = n < (lvl > 1 ? 4 : 3), px = x + (R() - .5) * 1.2, pz = z + (R() - .5) * 1.2; ch.conts.push({ id: cid, k: red ? 'cave' : 'cg', x: px, z: pz, ix: px, iz: pz, crate: placeCrate(ch.group, px, pz, R() * 6, red ? 'r' : 'g', cid) }); ch.col.push({ t: 'c', x: px, z: pz, r: .45 }); });
   if (ch.theme && ch.theme.loot) { const [i, j] = far[far.length - 1] || L.start, [x, z] = cpos(i, j), cid = pre + '/t', px = x + .8, pz = z + .8; ch.conts.push({ id: cid, k: ch.theme.loot, x: px, z: pz, ix: px, iz: pz, crate: placeCrate(ch.group, px, pz, R() * 6, 'r', cid) }); ch.col.push({ t: 'c', x: px, z: pz, r: .45 }); }
+  { const qi = lvl === 1 && sagaItemFor(id); if (qi) { const [i, j] = far[1] || L.start, [x, z] = cpos(i, j), cid = pre + '/q_' + qi, px = x - .8, pz = z - .6; ch.conts.push({ id: cid, k: 'cave', qItem: qi, x: px, z: pz, ix: px, iz: pz, crate: placeCrate(ch.group, px, pz, R() * 6, 'r', cid) }); ch.col.push({ t: 'c', x: px, z: pz, r: .45 }); } }
   // vene di ferro: si scavano col piccone
   far.slice(lvl > 1 ? 5 : 4, lvl > 1 ? 11 : 8).forEach(([i, j], n) => { const [x, z] = cpos(i, j), oid = pre + '/o' + n; if (G.taken[oid] != null && G.t - G.taken[oid] < CYC * 3) return; const px = x + (R() - .5) * 1.4, pz = z + (R() - .5) * 1.4, g2 = oreMesh(); g2.position.set(px, 0, pz); g2.rotation.y = R() * 6; ch.group.add(g2); const it = { k: 'ore', x: px, z: pz, r: .7, id: oid, hp: 3, mesh: g2 }; ch.ints.push(it); ch.col.push({ t: 'c', x: px, z: pz, r: .65, ore: it }); });
   const [sx, sz] = cpos(L.start[0], L.start[1]); ch.caveStart = { x: sx, z: sz };
@@ -5313,6 +5557,6 @@ function comRender() {
 { const hb = document.getElementById('bCom'); if (hb) hb.onclick = () => openCom(); }
 /*</com>*/
 
-window.ZM = { ATLAS, biomeOf, FLIPS, SPLAT, BMAP, barrNeeds, barrHouseDlg, startBarrHouse, finishBarrHouse, drawPlan, ensureWatch,  saveFollowers, openCom, comTurn, comDay, comFound, comMembers, store,  caveLevel, spawnFeast, feasts, tapWorld, favorTick, npcDie, dropBag, shelterFor, toScreen, corpses: () => corpses, killZombie, followerMenu, enterCave, exitCave, buildCave, caveAt, hero, camOcc, camInHouse, startBuild, stopBuild, furnMenu, furnTick, syncBuilds, camInHouse, TREEHID, TM, roadX, roadZ, spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { addItem, STORY, sagaTick, sagaEnd, rapimento, allies, trust, SCUOLA, LIACAR, feritoEvent, gretaTalk, allyTalk, ENDINGS, ATLAS, biomeOf, FLIPS, SPLAT, BMAP, barrNeeds, barrHouseDlg, startBarrHouse, finishBarrHouse, drawPlan, ensureWatch,  saveFollowers, openCom, comTurn, comDay, comFound, comMembers, store,  caveLevel, spawnFeast, feasts, tapWorld, favorTick, npcDie, dropBag, shelterFor, toScreen, corpses: () => corpses, killZombie, followerMenu, enterCave, exitCave, buildCave, caveAt, hero, camOcc, camInHouse, startBuild, stopBuild, furnMenu, furnTick, syncBuilds, camInHouse, TREEHID, TM, roadX, roadZ, spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }

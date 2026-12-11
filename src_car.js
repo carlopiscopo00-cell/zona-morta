@@ -11,7 +11,7 @@ function carSpot(cx, cz) {
   if (r() < .28) return { id: 'car' + cx + ',' + cz, x, z, rot, moto: 1, q: 'moto', col: ['#c0322a', '#2a2a30', '#2f5fa8', '#e8a020'][(r() * 4) | 0], w: Math.max(0, 2 - ((r() * 2.6) | 0)), bat: r() < .4 ? 1 : 0, fuel: r() < .5 ? (r() * 5) | 0 : 0, hp: 60 + ((r() * 40) | 0) };
   return { id: 'car' + cx + ',' + cz, x, z, rot, q: (() => { const L2 = [...CAR_Q, ...N_CARS.filter(n => n !== 'n_car_Cop')]; return L2[(r() * L2.length) | 0]; })(), w: Math.max(0, 4 - ((r() * 4.5) | 0)), bat: r() < .3 ? 1 : 0, fuel: r() < .4 ? (r() * 8) | 0 : 0, hp: 60 + ((r() * 40) | 0) };
 }
-function ensureStoryCar() { G.cars = G.cars || {}; if (!G.cars.storia) G.cars.storia = { id: 'storia', x: 41, z: -49.6, rot: PI / 2, q: 'q_Vehicle_Pickup', w: 2, bat: 0, fuel: 0, hp: 80 }; }
+function ensureStoryCar() { G.cars = G.cars || {}; if (!G.cars.storia) G.cars.storia = { id: 'storia', x: LIACAR.x, z: LIACAR.z, rot: LIACAR.rot, q: TOON ? 'n_car_NormalCar2' : 'q_Vehicle_Sports', w: 3, bat: 1, fuel: 0, hp: 90 }; }
 function motoGeo(col) { // moto cartoon fatta a mano: davanti verso +X
   const ps = [], w = r => [part(Cy(.34, .34, .16, 14), '#1c1c1e', 0, 0, 0, PI / 2), part(Cy(.17, .17, .18, 10), '#9a9aa0', 0, 0, 0, PI / 2)];
   for (const x of [-.72, .78]) for (const p2 of w()) { p2.translate(x, .34, 0); ps.push(p2); }
@@ -46,11 +46,11 @@ function carMenu(c) {
   const why = !lic ? 'Ti serve il libro «La patente»' : miss.length ? 'Mancano: ' + miss.join(', ') : '';
   ops.push([why ? '🔑 ' + why : '🔑 Mettila in moto', () => { if (why) return; dlgClose(); startDrive(c); }, why ? 'dim' : '']);
   ops.push(['Chiudi', dlgClose]);
-  sysDlg(c.moto ? '🏍️ Moto' : '🚗 Auto', c.id === 'storia' ? 'Il pickup di cui parlava Tommaso' : c.moto ? 'Veloce e leggera, ma se cadi ti fai male' : 'Abbandonata sul bordo della strada', cs, ops);
+  sysDlg(c.moto ? '🏍️ Moto' : '🚗 Auto', c.id === 'storia' ? 'L\'auto di Lia' : c.moto ? 'Veloce e leggera, ma se cadi ti fai male' : 'Abbandonata sul bordo della strada', cs, ops);
 }
 function startDrive(c) {
   S.drive = c; c.v = 0; S.yaw = c.rot + PI; hero.g.visible = !!c.moto; document.body.classList.add('driving'); SFX.engine && SFX.engine(true, 0); toast('In marcia! Joystick su/giù per accelerare e frenare, a destra/sinistra per sterzare', '#9fd67a');
-  if (G.mode === 'storia') SF().drove = 1; S.engT = 0;
+  if (G.mode === 'storia' && c.id === 'storia') SF().drove = 1; S.engT = 0;
 }
 function exitCar() {
   const c = S.drive; if (!c) return; S.drive = null; c.v = 0; hero.g.visible = true; document.body.classList.remove('driving'); SFX.engine && SFX.engine(false, 0);
@@ -77,7 +77,7 @@ function driveTick(dt, jx, jy) {
   for (const n of followers()) { n.ride = 1; n.c.g.visible = false; n.x = c.x; n.z = c.z; }
 }
 function carTick(dt) {
-  if (!G) return; G.cars = G.cars || {}; if (G.mode === 'storia' && G.story && G.story.ch >= 3) ensureStoryCar();
+  if (!G) return; G.cars = G.cars || {}; if (G.mode === 'storia' && G.story && G.story.ch >= 1) ensureStoryCar();
   S.carT = (S.carT || 0) - dt;
   if (S.carT <= 0) {
     S.carT = 1; const pcx = Math.round(G.p.x / CS), pcz = Math.round(G.p.z / CS);

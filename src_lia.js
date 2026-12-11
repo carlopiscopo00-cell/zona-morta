@@ -1,6 +1,6 @@
 
 /* ================= LIA: la prima compagna della storia ================= */
-// Tommaso l'ha mandata a cercarti. Ti insegna a sopravvivere, ti segue senza chiedere cibo e non può morire... fino alla fine del capitolo 1.
+// Tommaso l'ha mandata a cercarti. Ti insegna a sopravvivere e ti segue senza chiedere cibo. Muore solo per una scelta, alla fine dell'atto 2.
 const liaN = () => npcs.find(n => n.lia);
 const LIA_TIPS = [
   ['bottiglia', () => !SF().drink && count('acqua') > 0 && G.t - (SF().liaT0 || 0) > 15, 'Hai una bottiglia d\'acqua nello zaino: bevila adesso, prima di tutto il resto.'],
@@ -19,7 +19,7 @@ const LIA_TALK = [
   'Io? Ero alla Rocca anch\'io. Ho detto al Capo davanti a tutti che le sue tasse erano un furto. Il giorno dopo ero fuori, come te.',
   'Tommaso mi porta da mangiare di nascosto, ogni tanto. Ieri mi ha detto: "Stanno per cacciare uno che non sa nemmeno accendere un fuoco. Guardalo tu." Eccomi.',
   'Sai una cosa? Da quando sono qui fuori parlo solo da sola. È bello sentire un\'altra voce, per una volta.',
-  'Prima di tutto questo facevo la veterinaria. Curavo cani e gatti. Adesso curo te. Non è così diverso, sai?',
+  'Prima di tutto questo facevo l\'infermiera, all\'ospedale di Varena. Adesso curo te. Non è così diverso, sai?', 'Ho una sorella, Sara. È scappata al Porto Vecchio coi pescatori. E io ho una vecchia auto ferma in un garage, qui a Ripalta. Un giorno la raggiungo.',
   'Non guardarmi così… mi fai arrossire. Va bene, va bene: anche a me piace stare con te.'
 ];
 // cosa manca per costruire qualcosa, detto a parole
@@ -123,7 +123,7 @@ function liaTick(dt) {
   const st = SF(), n = liaN();
   if (st.liaDead) { if (st.liaGrave && !liaGraveM) liaGrave(); return; }
   if (!st.liaMet && G.story.ch === 0) { liaMeet(); return; }
-  if (!n) { if (st.liaMet && !st.liaDead) spawnLia(true); return; }
+  if (!n) { if (st.liaMet && !st.liaDead && !st.liaTaken) spawnLia(true); return; }
   if (!n.scarf) liaScarf(n);
   if (n.hp < 25) { n.hp = 60; floater(n.x, 2.4, n.z, 'Sto bene!', '#ffc4d6'); }
   n.down = n.down === 999 ? 999 : null;
