@@ -209,6 +209,21 @@ const L = c => new T.Color(c).convertSRGBToLinear();
 scene.fog = new T.Fog(L('#c4bda4'), 26, 64);
 /* ===== stile cartoon: materiali "toon" a gradini ===== */
 const TOON = true;
+// modelli compatti: scarica il .glb.gz (5 volte più leggero), lo scompatta nel browser; se qualcosa va storto usa il vecchio .json
+const ASSETV = 'm1';
+(() => {
+  const L0 = T.GLTFLoader.prototype.load, canGz = typeof DecompressionStream === 'function';
+  T.GLTFLoader.prototype.load = function (url, onLoad, onProg, onErr) {
+    const old = () => L0.call(this, url, onLoad, onProg, onErr);
+    if (!/^assets\/.*\.json$/.test(url) || url.endsWith('anims.json')) return old();
+    const path = url.slice(0, url.lastIndexOf('/') + 1);
+    fetch(url.replace(/\.json$/, '.glb.gz') + '?v=' + ASSETV).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(buf => {
+      const h = new Uint8Array(buf, 0, 2);
+      if (h[0] === 0x1f && h[1] === 0x8b) { if (!canGz) throw 0; return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }
+      return buf; // il server l'ha già scompattato
+    }).then(buf => this.parse(buf, path, onLoad, () => old())).catch(() => old());
+  };
+})();
 const GRAD = (() => { const d = new Uint8Array([70, 70, 70, 150, 150, 150, 230, 230, 230, 255, 255, 255]); const t = new T.DataTexture(d, 4, 1, T.RGBFormat); t.minFilter = t.magFilter = T.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; })();
 function SM(o) { if (!TOON) return new T.MeshStandardMaterial(o); const p = Object.assign({}, o); for (const k of ['roughness', 'metalness', 'flatShading', 'normalMap', 'normalScale', 'envMap']) delete p[k]; p.gradientMap = GRAD; return new T.MeshToonMaterial(p); }
 function toonify(root) { if (!TOON) return; root.traverse(o => { if (!o.isMesh) return; const conv = m => { const n = new T.MeshToonMaterial({ color: m.color, map: m.map, gradientMap: GRAD, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, side: m.side, vertexColors: m.vertexColors }); n.skinning = !!o.isSkinnedMesh; n.name = m.name; return n; }; o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material); }); }
