@@ -136,7 +136,7 @@ function buildPOI(ch, P, ok, occ) {
   if (P.k === 'campeggio') {
     reserve(6.5);
     const TC = ['#3a7a9a', '#c84a3a', '#d8a838', '#4a8a4a'];
-    tent(-2.8, -1.6, .3, TC[(R() * 4) | 0]); tent(2.7, -1.9, -.4, TC[(R() * 4) | 0]); if (R() < .7) tent(.2, 3.1, 1.5, TC[(R() * 4) | 0]);
+    tent(-2.8, -1.6, .3, TC[(R() * 4) | 0]); tent(2.7, -1.9, -.4, TC[(R() * 4) | 0]); prop('k_bedroll', 1.3, -1.2, .2, .5); prop('k_signpost', 1.2, 4.4, 3.2, -.3); if (R() < .7) tent(.2, 3.1, 1.5, TC[(R() * 4) | 0]);
     for (let i = 0; i < 9; i++) add(new T.DodecahedronGeometry(.2, 0), '#6a6a62', Math.cos(i / 9 * 6.28) * .7, .1, Math.sin(i / 9 * 6.28) * .7);
     for (let i = 0; i < 4; i++) add(Cy(.08, .09, 1, 6), '#4a3220', Math.cos(i * 1.6) * .15, .2, Math.sin(i * 1.6) * .15, PI / 2.6, i * 1.6, 0);
     add(Cy(.05, .05, 1.7), '#5a4a3a', -4.6, .85, 1.2); add(Cy(.05, .05, 1.7), '#5a4a3a', -1.8, .85, 2.6); add(Bx(.03, .03, 3.15), '#d8d0c0', -3.2, 1.62, 1.9, 0, -.46);
@@ -330,6 +330,7 @@ function roadFeat(ch, cx, cz, ok, occ, rX, rZ, r) {
     ch.bb.tr = tr;
     if (tr) { // trappola: i banditi aspettano dietro il cartellone
       for (let k = 0; k < 2; k++) { const id = cx + ',' + cz + ',bb' + k; if (G.npcGone[id] || npcs.some(q => q.id === id)) continue; const bx = x - nx * 2.2 + fx * (k ? 1.2 : -1.2), bz = z - nz * 2.2 + fz * (k ? 1.2 : -1.2); spawnNpc({ id, chunk: cx + ',' + cz, type: 'bandit', name: BANDIT_NAMES[(br() * BANDIT_NAMES.length) | 0], x: bx, z: bz, hx: bx, hz: bz, sit: true, weapon: br() < .5 ? 'chiodata' : 'mazza' }); }
+      addProp(ch, 'k_fence-fortified', 2, x - nx * 3.2 - fx * 2, z - nz * 3.2 - fz * 2, Math.atan2(nx, nz)); addProp(ch, 't_Debris_Tires', 1.2, x - nx * 2.6 + fx * 2.6, z - nz * 2.6 + fz * 2.6, 0, .5); addProp(ch, 't_ExplodingBarrel', .7, x - nx * 1.6 + fx * 2, z - nz * 1.6 + fz * 2, 0, .35);
       const cxx = x - nx * 1.3, czz = z - nz * 1.3; { const bid = cx + ',' + cz + ',bbc'; ch.conts.push({ id: bid, k: 'cr', x: cxx, z: czz, ix: cxx, iz: czz, crate: placeCrate(ch.group, cxx, czz, Math.atan2(nx, nz), 'r', bid) }); }
     }
     void target;

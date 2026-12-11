@@ -53,7 +53,12 @@ const IT = {
   picconef: { n: 'Piccone di ferro', slot: 'mano', tool: 'pick', dmg: 18, rng: 1.9, dur: 150, d: 'Scava il triplo della pietra' },
   pistola: { n: 'Pistola', slot: 'mano', gun: 1, dmg: 60, rng: 11, dur: 220, cd: .55, d: 'Spara a distanza. Rumorosissima: attira tutti gli zombie' },
   fucile: { n: 'Fucile', slot: 'mano', gun: 1, dmg: 110, rng: 17, dur: 160, cd: 1.1, d: 'Potentissimo e lontano. Il rumore si sente da lontanissimo' },
-  munizioni: { n: 'Munizioni', st: 30, d: 'Rare. Servono per pistola e fucile' },
+  pompa: { n: 'Fucile a pompa', slot: 'mano', gun: 1, pel: 1, dmg: 70, rng: 8, dur: 150, cd: 1, d: 'Da vicino colpisce più zombie insieme. Rumorosissimo' },
+  mitra: { n: 'Mitra', slot: 'mano', gun: 1, dmg: 24, rng: 11, dur: 200, cd: .16, d: 'Spara a raffica: consuma munizioni in fretta' },
+  revolver: { n: 'Revolver', slot: 'mano', gun: 1, dmg: 85, rng: 12, dur: 240, cd: .8, d: 'Lento ma preciso, un colpo pesante' },
+  cecchino: { n: 'Fucile di precisione', slot: 'mano', gun: 1, dmg: 180, rng: 26, dur: 120, cd: 1.6, d: 'Colpisce lontanissimo. Da fermo è quasi infallibile' },
+  pala: { n: 'Pala', slot: 'mano', dmg: 22, rng: 2.1, dur: 200, d: 'Pesante e robusta. Si trova nei campi e nelle basi' },
+  munizioni: { n: 'Munizioni', st: 30, d: 'Rare. Servono per tutte le armi da fuoco' },
   zaino: { n: 'Zaino', slot: 'zaino', bag: 8, d: '+8 posti' }, zainog: { n: 'Zaino grande', slot: 'zaino', bag: 16, d: '+16 posti' }
 };
 IT.braccialetto = { n: 'Il braccialetto di Lia', leg: 1, d: 'Cuoio consumato e un nodo fatto male. Non serve a niente, e non lo daresti via per niente al mondo.' };
@@ -102,7 +107,7 @@ const PIECES = {
 const LOOT = {
   cv: { n: 'Cassa verde', empty: .08, t: [['cibo', 1, 2, .75], ['acqua', 1, 2, .7], ['bacche', 2, 4, .25], ['bende', 1, 1, .3], ['stoffa', 1, 2, .3]] },
   cg: { n: 'Cassa verde grande', empty: .05, t: [['legno', 2, 4, .6], ['stoffa', 1, 3, .65], ['metallo', 1, 3, .5], ['chiodi', 2, 6, .5], ['giacca', 1, 1, .12], ['jeans', 1, 1, .12], ['cappello', 1, 1, .1], ['scarponi', 1, 1, .08], ['zaino', 1, 1, .07], ['pile', 1, 1, .12]] },
-  cr: { n: 'Cassa rossa', empty: .05, t: [['bende', 1, 3, .75], ['medkit', 1, 1, .3], ['munizioni', 2, 6, .3], ['acqua', 1, 1, .3], ['coltello', 1, 1, .08], ['mazza', 1, 1, .06], ['pistola', 1, 1, .04], ['elmetto', 1, 1, .06]] },
+  cr: { n: 'Cassa rossa', empty: .05, t: [['revolver', 1, 1, .04], ['bende', 1, 3, .75], ['medkit', 1, 1, .3], ['munizioni', 2, 6, .3], ['acqua', 1, 1, .3], ['coltello', 1, 1, .08], ['mazza', 1, 1, .06], ['pistola', 1, 1, .04], ['elmetto', 1, 1, .06]] },
   auto: { n: 'Bagagliaio', empty: .25, t: [['metallo', 1, 3, .9], ['stoffa', 1, 2, .5], ['acqua', 1, 1, .35], ['cibo', 1, 1, .25], ['chiodi', 2, 6, .25], ['bende', 1, 1, .12], ['mazza', 1, 1, .05], ['scarponi', 1, 1, .04], ['munizioni', 2, 5, .06], ['pistola', 1, 1, .012], ['spranga', 1, 1, .05], ['pile', 1, 2, .14], ['tanica', 1, 1, .08], ['ruota', 1, 1, .1]] },
   crate: { n: 'Cassa abbandonata', empty: .1, t: [['legno', 2, 4, .7], ['stoffa', 1, 2, .6], ['metallo', 1, 2, .45], ['chiodi', 2, 5, .35], ['cibo', 1, 1, .35]] },
   frigo: { n: 'Frigorifero', empty: .4, t: [['cibo', 1, 2, .6], ['acqua', 1, 2, .55], ['bacche', 2, 4, .2]] },
@@ -118,7 +123,7 @@ const LOOT = {
   frutteto: { n: 'Cassetta di frutta', empty: .05, t: [['bacche', 3, 7, .9], ['cibo', 1, 2, .35], ['acqua', 1, 1, .25]] },
   bandit: { n: 'Bandito', empty: 0, t: [['cibo', 1, 3, .7], ['acqua', 1, 2, .6], ['bende', 1, 2, .45], ['chiodi', 3, 8, .4], ['metallo', 1, 3, .4], ['medkit', 1, 1, .15], ['giacca', 1, 1, .12], ['elmetto', 1, 1, .06], ['munizioni', 3, 8, .3], ['pistola', 1, 1, .07]] },
   npc: { n: 'Sopravvissuto', empty: .2, t: [['cibo', 1, 1, .4], ['acqua', 1, 1, .4], ['stoffa', 1, 2, .4]] },
-  airdrop: { n: 'Rifornimenti', empty: 0, t: [['pile', 2, 4, .6], ['munizioni', 6, 16, .8], ['pistola', 1, 1, .25], ['fucile', 1, 1, .15], ['medkit', 1, 2, .6], ['cibo', 2, 4, .7], ['acqua', 2, 4, .7], ['giubbotto', 1, 1, .2], ['elmetto', 1, 1, .25], ['zainog', 1, 1, .12], ['machete', 1, 1, .15], ['metallo', 3, 6, .4]] },
+  airdrop: { n: 'Rifornimenti', empty: 0, t: [['mitra', 1, 1, .12], ['pompa', 1, 1, .12], ['pile', 2, 4, .6], ['munizioni', 6, 16, .8], ['pistola', 1, 1, .25], ['fucile', 1, 1, .15], ['medkit', 1, 2, .6], ['cibo', 2, 4, .7], ['acqua', 2, 4, .7], ['giubbotto', 1, 1, .2], ['elmetto', 1, 1, .25], ['zainog', 1, 1, .12], ['machete', 1, 1, .15], ['metallo', 3, 6, .4]] },
   zombie: { n: 'Zombie', empty: .45, t: [['stoffa', 1, 2, .5], ['cibo', 1, 1, .2], ['bende', 1, 1, .12], ['acqua', 1, 1, .12], ['chiodi', 1, 3, .15], ['cappello', 1, 1, .03], ['mazza', 1, 1, .02], ['pile', 1, 1, .06]] },
   super: { n: 'Scaffale del supermercato', empty: .12, t: [['cibo', 1, 4, .8], ['acqua', 1, 3, .7], ['bacche', 2, 5, .3], ['bende', 1, 2, .2], ['stoffa', 1, 2, .2]] },
   ambulanza: { n: 'Ambulanza', empty: .1, t: [['bende', 1, 3, .85], ['medkit', 1, 1, .4], ['acqua', 1, 2, .35], ['stoffa', 1, 2, .3]] },
@@ -129,9 +134,9 @@ const LOOT = {
   fattoria: { n: 'Dispensa della fattoria', empty: .2, t: [['cibo', 1, 3, .6], ['bacche', 3, 6, .5], ['acqua', 1, 2, .45], ['stoffa', 1, 3, .4], ['legno', 2, 4, .4], ['scarponi', 1, 1, .08]] },
   benzina: { n: 'Scaffale del distributore', empty: .2, t: [['cibo', 1, 3, .6], ['acqua', 1, 3, .6], ['pile', 1, 2, .3], ['stoffa', 1, 2, .2], ['bende', 1, 1, .2], ['tanica', 1, 2, .45], ['batteria', 1, 1, .1]] },
   motel: { n: 'Armadio del motel', empty: .3, t: [['stoffa', 1, 3, .5], ['bende', 1, 2, .3], ['acqua', 1, 2, .3], ['zaino', 1, 1, .06], ['munizioni', 2, 5, .1], ['pistola', 1, 1, .03], ['giacca', 1, 1, .1]] },
-  militare: { n: 'Cassa militare', empty: .05, t: [['munizioni', 5, 15, .75], ['fucile', 1, 1, .12], ['machete', 1, 1, .15], ['pistola', 1, 1, .2], ['giubbotto', 1, 1, .2], ['elmetto', 1, 1, .25], ['medkit', 1, 2, .35], ['zainog', 1, 1, .08], ['tanica', 1, 1, .2]] },
+  militare: { n: 'Cassa militare', empty: .05, t: [['mitra', 1, 1, .06], ['pompa', 1, 1, .07], ['cecchino', 1, 1, .03], ['munizioni', 5, 15, .75], ['fucile', 1, 1, .12], ['machete', 1, 1, .15], ['pistola', 1, 1, .2], ['giubbotto', 1, 1, .2], ['elmetto', 1, 1, .25], ['medkit', 1, 2, .35], ['zainog', 1, 1, .08], ['tanica', 1, 1, .2]] },
   bunker: { n: 'Scorte del bunker', empty: .05, t: [['cibo', 2, 5, .8], ['acqua', 2, 5, .8], ['medkit', 1, 2, .4], ['munizioni', 4, 10, .5], ['zainog', 1, 1, .15], ['fucile', 1, 1, .06]] },
-  garage: { n: 'Scaffale', empty: .25, t: [['metallo', 1, 3, .6], ['chiodi', 3, 8, .5], ['legno', 1, 3, .4], ['elmetto', 1, 1, .05], ['giubbotto', 1, 1, .03], ['munizioni', 2, 6, .1], ['fucile', 1, 1, .015], ['spranga', 1, 1, .08], ['machete', 1, 1, .05], ['ruota', 1, 1, .25], ['batteria', 1, 1, .15], ['tanica', 1, 1, .2]] }
+  garage: { n: 'Scaffale', empty: .25, t: [['pala', 1, 1, .08], ['metallo', 1, 3, .6], ['chiodi', 3, 8, .5], ['legno', 1, 3, .4], ['elmetto', 1, 1, .05], ['giubbotto', 1, 1, .03], ['munizioni', 2, 6, .1], ['fucile', 1, 1, .015], ['spranga', 1, 1, .08], ['machete', 1, 1, .05], ['ruota', 1, 1, .25], ['batteria', 1, 1, .15], ['tanica', 1, 1, .2]] }
 };
 
 /* ================= STATO ================= */
@@ -365,10 +370,14 @@ const PROP_EXTRA = ['painted_wooden_cabinet', 'vintage_wooden_drawer_01', 'paint
 const PROP_FOR = { libreria: ['wooden_bookshelf_worn'], comodino: ['painted_wooden_nightstand', 'vintage_wooden_drawer_01'], tavolo: ['round_wooden_table_01', 'painted_wooden_table'], divano: ['Sofa_01', 'sofa_02'], scaffale: ['steel_frame_shelves_01', 'steel_frame_shelves_02'], credenza: ['painted_wooden_cabinet'], tv: ['Television_01'] };
 const Q_PROPS = ['q_Barrel', 'q_Chest', 'q_Chest_Special', 'q_CinderBlock', 'q_Container_Green', 'q_Container_Red', 'q_Couch', 'q_FireHydrant', 'q_Pallet', 'q_Pallet_Broken', 'q_Pipes', 'q_PlasticBarrier', 'q_StreetLights', 'q_TownSign', 'q_TrafficBarrier_1', 'q_TrafficBarrier_2', 'q_TrafficCone_1', 'q_TrafficCone_2', 'q_TrafficLight_1', 'q_TrashBag_1', 'q_TrashBag_2', 'q_WaterTower', 'q_Wheels_Stack', 'q_Vehicle_Pickup', 'q_Vehicle_Pickup_Armored', 'q_Vehicle_Sports', 'q_Vehicle_Sports_Armored', 'q_Vehicle_Truck', 'q_Vehicle_Truck_Armored'];
 if (TOON) { for (const k in PROP_FOR) PROP_FOR[k] = []; PROP_LIST.length = 0; PROP_EXTRA.length = 0; PROP_EXTRA.push(...Q_PROPS, 'ar_car', 'ar_electric_pole_1', 'ar_road_barrier', 'ar_wooden_spike_barricade', 'ar_tire', 'ar_barrel', 'ar_pallet_cluster_1', 'ar_metal_board_1', 'ar_metal_board_3', 'ar_jerry_can_with_nozzle', 'ar_sleeping_bag'); }
-const propURL = n => n.startsWith('q_') ? 'assets/q/' + n.slice(2) + '.json' : n.startsWith('n_') ? 'assets/n/' + n.slice(2) + '.json' : 'assets/props/' + n + '.json';
+const propURL = n => n.startsWith('t_') ? 'assets/t/' + n.slice(2) + '.json' : n.startsWith('k_') ? 'assets/k/' + n.slice(2) + '.json' : n.startsWith('q_') ? 'assets/q/' + n.slice(2) + '.json' : n.startsWith('n_') ? 'assets/n/' + n.slice(2) + '.json' : 'assets/props/' + n + '.json';
 const N_CARS = ['n_car_NormalCar1', 'n_car_NormalCar2', 'n_car_SUV', 'n_car_SportsCar', 'n_car_SportsCar2', 'n_car_Taxi', 'n_car_Cop'];
 const N_FARM = ['n_farm_Barn', 'n_farm_BigBarn', 'n_farm_SmallBarn', 'n_farm_OpenBarn', 'n_farm_Silo', 'n_farm_Silo_House', 'n_farm_Windmill', 'n_farm_TowerWindmill', 'n_farm_Well', 'n_farm_WaterTower', 'n_farm_ChickenCoop', 'n_farm_Fence'];
 if (TOON) PROP_EXTRA.push(...N_CARS, ...N_FARM);
+// pacchetti aggiunti: Toon Shooter (stesso autore) e alcuni pezzi del Survival Kit, ricolorati
+const T_PROPS = ['t_SackTrench', 't_SackTrench_Small', 't_Landmine', 't_BearTrap_Open', 't_ExplodingBarrel', 't_Debris_BrokenCar', 't_Debris_Pile', 't_Debris_Tires', 't_Tank', 't_Container_Small', 't_Barrier_Large', 't_MetalFence', 't_WaterTank_Platform', 't_Structure_2', 't_GasCan', 't_Shovel'];
+const K_PROPS = ['k_tent', 'k_tent-canvas', 'k_workbench-anvil', 'k_fence-fortified', 'k_structure-metal', 'k_campfire-pit', 'k_bedroll', 'k_signpost'];
+if (TOON) PROP_EXTRA.push(...T_PROPS, ...K_PROPS);
 const SPEC_FOR = { super: { scaffale: ['wooden_display_shelves_01', 'steel_frame_shelves_02'] }, polizia: { credenza: ['metal_office_desk'] }, militare: { credenza: ['old_military_crate'], scaffale: ['steel_frame_shelves_02'] }, farmacia: { comodino: ['medical_box'] } };
 if (TOON) for (const sp in SPEC_FOR) SPEC_FOR[sp] = {};
 function propFor(k, spec, r) { const L2 = ((spec && SPEC_FOR[spec] && SPEC_FOR[spec][k]) || PROP_FOR[k] || []).filter(n => PROPS[n]); return L2.length ? L2[(r() * L2.length) | 0] : null; }
@@ -672,7 +681,7 @@ function person(o) {
   const arms = [1, -1].map(s => { const a = new T.Group(); a.position.set(s * .4, 1.42, 0); mk(Bx(.18, .66, .2), mat(o.arms || o.shirt), 0, -.3, 0, a); body.add(a); return a; });
   scene.add(g); return { g, body, legs, arms, head };
 }
-const WPROP = { ascia: ['hatchet', .62, PI], asciaf: ['wooden_axe', .85, PI], mazza: ['baseball_bat', .95, -PI / 2], chiodata: ['baseball_bat', .95, -PI / 2], machete: ['machete', .8, PI], spranga: ['crowbar_01', .78, PI] };
+const WPROP = { pala: ['t_Shovel', 1.15, PI], ascia: ['hatchet', .62, PI], asciaf: ['wooden_axe', .85, PI], mazza: ['baseball_bat', .95, -PI / 2], chiodata: ['baseball_bat', .95, -PI / 2], machete: ['machete', .8, PI], spranga: ['crowbar_01', .78, PI] };
 function weaponMesh(id) {
   const w = new T.Group(); if (!id) return w;
   const wp = WPROP[id];
@@ -699,15 +708,15 @@ const HERO = () => ASSETS.chars.q_Characters_Matt ? 'q_Characters_Matt' : ASSETS
 const QSCALE = .58;
 const QP = { jump: 'Jump', no: 'No', wave: 'Wave', idle: 'Idle', walk: 'Walk', run: 'Run', sneak: 'Walk', attack: 'Slash', punch: 'Punch', pick: 'Duck', die: 'Death', talk: 'Yes', hit: 'HitReact', idle_gun: 'Idle_Gun', walk_gun: 'Walk_Gun', run_gun: 'Run_Gun', shoot: 'Idle_Gun' };
 const QZ = { idle: 'Idle', walk: 'Walk', run: 'Run_Arms', attack: 'Punch', death: 'Death', crawl: 'Crawl', biting: 'Idle_Attack', scream: 'Idle_Attack', hit: 'HitReact' };
-const QWEAP = { coltello: 'Knife', ascia: 'Axe', asciaf: 'Axe', lancia: 'Spear', mazza: 'WoodenBat_Saw', chiodata: 'WoodenBat_Barbed', machete: 'Knife', spranga: 'WoodenBat_Saw', pistola: 'Pistol', fucile: 'Rifle', piccone: 'Axe', picconef: 'Axe' };
-const QWNAMES = ['Axe', 'Guitar', 'Knife', 'Pistol', 'Rifle', 'Shotgun', 'SMG', 'Spear', 'WoodenBat_Barbed', 'WoodenBat_Saw'];
+const QWEAP = { pompa: 'Shotgun', mitra: 'SMG', revolver: 'Pistol', cecchino: 'Rifle', coltello: 'Knife', ascia: 'Axe', asciaf: 'Axe', lancia: 'Spear', mazza: 'WoodenBat_Saw', chiodata: 'WoodenBat_Barbed', machete: 'Knife', spranga: 'WoodenBat_Saw', pistola: 'Pistol', fucile: 'Rifle', piccone: 'Axe', picconef: 'Axe' };
+const QWNAMES = ['Axe', 'Guitar', 'Knife', 'Pistol', 'Rifle', 'Shotgun', 'SMG', 'Spear', 'WoodenBat_Barbed', 'WoodenBat_Saw', 'AK', 'GrenadeLauncher', 'Knife_1', 'Knife_2', 'Revolver', 'Revolver_Small', 'RocketLauncher', 'ShortCannon', 'Shovel', 'Sniper', 'Sniper_2'];
 async function loadAssets(onp) {
   try {
-    const GL = new T.GLTFLoader(), files = TOON ? ['q_Characters_Matt', 'q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun', 'q_Zombie_Basic', 'q_Zombie_Chubby', 'q_Zombie_Ribcage', 'q_Zombie_Arm'] : ['survivor', 'zgirl', 'zcop', 'alex', 'jody']; let done = 0;
+    const GL = new T.GLTFLoader(), files = TOON ? ['q_Characters_Matt', 'q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun', 't_Character_Soldier', 't_Character_Enemy', 't_Character_Hazmat', 'q_Zombie_Basic', 'q_Zombie_Chubby', 'q_Zombie_Ribcage', 'q_Zombie_Arm'] : ['survivor', 'zgirl', 'zcop', 'alex', 'jody']; let done = 0;
     const get = u => new Promise((res, rej) => GL.load(u, g => { onp(++done / (files.length + 1)); res(g); }, undefined, rej));
-    const opt = f => f.startsWith('q_') ? get(propURL(f)).catch(() => null) : ['alex', 'jody'].includes(f) ? get('assets/' + f + '.json').catch(() => null) : get('assets/' + f + '.json');
+    const opt = f => f.startsWith('q_') || f.startsWith('t_') ? get(propURL(f)).catch(() => null) : ['alex', 'jody'].includes(f) ? get('assets/' + f + '.json').catch(() => null) : get('assets/' + f + '.json');
     const [aj, ...gs] = await Promise.all([(TOON ? Promise.resolve({}) : fetch('assets/anims.json').then(r => { if (!r.ok) throw new Error('anims'); return r.json(); })).then(j => { onp(++done / (files.length + 1)); return j; }), ...files.map(opt)]);
-    gs.forEach((g, i) => { if (!g) return; if (files[i].startsWith('q_')) { g.scene.userData.anims = g.animations; g.scene.userData.q = 1; toonify(g.scene); }
+    gs.forEach((g, i) => { if (!g) return; if (files[i].startsWith('q_') || files[i].startsWith('t_')) { g.scene.userData.anims = g.animations; g.scene.userData.q = 1; toonify(g.scene); }
       const sc = g.scene; sc.updateMatrixWorld(true);
       let lo = 1e9, hi2 = -1e9; const wp = new T.Vector3();
       sc.traverse(o => { if (o.isBone) { o.getWorldPosition(wp); lo = Math.min(lo, wp.y); hi2 = Math.max(hi2, wp.y); } });
@@ -716,7 +725,7 @@ async function loadAssets(onp) {
       sc.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; } });
       ASSETS.chars[files[i]] = sc;
     });
-    if (ASSETS.chars.q_Characters_Matt) { const kq = ASSETS.chars.q_Characters_Matt.userData.k; for (const n in ASSETS.chars) if (n.startsWith('q_')) ASSETS.chars[n].userData.k = kq * QSCALE * (n.includes('Zombie') ? .85 : 1); }
+    if (ASSETS.chars.q_Characters_Matt) { const kq = ASSETS.chars.q_Characters_Matt.userData.k; for (const n in ASSETS.chars) if (n.startsWith('q_')) ASSETS.chars[n].userData.k = kq * QSCALE * (n.includes('Zombie') ? .85 : 1); else if (n.startsWith('t_')) ASSETS.chars[n].userData.k *= QSCALE; }
     for (const k in aj) ASSETS.clips[k] = T.AnimationClip.parse(aj[k]);
     await Promise.all(PROP_LIST.map(n => new Promise(res => GL.load(propURL(n), g => {
       const sc = g.scene; sc.updateMatrixWorld(true); const b = new T.Box3().setFromObject(sc), sz = b.getSize(new T.Vector3());
@@ -780,7 +789,7 @@ function loadExtraProps(GL) {
   let left = PROP_EXTRA.length + (TOON ? 1 : 0) + (TOON && USE_NATURE ? 1 : 0);
   if (TOON) { if (USE_NATURE) loadNature(GL).then(done, done); loadAnimals(GL).then(done, done); }
   for (const n of PROP_EXTRA) GL.load(propURL(n), g => {
-    const sc = g.scene; if (n.startsWith('n_car_')) sc.rotation.x = -PI / 2; sc.updateMatrixWorld(true); fixMats(sc); toonify(sc); const b = new T.Box3().setFromObject(sc), sz = b.getSize(new T.Vector3());
+    const sc = g.scene; if (n.startsWith('n_car_')) sc.rotation.x = -PI / 2; sc.updateMatrixWorld(true); fixMats(sc); toonify(sc); if (n.startsWith('k_')) sc.traverse(o => { if (o.isMesh && o.material && o.material.color) { o.material = o.material.clone(); o.material.color.multiply(new T.Color('#a89a86')); } }); /* colori pastello di Kenney: più spenti, da apocalisse */ const b = new T.Box3().setFromObject(sc), sz = b.getSize(new T.Vector3());
     sc.userData = { sx: sz.x || 1, sz: sz.z || 1, cx: (b.min.x + b.max.x) / 2, cz: (b.min.z + b.max.z) / 2, my: b.min.y, ry: PROP_RY[n] || 0 };
     PROPS[n] = sc; done();
   }, undefined, done);
@@ -796,7 +805,7 @@ async function buildIcons() {
   const ms = (geo, c, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new T.Mesh(geo, typeof c === 'string' ? M(c) : c); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); return m; };
   const grp = (...k) => { const g = new T.Group(); k.forEach(o => g.add(o)); return g; };
   const Cyl = (a, b, h, s = 12) => new T.CylinderGeometry(a, b, h, s), Box = (w, h, d) => new T.BoxGeometry(w, h, d), Sph = (r, w = 12, hh = 8) => new T.SphereGeometry(r, w, hh);
-  const q = {}; await Promise.all(['Axe', 'Spear', 'WoodenBat_Saw', 'WoodenBat_Barbed', 'Knife', 'Pistol', 'Rifle'].map(n => new Promise(res => new T.GLTFLoader().load('assets/q/' + n + '.json', g => { toonify(g.scene); q[n] = g.scene; res(); }, undefined, () => res()))));
+  const q = {}; await Promise.all(['Axe', 'Spear', 'WoodenBat_Saw', 'WoodenBat_Barbed', 'Knife', 'Pistol', 'Rifle', 'Shotgun', 'SMG'].map(n => new Promise(res => new T.GLTFLoader().load('assets/q/' + n + '.json', g => { toonify(g.scene); q[n] = g.scene; res(); }, undefined, () => res()))));
   const qm = (n, rz = 0, rx = 0) => { if (!q[n]) return null; const o = q[n].clone(true); o.rotation.set(rx, 0, rz); return grp(o); };
   const log = (x, y, z) => grp(ms(Cyl(.17, .17, 1.1, 12), '#8a5a32', x, y, z, 0, 0, PI / 2), ms(Cyl(.14, .14, 1.12, 12), '#e0b27a', x, y, z, 0, 0, PI / 2));
   const boot = x => grp(ms(Box(.28, .42, .3), '#6a4428', x, .21, 0), ms(Box(.3, .2, .5), '#5a3a22', x, .1, .12), ms(Box(.32, .05, .52), '#2a2a2a', x, .01, .12));
@@ -851,7 +860,7 @@ async function buildIcons() {
     scarponi: () => grp(boot(-.18), boot(.18)),
     zaino: () => grp(ms(Box(.6, .75, .35), '#6a7a3a', 0, .38, 0), ms(Box(.62, .22, .38), '#5a6a30', 0, .7, .02), ms(Box(.4, .3, .1), '#5a6a30', 0, .25, .2)),
     zainog: () => grp(ms(Box(.7, .9, .4), '#5a4a2a', 0, .45, 0), ms(Box(.72, .24, .42), '#4a3a20', 0, .86, .02), ms(Cyl(.16, .16, .8, 12), '#3a6a8a', 0, 1.05, 0, 0, 0, PI / 2), ms(Box(.45, .3, .1), '#4a3a20', 0, .3, .24)),
-    ascia: () => qm('Axe'), asciaf: () => qm('Axe'), lancia: () => qm('Spear'), mazza: () => qm('WoodenBat_Saw'), chiodata: () => qm('WoodenBat_Barbed'), machete: () => qm('Knife'), coltello: () => qm('Knife', .3), pistola: () => qm('Pistol'), fucile: () => qm('Rifle'),
+    ascia: () => qm('Axe'), asciaf: () => qm('Axe'), lancia: () => qm('Spear'), mazza: () => qm('WoodenBat_Saw'), chiodata: () => qm('WoodenBat_Barbed'), machete: () => qm('Knife'), coltello: () => qm('Knife', .3), pistola: () => qm('Pistol'), fucile: () => qm('Rifle'), pompa: () => qm('Shotgun'), mitra: () => qm('SMG'), revolver: () => qm('Pistol'), cecchino: () => qm('Rifle'), pala: () => PROPS.t_Shovel ? grp(PROPS.t_Shovel.clone(true)) : null,
     falo: () => { const g = new T.Group(); for (let i = 0; i < 8; i++) g.add(ms(new T.DodecahedronGeometry(.15, 0), '#8a887e', Math.cos(i / 8 * 6.28) * .5, .08, Math.sin(i / 8 * 6.28) * .5)); g.add(log(0, .12, 0), ms(new T.ConeGeometry(.25, .6, 8), new T.MeshBasicMaterial({ color: '#ff9a2a' }), 0, .45, 0), ms(new T.ConeGeometry(.13, .4, 8), new T.MeshBasicMaterial({ color: '#ffe07a' }), 0, .4, .02)); return g; },
     banco: () => new T.Mesh(BUILD_GEO.banco, BUILD_MAT.banco), muro: () => new T.Mesh(BUILD_GEO.muro, BUILD_MAT.muro), porta: () => new T.Mesh(BUILD_GEO.porta, BUILD_MAT.porta), pavimento: () => new T.Mesh(BUILD_GEO.pavimento, BUILD_MAT.pavimento),
     cassa: () => PROPS.q_Chest_Special ? PROPS.q_Chest_Special.clone(true) : new T.Mesh(GEO.cassa, VM), letto: () => new T.Mesh(BUILD_GEO.letto, VM), sacco: () => PROPS.ar_sleeping_bag ? PROPS.ar_sleeping_bag.clone(true) : new T.Mesh(BUILD_GEO.letto, VM), tavolo: () => new T.Mesh(GEO.tavolo, VM)
@@ -871,7 +880,8 @@ function makeMx(kind, into) {
   const mixer = new T.AnimationMixer(m), acts = {}, pre = ZK.has(kind) ? 'z_' : 'p_';
   if (src.userData.q) {
     const map = ZK.has(kind) ? QZ : QP;
-    for (const k in map) { const c = src.userData.anims.find(a => a.name === map[k]) || (k === 'run' && src.userData.anims.find(a => a.name === 'Run')) || (k === 'attack' && src.userData.anims.find(a => a.name === 'Run_Attack')); if (c) acts[k] = mixer.clipAction(c); }
+    const ALIAS = { Slash: 'Punch', Idle_Gun: 'Idle_Shoot', Walk_Gun: 'Walk_Shoot' };
+    for (const k in map) { const c = src.userData.anims.find(a => a.name === map[k]) || src.userData.anims.find(a => a.name === ALIAS[map[k]]) || (k === 'run' && src.userData.anims.find(a => a.name === 'Run')) || (k === 'attack' && src.userData.anims.find(a => a.name === 'Run_Attack')); if (c) acts[k] = mixer.clipAction(c); }
     if (acts.sneak) acts.sneak.timeScale = .55;
     const qw = {}; m.traverse(o => { if (QWNAMES.includes(o.name)) { qw[o.name] = o; o.visible = false; } });
     let hand = null; m.traverse(o => { if (o.isBone && /^(Fist|Hand|Wrist|LowerArm)\.R$/.test(o.name) && !hand) hand = o; });
@@ -901,7 +911,7 @@ function playA(c, name, fade = .2, once = false, restart = false) {
 let hero, PREV = null;
 function attachWeapon(c, id) {
   if (c.w && c.w.parent) c.w.parent.remove(c.w);
-  if (c.qw) { for (const k in c.qw) c.qw[k].visible = false; c.w = null; const nm = QWEAP[id]; if (nm && c.qw[nm]) { c.qw[nm].visible = true; return; } if (!id) return; }
+  if (c.qw) { for (const k in c.qw) c.qw[k].visible = false; c.w = null; let nm = QWEAP[id]; if (nm && !c.qw[nm]) nm = { Rifle: 'AK', Knife: 'Knife_1', Pistol: 'Revolver' }[nm]; if (nm && c.qw[nm]) { c.qw[nm].visible = true; return; } if (!id) return; }
   c.w = null; if (!id || !c.hand) return;
   const wm = weaponMesh(id); wm.position.set(0, .35, 0); wm.rotation.set(0, 0, 0);
   const holder = new T.Group(); holder.add(wm); c.hand.add(holder);
@@ -1186,6 +1196,7 @@ function evacMat(i) { return textMat('ev|' + i, 256, 160, (g, w, h) => { if (i <
   g.fillStyle = '#1a1a1a'; for (let k = -2; k < 14; k++) { g.save(); g.translate(k * 26, 0); g.beginPath(); g.moveTo(0, 0); g.lineTo(13, 0); g.lineTo(13 - 10, 10); g.lineTo(-10, 10); g.fill(); g.beginPath(); g.moveTo(0, h - 10); g.lineTo(13, h - 10); g.lineTo(3, h); g.lineTo(-10, h); g.fill(); g.restore(); }
   const [a, b] = EVAC[i]; g.fillStyle = i === 1 ? '#fff' : '#1a1a1a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 34px system-ui,sans-serif'; g.fillText(a, w / 2, h / 2 - 18, w - 24); g.font = '800 22px system-ui,sans-serif'; g.fillText(b, w / 2, h / 2 + 22, w - 24);
   g.fillStyle = 'rgba(90,60,30,.3)'; for (let k = 0; k < 30; k++) g.fillRect(Math.random() * w, Math.random() * h, 3 + Math.random() * 9, 2 + Math.random() * 5); }); }
+function addProp(ch, name, size, x, z, ry, r) { const pm = propInst(name, size); if (!pm) return null; pm.position.set(x, 0, z); pm.rotation.y = ry || 0; pm.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); ch.group.add(pm); if (r) ch.col.push({ t: 'c', x, z, r }); return pm; }
 // accampamento militare abbandonato (raro, fuori dalle città)
 function militaryCamp(ch, cx, cz, ok, occ) {
   const R = rng(hi(cx, cz, G.seed + 4242)); if (R() > .035) return;
@@ -1200,6 +1211,8 @@ function militaryCamp(ch, cx, cz, ok, occ) {
   // casse militari: si frugano
   for (let k = 0; k < 2; k++) { const bx = x - .8 + k * 1.1, bz = z - .6; const mid = 'mil' + cx + ',' + cz + k; ch.col.push({ t: 'c', x: bx, z: bz, r: .45, low: 1 }); ch.conts.push({ id: mid, k: 'militare', x: bx, z: bz, ix: bx, iz: bz + 1, crate: placeCrate(ch.group, bx, bz, k * .3, 'r', mid) }); }
   if (PROPS.q_Vehicle_Truck) { const pm = propInst('q_Vehicle_Truck', 2.6, 5.4), w2 = new T.Group(); pm.rotation.y = PI / 2; w2.add(pm); w2.position.set(x - 4.5, 0, z - 4.2); w2.rotation.y = .4; w2.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); ch.group.add(w2); ch.col.push({ t: 'c', x: x - 5.4, z: z - 4.6, r: 1.3 }, { t: 'c', x: x - 3.6, z: z - 3.8, r: 1.3 }); }
+  addProp(ch, 't_SackTrench', 2.4, x - 5.6, z + .5, PI / 2, .9); addProp(ch, 't_Landmine', .5, x + 5.5, z - 1.5, 0); addProp(ch, 't_Landmine', .5, x + 6.3, z + .6, 1); addProp(ch, 't_Container_Small', 2.6, x + 5.6, z - 4.8, .2, 1.3);
+  if (R() < .5) addProp(ch, 't_Tank', 4.6, x + 9, z + 2, R() * 6, 2.2); else addProp(ch, 't_WaterTank_Platform', 2.4, x + 8.5, z + 1.5, 0, 1.1);
   plane(ch, evacMat(4), 1.5, .95, x + 5, 1.6, z + 5, PI / 4); add(part(Cy(.05, .05, 2, 6), '#7a7a7e', x + 5.05, 1, z + 5.05));
   const g = bucketGroup(b, ch); ch.group.add(g); ch.milCamp = { x, z };
 }
@@ -1362,6 +1375,8 @@ function genChunk(cx, cz) {
   }
   // ingresso di una grotta (raro, lontano dai paesi)
   if (caveAt(cx, cz)) for (let t = 0; t < 10; t++) { const x = ox + (r() - .5) * (CS - 10), z = oz + (r() - .5) * (CS - 10); if (!ok(x, z, 4)) continue; occ.push({ x, z, hx: 4 }); caveEntrance(ch, x, z, r() * 6); break; }
+  // rottami lungo le strade: auto distrutte, cumuli di macerie, gomme
+  if ((rX || rZ || town) && r() < .45) for (let t = 0; t < 6; t++) { const x = ox + (r() - .5) * CS, z = oz + (r() - .5) * CS; if (!ok(x, z, 1.6)) continue; occ.push({ x, z, hx: 1.6 }); const q = r(); if (q < .45) addProp(ch, 't_Debris_BrokenCar', 3.6, x, z, r() * 6, 1.4); else if (q < .8) addProp(ch, 't_Debris_Pile', 2, x, z, r() * 6, .8); else addProp(ch, 't_Debris_Tires', 1.2, x, z, r() * 6, .5); break; }
   // barili e scatole abbandonate
   const nB = town ? 4 : rX || rZ ? 2 : (r() < .3 ? 1 : 0);
   for (let i = 0; i < nB; i++) for (let t = 0; t < 6; t++) {
@@ -1384,7 +1399,7 @@ function genChunk(cx, cz) {
     if (!ok(x, z, w * .5, 1)) continue; occ.push({ x, z, hx: w * .5 }); place(n, w, x, z, r() * 6.28, w > .5 ? w * .4 : 0); break;
   }
   if (ch.pumps) { const P2 = ch.pumps, ps = []; for (const [a2, b2] of [[-2.6, -1.6], [2.6, -1.6], [-2.6, 1.6], [2.6, 1.6]]) { const x = P2.x + (P2.ax ? a2 : b2), z = P2.z + (P2.ax ? b2 : a2); ps.push(part(Bx(.25, 3.2, .25), '#d8d8d0', x, 1.6, z)); ch.col.push({ t: 'c', x, z, r: .2 }); } ps.push(part(Bx(P2.ax ? 7 : 4.4, .35, P2.ax ? 4.4 : 7), '#c03a2a', P2.x, 3.35, P2.z), part(Bx(P2.ax ? 7.1 : 4.5, .1, P2.ax ? 4.5 : 7.1), '#f0e8d8', P2.x, 3.12, P2.z)); for (const k2 of [-1, 1]) { const x = P2.x + (P2.ax ? k2 * 1.3 : 0), z = P2.z + (P2.ax ? 0 : k2 * 1.3); ps.push(part(Bx(.6, 1.4, .45), '#e0e0d8', x, .7, z), part(Bx(.62, .3, .47), '#c03a2a', x, 1.25, z), part(Bx(.4, .25, .05), '#2a3a4a', x, 1, z + .24)); ch.col.push({ t: 'c', x, z, r: .4 }); } const pg = merge(ps); const pm = new T.Mesh(pg, VM); pm.castShadow = pm.receiveShadow = true; ch.group.add(pm); ch.disp.push(pg); }
-  if (ch.checkpoint) { const ax = rX; for (const k2 of [-1.6, 1.6]) { const x = ax ? ox : ox + k2, z = ax ? oz + k2 : oz; place('ar_wooden_spike_barricade', 1.8, x, z, ax ? PI / 2 : 0, .8); } place('q_Container_Green', 5.7, ax ? ox + 4 : ox + 6.2, ax ? oz + 6.2 : oz + 4, ax ? 0 : PI / 2); ch.col.push(ax ? { t: 'b', x: ox + 4, z: oz + 6.2, hw: 2.85, hd: 1.3 } : { t: 'b', x: ox + 6.2, z: oz + 4, hw: 1.3, hd: 2.85 }); for (let i = 0; i < 6; i++) place('q_CinderBlock', .5, (ax ? ox - 3 : ox - 4.2) + (ax ? 0 : (i % 3) * .5), (ax ? oz - 4.2 : oz - 3) + (ax ? (i % 3) * .5 : 0), 0); const id = cx + ',' + cz + ',mil'; ch.conts.push({ id, k: 'militare', x: ax ? ox - 2 : ox - 5, z: ax ? oz - 5 : oz - 2, ix: ax ? ox - 2 : ox - 5, iz: ax ? oz - 4.2 : oz - 1.2, crate: placeCrate(ch.group, ax ? ox - 2 : ox - 5, ax ? oz - 5 : oz - 2, 0, 'r', id) }); ch.col.push({ t: 'c', x: ax ? ox - 2 : ox - 5, z: ax ? oz - 5 : oz - 2, r: .45 }); }
+  if (ch.checkpoint) { const ax = rX; addProp(ch, 't_SackTrench', 2.2, ax ? ox - 4.5 : ox + 2.5, ax ? oz + 2.5 : oz - 4.5, ax ? PI / 2 : 0, .8); addProp(ch, 't_Barrier_Large', 2.4, ax ? ox + 3.4 : ox - 2.5, ax ? oz - 2.6 : oz + 3.4, ax ? 0 : PI / 2); for (const k2 of [-1.6, 1.6]) { const x = ax ? ox : ox + k2, z = ax ? oz + k2 : oz; place('ar_wooden_spike_barricade', 1.8, x, z, ax ? PI / 2 : 0, .8); } place('q_Container_Green', 5.7, ax ? ox + 4 : ox + 6.2, ax ? oz + 6.2 : oz + 4, ax ? 0 : PI / 2); ch.col.push(ax ? { t: 'b', x: ox + 4, z: oz + 6.2, hw: 2.85, hd: 1.3 } : { t: 'b', x: ox + 6.2, z: oz + 4, hw: 1.3, hd: 2.85 }); for (let i = 0; i < 6; i++) place('q_CinderBlock', .5, (ax ? ox - 3 : ox - 4.2) + (ax ? 0 : (i % 3) * .5), (ax ? oz - 4.2 : oz - 3) + (ax ? (i % 3) * .5 : 0), 0); const id = cx + ',' + cz + ',mil'; ch.conts.push({ id, k: 'militare', x: ax ? ox - 2 : ox - 5, z: ax ? oz - 5 : oz - 2, ix: ax ? ox - 2 : ox - 5, iz: ax ? oz - 4.2 : oz - 1.2, crate: placeCrate(ch.group, ax ? ox - 2 : ox - 5, ax ? oz - 5 : oz - 2, 0, 'r', id) }); ch.col.push({ t: 'c', x: ax ? ox - 2 : ox - 5, z: ax ? oz - 5 : oz - 2, r: .45 }); }
   if (TOON) {
     if (town && r() < .5) for (let t = 0; t < 5; t++) { const x = ox + (r() - .5) * (CS - 8), z = oz + (r() - .5) * (CS - 8); if (!ok(x, z, 3)) continue; occ.push({ x, z, hx: 3 }); const ry = r() < .5 ? 0 : PI / 2; place(r() < .5 ? 'q_Container_Green' : 'q_Container_Red', 5.7, x, z, ry); ch.col.push(ry ? { t: 'b', x, z, hw: 1.3, hd: 2.85 } : { t: 'b', x, z, hw: 2.85, hd: 1.3 }); break; }
     if (rX && town) for (let i = 0; i < 2; i++) { const x = ox + (r() - .5) * (CS - 4), z = oz + (r() < .5 ? -4.3 : 4.3); if (ok(x, z, .3, 1) && r() < .5) { occ.push({ x, z, hx: .4 }); place('q_FireHydrant', .45, x, z, r() * 6, .2); } }
@@ -2057,8 +2072,10 @@ function shootFree(w, fm) {
   tracer.geometry.setFromPoints([new T.Vector3(sx, 1.25, sz), end]); tracer.material.opacity = .9; tracerT = .08;
   if (!hit) return;
   const e = hit.e; if (hit.head) { floater(e.x, 2.6, e.z, 'TESTA!', '#ffd36a'); FX.burst(e.x, 1.6, e.z, '#8a0e0a', 10, 3, 2.5); }
-  hitFoe(e, w.dmg * fm * (hit.head ? 2 : 1), false, .4);
+  hitFoe(e, w.dmg * fm * (hit.head ? 2 : 1), false, .4); if (w.pel) shotSpread(e, w, fm);
 }
+// fucile a pompa: i pallini colpiscono anche gli altri nemici nel cono davanti
+function shotSpread(z0, w, fm) { const p = G.p, fx = Math.sin(p.rot), fz = Math.cos(p.rot); let n = 0; for (const z of [...zs]) { if (z === z0 || z.hp <= 0 || n >= 3) continue; const dx = z.x - p.x, dz = z.z - p.z, d = Math.hypot(dx, dz); if (d > w.rng || d < .2 || (dx * fx + dz * fz) / d < .88) continue; hitFoe(z, w.dmg * fm * .6 * (1 - d / w.rng * .5), false, .5); n++; } }
 function attack() {
   if (S.cd > 0 || S.search || S.dead || S.paused || S.build) return;
   cancelSearch();
@@ -2073,9 +2090,9 @@ function attack() {
     face(z.x, z.z); S.sw = .3; S.swing = (S.swing || 0) + 1; S.cd = w.cd;
     take('munizioni', 1); SFX.gun(G.eq.mano.id); muzzle(); noise(p.x, p.z, G.eq.mano.id === 'fucile' ? 55 : 40, true); wear(); hotSig = '';
     const d = Math.hypot(z.x - p.x, z.z - p.z), mv = !!moveDir();
-    const acc = clamp(.97 - Math.max(0, d - 3) * .045 - (mv ? .25 : 0) + (S.sneak && !mv ? .1 : 0) + (G.eq.mano.id === 'fucile' ? .08 : 0), .2, .97);
+    const acc = clamp(.97 - Math.max(0, d - 3) * .045 - (mv ? .25 : 0) + (S.sneak && !mv ? .1 : 0) + (G.eq.mano.id === 'fucile' ? .08 : G.eq.mano.id === 'cecchino' ? .14 : G.eq.mano.id === 'revolver' ? .05 : G.eq.mano.id === 'pompa' ? .12 : 0), .2, .97);
     if (RND() > acc) { floater(z.x, 2.3, z.z, 'Mancato', '#c9c0aa'); if (!z.isNpc) { z.state = 'chase'; z.last = G.t; z.tx = p.x; z.tz = p.z; } return; }
-    hitFoe(z, w.dmg * fm, false, .4); return;
+    hitFoe(z, w.dmg * fm, false, .4); if (w.pel) shotSpread(z, w, fm); return;
   }
   S.sw = .3; S.swing = (S.swing || 0) + 1; S.cd = w && w.gun ? .7 : .5; SFX.swing(); slash();
   if (!z) { noise(p.x, p.z, 3, false); return; }
@@ -2216,7 +2233,7 @@ function finishSearch(c) {
 /* ================= SOPRAVVISSUTI (fase 3) ================= */
 const NAMES = ['Marco', 'Giulia', 'Luca', 'Sara', 'Paolo', 'Elena', 'Davide', 'Chiara', 'Andrea', 'Francesca', 'Matteo', 'Valentina', 'Stefano', 'Martina', 'Roberto', 'Alessia', 'Giorgio', 'Federica', 'Nicola', 'Ilaria', 'Tommaso', 'Rita', 'Bruno', 'Anna'];
 const BANDIT_NAMES = ['Lo Sfregiato', 'Ratto', 'Il Corvo', 'Dente', 'Mastino', 'Il Muto', 'Vipera', 'Sciacallo'];
-const NPC_KIND = TOON ? { guard: ['q_Characters_Shaun', 'q_Characters_Sam'], civ: ['q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun'], trait: ['q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun'], bandit: ['q_Characters_Shaun', 'q_Characters_Sam'] } : { civ: ['jody', 'survivor', 'leonard'], trait: ['jody', 'survivor', 'leonard'], bandit: ['gasmask'] };
+const NPC_KIND = TOON ? { guard: ['t_Character_Soldier', 't_Character_Soldier', 'q_Characters_Shaun'], civ: ['q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun', 'q_Characters_Lis', 'q_Characters_Sam', 't_Character_Hazmat'], trait: ['q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun'], bandit: ['t_Character_Enemy', 't_Character_Enemy', 'q_Characters_Shaun'] } : { civ: ['jody', 'survivor', 'leonard'], trait: ['jody', 'survivor', 'leonard'], bandit: ['gasmask'] };
 const VAL = { legno: 1, pietra: 1, metallo: 2, stoffa: 1, chiodi: .4, bacche: 1, cibo: 3, acqua: 3, bende: 3, medkit: 9 };
 const LINES = {
   hello: ['Calmo, calmo. Non sono uno di loro.', 'Un altro vivo! Pensavo di essere rimasto solo.', 'Abbassa l\'arma, per favore. Voglio solo parlare.', 'Ehi. Hai l\'aria di chi sa cavarsela.'],
@@ -3121,7 +3138,7 @@ function buildPOI(ch, P, ok, occ) {
   if (P.k === 'campeggio') {
     reserve(6.5);
     const TC = ['#3a7a9a', '#c84a3a', '#d8a838', '#4a8a4a'];
-    tent(-2.8, -1.6, .3, TC[(R() * 4) | 0]); tent(2.7, -1.9, -.4, TC[(R() * 4) | 0]); if (R() < .7) tent(.2, 3.1, 1.5, TC[(R() * 4) | 0]);
+    tent(-2.8, -1.6, .3, TC[(R() * 4) | 0]); tent(2.7, -1.9, -.4, TC[(R() * 4) | 0]); prop('k_bedroll', 1.3, -1.2, .2, .5); prop('k_signpost', 1.2, 4.4, 3.2, -.3); if (R() < .7) tent(.2, 3.1, 1.5, TC[(R() * 4) | 0]);
     for (let i = 0; i < 9; i++) add(new T.DodecahedronGeometry(.2, 0), '#6a6a62', Math.cos(i / 9 * 6.28) * .7, .1, Math.sin(i / 9 * 6.28) * .7);
     for (let i = 0; i < 4; i++) add(Cy(.08, .09, 1, 6), '#4a3220', Math.cos(i * 1.6) * .15, .2, Math.sin(i * 1.6) * .15, PI / 2.6, i * 1.6, 0);
     add(Cy(.05, .05, 1.7), '#5a4a3a', -4.6, .85, 1.2); add(Cy(.05, .05, 1.7), '#5a4a3a', -1.8, .85, 2.6); add(Bx(.03, .03, 3.15), '#d8d0c0', -3.2, 1.62, 1.9, 0, -.46);
@@ -3315,6 +3332,7 @@ function roadFeat(ch, cx, cz, ok, occ, rX, rZ, r) {
     ch.bb.tr = tr;
     if (tr) { // trappola: i banditi aspettano dietro il cartellone
       for (let k = 0; k < 2; k++) { const id = cx + ',' + cz + ',bb' + k; if (G.npcGone[id] || npcs.some(q => q.id === id)) continue; const bx = x - nx * 2.2 + fx * (k ? 1.2 : -1.2), bz = z - nz * 2.2 + fz * (k ? 1.2 : -1.2); spawnNpc({ id, chunk: cx + ',' + cz, type: 'bandit', name: BANDIT_NAMES[(br() * BANDIT_NAMES.length) | 0], x: bx, z: bz, hx: bx, hz: bz, sit: true, weapon: br() < .5 ? 'chiodata' : 'mazza' }); }
+      addProp(ch, 'k_fence-fortified', 2, x - nx * 3.2 - fx * 2, z - nz * 3.2 - fz * 2, Math.atan2(nx, nz)); addProp(ch, 't_Debris_Tires', 1.2, x - nx * 2.6 + fx * 2.6, z - nz * 2.6 + fz * 2.6, 0, .5); addProp(ch, 't_ExplodingBarrel', .7, x - nx * 1.6 + fx * 2, z - nz * 1.6 + fz * 2, 0, .35);
       const cxx = x - nx * 1.3, czz = z - nz * 1.3; { const bid = cx + ',' + cz + ',bbc'; ch.conts.push({ id: bid, k: 'cr', x: cxx, z: czz, ix: cxx, iz: czz, crate: placeCrate(ch.group, cxx, czz, Math.atan2(nx, nz), 'r', bid) }); }
     }
     void target;
@@ -4735,7 +4753,7 @@ const FX = (() => {
 /*</fx>*/
 /*<cave>*/
 /* ================= GROTTE: sotto terra, al buio, con casse rare, vene di ferro e zombie ================= */
-LOOT.cave = { n: 'Cassa rossa della grotta', empty: 0, t: [['lingotto', 1, 2, .5], ['metallo', 2, 4, .6], ['munizioni', 3, 8, .45], ['medkit', 1, 1, .35], ['pile', 1, 2, .3], ['torcia', 1, 3, .4], ['pistola', 1, 1, .08], ['fucile', 1, 1, .04], ['giubbotto', 1, 1, .06], ['elmetto', 1, 1, .08]] };
+LOOT.cave = { n: 'Cassa rossa della grotta', empty: 0, t: [['pompa', 1, 1, .06], ['cecchino', 1, 1, .03], ['lingotto', 1, 2, .5], ['metallo', 2, 4, .6], ['munizioni', 3, 8, .45], ['medkit', 1, 1, .35], ['pile', 1, 2, .3], ['torcia', 1, 3, .4], ['pistola', 1, 1, .08], ['fucile', 1, 1, .04], ['giubbotto', 1, 1, .06], ['elmetto', 1, 1, .08]] };
 CRATE_OF.cave = 'r'; BOOKLOOT.cave = [['fabbro', .08], ['scasso', .05], ['caccia', .04]];
 const CAVE_BASE = 1300, CELL = 4, CN = 8;
 const caveAt = (cx, cz) => { if (Math.hypot(cx, cz) < 1.5 || biomeOf(cx, cz) === 'town' || biomeOf(cx, cz) === 'lake') return false; return ((hi(cx, cz, G.seed + 717) >>> 0) % 100) < 11; };
