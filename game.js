@@ -2762,7 +2762,7 @@ function tgtMark(dt, t) {
 function animate(dt, t) {
   const p = G.p;
   const onMoto = S.drive && S.drive.moto; hero.g.position.set(p.x - (onMoto ? Math.sin(p.rot) * .25 : 0), onMoto ? .38 : S.vault ? Math.sin(Math.min(1, S.vault.t / S.vault.dur) * PI) * .65 : 0, p.z - (onMoto ? Math.cos(p.rot) * .25 : 0)); hero.g.rotation.y = onMoto ? p.rot : lerpAngle(hero.g.rotation.y, p.rot, Math.min(1, dt * 14));
-  const mv = !S.paused && (Math.hypot(S.joy.x, S.joy.y) > .15 || S.keys.w || S.keys.a || S.keys.s || S.keys.d), sw = Math.sin(S.walk) * .6;
+  const mv = !S.paused && !S.search && !S.drive && (S.jm || 0) > .15 /* comprende la camminata automatica verso casse e oggetti */, sw = Math.sin(S.walk) * .6;
   if (hero.kind === 'mx') {
     if (!S.dead && !S.intro) {
       if (S.swing !== hero.sid) { hero.sid = S.swing; const an = !weapon() && hero.acts.punch ? 'punch' : 'attack'; playA(hero, an, .08, true, true); if (hero.acts[an]) hero.acts[an].timeScale = TOON ? 1.8 : 2.4; }
