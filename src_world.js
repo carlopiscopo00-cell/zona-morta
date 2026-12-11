@@ -67,7 +67,7 @@ const POI_N = { incidente: 'Incidente stradale', campeggio: 'Campeggio abbandona
 const SPEC_ICO = { super: 'cart', farmacia: 'pharm', polizia: 'siren', ferramenta: 'hammer', fattoria: 'wheat', militare: 'helmet', benzina: 'fuel', officina: 'wrench', motel: 'bed', baita: 'house', bunker: 'bunker' };
 const POI_ICO = { incidente: 'boom', campeggio: 'tent', pozzo: 'drop', frutteto: 'apple', campi: 'wheat', torre: 'tower', elicottero: 'plane', chiesa: 'cross', cadavere: 'skull', antenna: 'antenna', autofumo: 'fire', pontile: 'anchor' };
 // icona disegnata sulla mappa dentro un bollino
-function mapIco(c, name, x, y, r, ring, alpha) { c.globalAlpha = alpha ?? 1; c.fillStyle = 'rgba(10,8,4,.78)'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); if (ring) { c.strokeStyle = ring; c.lineWidth = 2; c.stroke(); } const im = ZICO.img(name); if (im) c.drawImage(im, x - r * .78, y - r * .78, r * 1.56, r * 1.56); c.globalAlpha = 1; }
+function mapIco(c, name, x, y, r, ring, alpha) { MAPI.draw(c, name, x, y, r, alpha); }
 const POI_IC = { incidente: '!', campeggio: '⛺', pozzo: '💧', frutteto: '🍎', campi: '🌾', torre: 'T', elicottero: '✈', chiesa: '✝', cadavere: '☠', antenna: 'A', autofumo: '!', pontile: '⚓' };
 const POI_SMOKE = { elicottero: 1, incidente: 1, autofumo: 1 };
 const POI_GRAF = { pozzo: 'ACQUA PULITA', campeggio: 'CAMPO - SCORTE', frutteto: 'FRUTTA', elicottero: 'ELICOTTERO! ARMI', torre: 'TORRE: SI VEDE TUTTO', chiesa: 'RIFUGIO IN CHIESA', antenna: 'ANTENNA', campi: 'CAMPI: NASCONDETEVI NEL MAIS', pontile: 'BARCA AL LAGO' };

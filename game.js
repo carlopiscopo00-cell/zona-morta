@@ -878,8 +878,11 @@ function renderPreview(dt) {
   PREV.c.mixer.update(dt); PREV.c.g.rotation.y = PREV.yaw; PREV.r.render(PREV.sc, PREV.cm);
 }
 // sagoma del personaggio: si vede attraverso alberi, muri e auto quando lo coprono
-const SILM = new T.MeshBasicMaterial({ color: '#ffb52e', transparent: true, opacity: .5, depthWrite: false, depthFunc: T.GreaterDepth, skinning: true, fog: false });
-function addSilhouette(c) { const L = []; c.g.traverse(o => { if (o.isSkinnedMesh && !o.userData.sil) L.push(o); }); for (const m of L) { const s = new T.SkinnedMesh(m.geometry, SILM); s.userData.sil = 1; s.bind(m.skeleton, m.bindMatrix); s.position.copy(m.position); s.quaternion.copy(m.quaternion); s.scale.copy(m.scale); s.renderOrder = 20; s.frustumCulled = false; m.parent.add(s); } }
+const SILM = new T.MeshBasicMaterial({ color: '#ffb52e', transparent: true, opacity: .5, depthWrite: false, depthFunc: T.GreaterDepth, skinning: true, fog: false,
+  stencilWrite: true, stencilRef: 1, stencilFunc: T.NotEqualStencilFunc, stencilWriteMask: 0, stencilFail: T.KeepStencilOp, stencilZFail: T.KeepStencilOp, stencilZPass: T.KeepStencilOp });
+// il personaggio "marca" i pixel in cui si vede: lì la sagoma non si disegna (niente parti trasparenti addosso)
+const heroStencil = m => { m = m.clone(); m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = T.AlwaysStencilFunc; m.stencilZPass = T.ReplaceStencilOp; m.stencilWriteMask = 0xff; return m; };
+function addSilhouette(c) { const L = []; c.g.traverse(o => { if (o.isSkinnedMesh && !o.userData.sil) L.push(o); }); for (const m of L) { m.renderOrder = 10; m.material = Array.isArray(m.material) ? m.material.map(heroStencil) : heroStencil(m.material); const s = new T.SkinnedMesh(m.geometry, SILM); s.userData.sil = 1; s.bind(m.skeleton, m.bindMatrix); s.position.copy(m.position); s.quaternion.copy(m.quaternion); s.scale.copy(m.scale); s.renderOrder = 20; s.frustumCulled = false; m.parent.add(s); } }
 function refreshHero() {
   if (ASSETS.ok) {
     if (!hero || hero.kind !== 'mx') { if (hero) scene.remove(hero.g); hero = makeMx(HERO()); playA(hero, 'idle'); addSilhouette(hero); }
@@ -2748,8 +2751,9 @@ function interiorRestore() { for (const [o, v] of ICULL) o.visible = v; ICULL.cl
 const mctx = $('map').getContext('2d');
 // tocca la mappa: legenda delle icone
 $('map').addEventListener('pointerdown', e => { e.stopPropagation(); if (!G || S.paused || DLG) return; SFX.click && SFX.click();
-  sysDlg('📍 Legenda', 'Mappa dello smartwatch', '🛒 Supermercato · ➕ Farmacia · 🚨 Polizia\n🔨 Ferramenta · 🌾 Fattoria · 🪖 Base militare\n⛽ Distributore · 🔧 Officina · 🛏 Motel · 🚧 Bunker\n📦 Cassa · 🚗 Auto · 🩹 Ambulanza\n★ Obiettivo · 🏠 Rifugio · 🐾 Animali\nCase arancioni: da frugare. Icone sbiadite: già svuotate.', [['Chiudi', () => dlgClose()]]); });
-function drawMap() {
+  sysDlg('📍 Legenda', 'Mappa dello smartwatch', '', [['Chiudi', () => dlgClose()]]); DLG.tw = null; $('dlg').classList.add('done');
+  const LK = ['rifugio', 'obiettivo', 'cassaV', 'cassaR', 'auto', 'ambulanza', 'super', 'farmacia', 'polizia', 'ferramenta', 'fattoria', 'militare', 'benzina', 'officina', 'motel', 'bunker', 'campeggio', 'pozzo', 'frutteto', 'chiesa', 'cadavere', 'antenna', 'elicottero', 'incidente'];
+  $('dText').innerHTML = '<div class="mleg">' + LK.map(k => `<span><img src="${MAPI.url(k)}" alt="">${MAPI.list[k][2]}</span>`).join('') + '</div><div class="mleg-n">Case arancioni: ancora da frugare · icone grigie: già svuotate</div>'; });function drawMap() {
   const W = 224, sc = 3, p = G.p, c = mctx; c.clearRect(0, 0, W, W); c.save(); c.beginPath(); c.arc(W / 2, W / 2, W / 2, 0, 7); c.clip();
   c.fillStyle = '#1d2316'; c.fillRect(0, 0, W, W);
   c.translate(W / 2, W / 2); c.rotate(camYaw); c.scale(sc, sc); c.translate(-p.x, -p.z);
@@ -2767,16 +2771,16 @@ function drawMap() {
   c.font = '800 13px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
   const cy = Math.cos(camYaw), sy = Math.sin(camYaw);
   // casse e auto da frugare: icone piccole, sbiadite se già frugate
-  for (const ch of chunks.values()) for (const k of ch.conts) if (k.car || k.k === 'crate' || k.k === 'militare') { const dx = k.x - p.x, dz = k.z - p.z, mx = (dx * cy - dz * sy) * sc, my = (dx * sy + dz * cy) * sc; if (Math.hypot(mx, my) > W / 2 - 10) continue; mapIco(c, k.k === 'ambulanza' ? 'bandage' : k.k === 'volante' ? 'siren' : k.car ? 'car' : 'box', W / 2 + mx, W / 2 + my, 10, null, G.cont[k.id] ? .35 : 1); }
+  for (const ch of chunks.values()) for (const k of ch.conts) if (k.car || (k.crate && !houseAt(k.x, k.z))) { const dx = k.x - p.x, dz = k.z - p.z, mx = (dx * cy - dz * sy) * sc, my = (dx * sy + dz * cy) * sc; if (Math.hypot(mx, my) > W / 2 - 10) continue; mapIco(c, k.k === 'ambulanza' ? 'ambulanza' : k.k === 'volante' ? 'polizia' : k.car ? 'auto' : CRATE_OF[k.k] === 'r' ? 'cassaR' : 'cassaV', W / 2 + mx, W / 2 + my, 9, null, G.cont[k.id] ? .4 : 1); }
   // edifici speciali: icona riconoscibile, sbiadita se non c'è più niente da prendere
   for (const ch of chunks.values()) for (const h of ch.houses) if (h.spec) {
     const dx = h.x - p.x, dz = h.z - p.z; let mx = (dx * cy - dz * sy) * sc, my = (dx * sy + dz * cy) * sc; const m = Math.hypot(mx, my), lim = W / 2 - 12; if (m > lim) { mx *= lim / m; my *= lim / m; }
-    const left = ch.conts.some(k => k.id.startsWith(h.id + '/') && !G.cont[k.id]); mapIco(c, SPEC_ICO[h.spec] || 'house', W / 2 + mx, W / 2 + my, 15, SPEC[h.spec].col, left ? 1 : .45);
+    const left = ch.conts.some(k => k.id.startsWith(h.id + '/') && !G.cont[k.id]); mapIco(c, MAPI.list[h.spec] ? h.spec : 'casa', W / 2 + mx, W / 2 + my, 14, null, left ? 1 : .45);
   }
   { const edge = (x, z) => { const dx = x - p.x, dz = z - p.z; let mx = (dx * cy - dz * sy) * sc, my = (dx * sy + dz * cy) * sc; const m = Math.hypot(mx, my), lim = W / 2 - 12; if (m > lim) { mx *= lim / m; my *= lim / m; } return [W / 2 + mx, W / 2 + my]; };
-    for (const ch of chunks.values()) { const P = ch.poi; if (!P || !G.poi || G.poi[P.id] !== 'f') continue; const [x, y] = edge(P.x, P.z); mapIco(c, POI_ICO[P.k] || 'question', x, y, 13, '#e8dcc0'); }
-    for (const k in G.safeH || {}) { const sh = G.safeH[k]; const [x, y] = edge(sh.x, sh.z); mapIco(c, 'house', x, y, 13, '#9fd67a'); }
-    for (const sg of S.sig || []) { const [x, y] = edge(sg.x, sg.z); c.fillStyle = 'rgba(0,0,0,.7)'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.fillStyle = sg.s === 'quest' ? '#ffcc00' : sg.s === 'animal' ? '#c9a070' : sg.known ? '#ffd36a' : sg.s === 'smoke' ? '#c9c0aa' : '#ff6a5a'; c.font = '800 13px system-ui,sans-serif'; c.fillText(sg.s === 'quest' ? '★' : sg.s === 'animal' ? '🐾' : sg.known ? '?' : sg.s === 'smoke' ? '≋' : '✦', x, y + 1); } }
+    for (const ch of chunks.values()) { const P = ch.poi; if (!P || !G.poi || G.poi[P.id] !== 'f') continue; const [x, y] = edge(P.x, P.z); mapIco(c, MAPI.list[P.k] ? P.k : 'ignoto', x, y, 12); }
+    for (const k in G.safeH || {}) { const sh = G.safeH[k]; const [x, y] = edge(sh.x, sh.z); mapIco(c, 'rifugio', x, y, 12); }
+    for (const sg of S.sig || []) { const [x, y] = edge(sg.x, sg.z); if (sg.s === 'quest') { mapIco(c, 'obiettivo', x, y, 11); continue; } c.fillStyle = 'rgba(0,0,0,.7)'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.fillStyle = sg.s === 'quest' ? '#ffcc00' : sg.s === 'animal' ? '#c9a070' : sg.known ? '#ffd36a' : sg.s === 'smoke' ? '#c9c0aa' : '#ff6a5a'; c.font = '800 13px system-ui,sans-serif'; c.fillText(sg.s === 'quest' ? '★' : sg.s === 'animal' ? '🐾' : sg.known ? '?' : sg.s === 'smoke' ? '≋' : '✦', x, y + 1); } }
   for (const mk of G.marks || []) { const dx = mk.x - p.x, dz = mk.z - p.z; let mx = (dx * cy - dz * sy) * sc, my = (dx * sy + dz * cy) * sc; const m = Math.hypot(mx, my), lim = W / 2 - 12, out = m > lim; if (out) { mx *= lim / m; my *= lim / m; } c.fillStyle = '#6ad0ff'; c.beginPath(); c.arc(W / 2 + mx, W / 2 + my, 9, 0, 7); c.fill(); c.fillStyle = '#05202c'; c.fillText(mk.n, W / 2 + mx, W / 2 + my + 1); if (out) { c.fillStyle = '#fff'; c.font = '700 10px system-ui'; c.fillText(Math.round(Math.hypot(dx, dz)) + 'm', W / 2 + mx * .78, W / 2 + my * .78); c.font = '800 13px system-ui,sans-serif'; } }
   for (const ev of G.ev || []) { if (ev.kind === 'start' || (G.cont[ev.id] && !G.cont[ev.id].some(x => x))) continue; const dx = ev.x - p.x, dz = ev.z - p.z; let mx = (dx * cy - dz * sy) * sc, my = (dx * sy + dz * cy) * sc; const m = Math.hypot(mx, my), lim = W / 2 - 12; if (m > lim) { mx *= lim / m; my *= lim / m; } const pulse = 9 + Math.sin(performance.now() / 200) * 2; c.fillStyle = 'rgba(0,0,0,.7)'; c.beginPath(); c.arc(W / 2 + mx, W / 2 + my, pulse, 0, 7); c.fill(); c.strokeStyle = '#ff5a4a'; c.lineWidth = 2.5; c.stroke(); c.fillStyle = '#ffd36a'; c.fillText(ev.kind === 'drop' ? '▼' : '✈', W / 2 + mx, W / 2 + my + 1); }
   c.save(); c.translate(W / 2, W / 2); c.rotate(PI - p.rot + camYaw); c.fillStyle = '#efe6d2'; c.beginPath(); c.moveTo(0, -9); c.lineTo(6, 6); c.lineTo(0, 3); c.lineTo(-6, 6); c.closePath(); c.fill(); c.restore();
@@ -2910,7 +2914,7 @@ const POI_N = { incidente: 'Incidente stradale', campeggio: 'Campeggio abbandona
 const SPEC_ICO = { super: 'cart', farmacia: 'pharm', polizia: 'siren', ferramenta: 'hammer', fattoria: 'wheat', militare: 'helmet', benzina: 'fuel', officina: 'wrench', motel: 'bed', baita: 'house', bunker: 'bunker' };
 const POI_ICO = { incidente: 'boom', campeggio: 'tent', pozzo: 'drop', frutteto: 'apple', campi: 'wheat', torre: 'tower', elicottero: 'plane', chiesa: 'cross', cadavere: 'skull', antenna: 'antenna', autofumo: 'fire', pontile: 'anchor' };
 // icona disegnata sulla mappa dentro un bollino
-function mapIco(c, name, x, y, r, ring, alpha) { c.globalAlpha = alpha ?? 1; c.fillStyle = 'rgba(10,8,4,.78)'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); if (ring) { c.strokeStyle = ring; c.lineWidth = 2; c.stroke(); } const im = ZICO.img(name); if (im) c.drawImage(im, x - r * .78, y - r * .78, r * 1.56, r * 1.56); c.globalAlpha = 1; }
+function mapIco(c, name, x, y, r, ring, alpha) { MAPI.draw(c, name, x, y, r, alpha); }
 const POI_IC = { incidente: '!', campeggio: '⛺', pozzo: '💧', frutteto: '🍎', campi: '🌾', torre: 'T', elicottero: '✈', chiesa: '✝', cadavere: '☠', antenna: 'A', autofumo: '!', pontile: '⚓' };
 const POI_SMOKE = { elicottero: 1, incidente: 1, autofumo: 1 };
 const POI_GRAF = { pozzo: 'ACQUA PULITA', campeggio: 'CAMPO - SCORTE', frutteto: 'FRUTTA', elicottero: 'ELICOTTERO! ARMI', torre: 'TORRE: SI VEDE TUTTO', chiesa: 'RIFUGIO IN CHIESA', antenna: 'ANTENNA', campi: 'CAMPI: NASCONDETEVI NEL MAIS', pontile: 'BARCA AL LAGO' };
