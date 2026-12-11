@@ -65,7 +65,7 @@ const STORY = [
   { id: 'gente', title: 'Capitolo 3 · La tua gente', intro: 'Per sfidare la Rocca ti serve una comunità tua.',
     obj: [
       { t: 'Recluta 2 compagni', chk: () => followers().length >= 2 || SF().recr2, cnt: () => Math.min(2, followers().length) + '/2' },
-      { t: 'Costruisci 6 muri o porte', chk: () => cntB('muro') + cntB('porta') >= 6, cnt: () => Math.min(6, cntB('muro') + cntB('porta')) + '/6' },
+      { t: 'Costruisci 6 muri o porte', chk: () => cntB('muro') + cntB('porta') + cntB('murop') + cntB('finestra') + cntB('portaf') >= 6, cnt: () => Math.min(6, cntB('muro') + cntB('porta') + cntB('murop') + cntB('finestra') + cntB('portaf')) + '/6' },
       { t: 'Costruisci una cassa', chk: () => cntB('cassa') > 0 },
       { t: 'Costruisci 2 letti', chk: () => cntB('letto') >= 2, cnt: () => Math.min(2, cntB('letto')) + '/2' }],
     reward: { xp: 90, items: [['metallo', 4], ['chiodi', 10]] },

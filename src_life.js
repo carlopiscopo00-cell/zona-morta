@@ -16,7 +16,7 @@ function wxTick(dt) {
   S.rainI = lerp(S.rainI || 0, W.rain || 0, k); S.fogI = lerp(S.fogI || 0, W.fog ? 1 : 0, Math.min(1, dt * .15)); S.cloudI = lerp(S.cloudI || 0, W.cl || 0, k);
   // pioggia attorno al giocatore
   const p = G.p, ri = S.inside ? 0 : Math.min(1, S.rainI), n = Math.floor(RAIN_N * Math.min(1, S.rainI / 1.6 + .2));
-  rainM.visible = ri > .03; rainM.material.opacity = .45 * ri;
+  rainM.visible = ri > .03 && !S.cave; rainM.material.opacity = .45 * ri;
   if (rainM.visible) {
     const wx2 = .25 + (W.storm ? .5 : 0);
     for (let i = 0; i < RAIN_N; i++) {

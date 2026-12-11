@@ -12,7 +12,7 @@ function favorOffer(n) {
 function favorStart(n, k) {
   const p = G.p; let x = 0, z = 0;
   for (let t = 0; t < 40; t++) { const a = RND() * 6.28, d = 45 + RND() * 35; x = n.x + Math.cos(a) * d; z = n.z + Math.sin(a) * d; if (!houseAt(x, z) && !inRocca(x, z) && !blockedAt(x, z, 3) && Math.hypot(x - p.x, z - p.z) > 30) break; }
-  G.fav = { id: n.id, name: n.name, k, x, z, hx: n.hx ?? n.x, hz: n.hz ?? n.z, got: 0 }; toast('📍 Favore per ' + n.name + ': segui la stella', '#ffd36a'); questLine(); save();
+  G.fav = { id: n.id, name: n.name, k, x, z, hx: n.hx ?? n.x, hz: n.hz ?? n.z, got: 0, nd: { type: n.type, kind: n.kind, weapon: n.weapon } }; toast('📍 Favore per ' + n.name + ': segui la stella', '#ffd36a'); questLine(); save();
 }
 function favorDone(n) {
   const fv = G.fav; G.fav = null; favorClear(); mem(n).favOk = 1;
@@ -26,6 +26,8 @@ function favorTick(dt) {
   const p = G.p, d = Math.hypot(f.x - p.x, f.z - p.z);
   if (!FAVS && d < 110 && !f.got) favorBuild(f);
   if (FAVS && d > 150) favorClear();
+  // chi ti ha chiesto il favore ti aspetta dove l'hai lasciato: se il mondo l'ha tolto, lo rimettiamo lì
+  if (Math.hypot(f.hx - p.x, f.hz - p.z) < 45 && !npcs.some(q => q.id === f.id)) { delete G.npcGone[f.id]; const q = spawnNpc(Object.assign({ id: f.id, chunk: 'fav', type: 'civ', name: f.name, x: f.hx, z: f.hz, hx: f.hx, hz: f.hz }, f.nd || {})); if (q) q.favKeep = 1; }
   if (FAVS && !f.got && G.cont[FAVS.bag.c.id] && FAVS.opened) { f.got = 1; toast('✔ Hai recuperato le cose di ' + f.name + ': torna da lui', '#9fe36a'); questLine(); save(); }
 }
 function favorBuild(f) {

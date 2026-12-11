@@ -57,6 +57,10 @@ const art = k => ({ incidente: 'un ', campeggio: 'un ', pozzo: 'un ', frutteto: 
 /* ================= COMPAGNI: ti seguono, combattono, portano roba ================= */
 const MAXF = 2;
 const bagT = n => 'fb' + n.id, bagP = n => 'fp' + n.id;
+// uno zaino a terra (segnato sulla mappa) con dentro le cose: niente va mai perso
+function dropBag(x, z, items) { items = (items || []).filter(s => s && s.n > 0); if (!items.length) return null; const id = 'zaino' + (G.cid = (G.cid || 0) + 1); G.cont[id] = items; (G.ev = G.ev || []).push({ id, kind: 'start', x, z, t0: G.t, reward: 1, bag: 1 }); return id; }
+// rimette nello zaino del giocatore le cose di un compagno; quello che non entra finisce in uno zaino a terra
+function giveBackBags(n) { const over = []; for (const k of [bagT(n), bagP(n)]) { for (const s of G.cont[k] || []) if (s) { const left = addTo(G.inv, s.id, s.n, capacity()); if (left) over.push(Object.assign({}, s, { n: left })); } delete G.cont[k]; } if (over.length) { dropBag(G.p.x, G.p.z, over); toast('Zaino pieno: il resto è in uno zaino a terra', '#ffb48a'); } }
 const capT = n => bio(n).job.k === 'muratore' ? 8 : 6;
 function joinParty(n, gift) {
   n.follow = true; n.mode = 'follow'; n.sit = false; n.roam = 0; n.free = 0; n.travel = null; n.mor = 70; n.miss = 0;
@@ -91,7 +95,7 @@ function followerMenu(n, msg) {
     ['🍞 Scorte e arma', () => { dlgClose(); openContainer({ id: bagP(n), k: 'fpers', x: n.x, z: n.z, title: 'Scorte di ' + n.name }, 5); }],
     ...(hurt && hasB ? [['🩹 Curalo', () => { const k = count('bende') ? 'bende' : 'medkit'; take(k, 1); n.hp = Math.min(n.max || 80, n.hp + (k === 'bende' ? 30 : 75)); SFX.pickup(); saveFollowers(); followerMenu(n, 'Grazie. Va molto meglio.'); }]] : []),
     [n.mode === 'follow' ? '✋ Aspetta qui' : '👣 Seguimi', () => { if (n.mode === 'follow') { n.mode = 'wait'; n.wx = n.x; n.wz = n.z; } else n.mode = 'follow'; saveFollowers(); dlgClose(); }],
-    ['Lascia il gruppo', () => { n.follow = false; n.betrayT = null; n.hx = n.x; n.hz = n.z; n.roam = 1; for (const s of G.cont[bagT(n)] || []) if (s) addTo(G.inv, s.id, s.n, capacity()); delete G.cont[bagT(n)]; saveFollowers(); dlgClose(); toast(n.name + ' se ne va per la sua strada', '#c9c0aa'); }, 'red'],
+    ...(n.lia ? [] : [['Lascia il gruppo', () => { n.follow = false; n.betrayT = null; n.hx = n.x; n.hz = n.z; n.roam = 1; giveBackBags(n); saveFollowers(); dlgClose(); toast(n.name + ' se ne va per la sua strada', '#c9c0aa'); }, 'red']]),
     ['Chiudi', dlgClose]
   ]);
 }
@@ -123,7 +127,7 @@ function partyTick(dt) {
       if (meal === 's') { const w = P2.find(s => s && s.id === 'acqua'); if (w) { w.n--; if (!w.n) P2.splice(P2.indexOf(w), 1); } else ate = false; }
       if (ate) { n.miss = 0; n.mor = Math.min(100, (n.mor ?? 70) + 8); floater(n.x, 2.4, n.z, 'mangia', '#c9c0aa'); }
       else { n.miss = (n.miss || 0) + 1; n.mor = Math.max(0, (n.mor ?? 70) - 25); toast(`${n.name} ha fame${meal === 's' ? ' e sete' : ''}: mettigli cibo${meal === 's' ? ' e acqua' : ''} nello zaino personale`, '#ffb48a');
-        if (n.miss >= 3) { if (n.betrayT != null) betray(n); else { n.follow = false; n.hx = n.x; n.hz = n.z; n.roam = 1; toast(`${n.name} se n'è andato: non poteva più aspettare`, '#ff6a5a'); } saveFollowers(); continue; } }
+        if (n.miss >= 3) { if (n.betrayT != null) betray(n); else { n.follow = false; n.hx = n.x; n.hz = n.z; n.roam = 1; const it = []; for (const k of [bagT(n), bagP(n)]) { for (const s of G.cont[k] || []) if (s) it.push(s); delete G.cont[k]; } dropBag(n.x, n.z, it); toast(`${n.name} se n'è andato: non poteva più aspettare${it.length ? '. Ha lasciato a terra le tue cose' : ''}`, '#ff6a5a'); } saveFollowers(); continue; } }
       saveFollowers();
     }
     // perk

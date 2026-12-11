@@ -47,6 +47,7 @@
     benzina: ['fuel', '#d23b2f', 'Distributore'], officina: ['wrench', '#5a6b7a', 'Officina'], motel: ['bed', '#7a4fb0', 'Motel'], bunker: ['bunker', '#4a4a4a', 'Bunker'],
     cassaV: ['crateG', '#efe6d2', 'Cassa verde'], cassaR: ['crateR', '#efe6d2', 'Cassa rossa'], auto: ['car', '#3d8a95', 'Auto da frugare'], ambulanza: ['ambulance', '#d6302a', 'Ambulanza'],
     obiettivo: ['goal', '#f2a805', 'Obiettivo'],
+    letto: ['bed', '#2f8f8a', 'Il tuo letto'],
     incidente: ['boom', '#e07b24', 'Incidente'], campeggio: ['tent', '#c9772f', 'Campeggio'], pozzo: ['drop', '#2f8fc9', 'Pozzo'], frutteto: ['apple', '#c0392b', 'Frutteto'], campi: ['barn', '#b59a2a', 'Campi'],
     torre: ['tower', '#6a5a4a', 'Torre'], elicottero: ['heli', '#556b2f', 'Elicottero caduto'], chiesa: ['church', '#8a6fb0', 'Chiesa'], cadavere: ['skull', '#5a5048', 'Cadavere'],
     antenna: ['antenna', '#4f6f8f', 'Antenna'], autofumo: ['fire', '#b8401f', 'Auto in fiamme'], pontile: ['anchor', '#2f6f9f', 'Pontile'], ignoto: ['question', '#777', '?'],

@@ -104,7 +104,7 @@ function liaBite() {
     ['Lia', 'Sono felice di averti incontrato. Anche solo per un giorno.', 4],
     ['', 'Lia chiude gli occhi. Le togli il braccialetto di cuoio e la seppellisci sotto un albero.', 4.5]
   ], () => {
-    const gx = n.x, gz = n.z; removeNpc(n); saveFollowers(); SF().liaDead = 1; SF().liaGrave = { x: gx, z: gz }; S.liaEv = null; liaGrave();
+    const gx = n.x, gz = n.z, it = []; for (const k of [bagT(n), bagP(n)]) { for (const s of G.cont[k] || []) if (s) it.push(s); delete G.cont[k]; } if (dropBag(gx + 1, gz + .5, it)) toast('Le cose che portava Lia sono nel suo zaino, accanto alla tomba', '#ffc4d6'); removeNpc(n); saveFollowers(); SF().liaDead = 1; SF().liaGrave = { x: gx, z: gz }; S.liaEv = null; liaGrave();
     addItem('braccialetto', 1); toast('Hai il braccialetto di Lia', '#ffc4d6'); save();
   }, n);
 }
