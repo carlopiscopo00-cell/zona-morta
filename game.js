@@ -371,7 +371,7 @@ const PROP_EXTRA = ['painted_wooden_cabinet', 'vintage_wooden_drawer_01', 'paint
 const PROP_FOR = { libreria: ['wooden_bookshelf_worn'], comodino: ['painted_wooden_nightstand', 'vintage_wooden_drawer_01'], tavolo: ['round_wooden_table_01', 'painted_wooden_table'], divano: ['Sofa_01', 'sofa_02'], scaffale: ['steel_frame_shelves_01', 'steel_frame_shelves_02'], credenza: ['painted_wooden_cabinet'], tv: ['Television_01'] };
 const Q_PROPS = ['q_Barrel', 'q_Chest', 'q_Chest_Special', 'q_CinderBlock', 'q_Container_Green', 'q_Container_Red', 'q_Couch', 'q_FireHydrant', 'q_Pallet', 'q_Pallet_Broken', 'q_Pipes', 'q_PlasticBarrier', 'q_StreetLights', 'q_TownSign', 'q_TrafficBarrier_1', 'q_TrafficBarrier_2', 'q_TrafficCone_1', 'q_TrafficCone_2', 'q_TrafficLight_1', 'q_TrashBag_1', 'q_TrashBag_2', 'q_WaterTower', 'q_Wheels_Stack', 'q_Vehicle_Pickup', 'q_Vehicle_Pickup_Armored', 'q_Vehicle_Sports', 'q_Vehicle_Sports_Armored', 'q_Vehicle_Truck', 'q_Vehicle_Truck_Armored'];
 if (TOON) { for (const k in PROP_FOR) PROP_FOR[k] = []; PROP_LIST.length = 0; PROP_EXTRA.length = 0; PROP_EXTRA.push(...Q_PROPS, 'ar_car', 'ar_electric_pole_1', 'ar_road_barrier', 'ar_wooden_spike_barricade', 'ar_tire', 'ar_barrel', 'ar_pallet_cluster_1', 'ar_metal_board_1', 'ar_metal_board_3', 'ar_jerry_can_with_nozzle', 'ar_sleeping_bag'); }
-const propURL = n => n.startsWith('b_') ? 'assets/b/' + n.slice(2) + '.json' : n.startsWith('t_') ? 'assets/t/' + n.slice(2) + '.json' : n.startsWith('k_') ? 'assets/k/' + n.slice(2) + '.json' : n.startsWith('q_') ? 'assets/q/' + n.slice(2) + '.json' : n.startsWith('n_') ? 'assets/n/' + n.slice(2) + '.json' : 'assets/props/' + n + '.json';
+const propURL = n => n.startsWith('dk_') ? 'assets/dk/' + n.slice(3) + '.json' : n.startsWith('ck_') ? 'assets/ck/' + n.slice(3) + '.json' : n.startsWith('b_') ? 'assets/b/' + n.slice(2) + '.json' : n.startsWith('t_') ? 'assets/t/' + n.slice(2) + '.json' : n.startsWith('k_') ? 'assets/k/' + n.slice(2) + '.json' : n.startsWith('q_') ? 'assets/q/' + n.slice(2) + '.json' : n.startsWith('n_') ? 'assets/n/' + n.slice(2) + '.json' : 'assets/props/' + n + '.json';
 const N_CARS = ['n_car_NormalCar1', 'n_car_NormalCar2', 'n_car_SUV', 'n_car_SportsCar', 'n_car_SportsCar2', 'n_car_Taxi', 'n_car_Cop'];
 const N_FARM = ['n_farm_Barn', 'n_farm_BigBarn', 'n_farm_SmallBarn', 'n_farm_OpenBarn', 'n_farm_Silo', 'n_farm_Silo_House', 'n_farm_Windmill', 'n_farm_TowerWindmill', 'n_farm_Well', 'n_farm_WaterTower', 'n_farm_ChickenCoop', 'n_farm_Fence'];
 if (TOON) PROP_EXTRA.push(...N_CARS, ...N_FARM);
@@ -382,6 +382,9 @@ if (TOON) PROP_EXTRA.push(...T_PROPS, ...K_PROPS);
 /* attrezzi KayKit (CC0): solo decorazione di banco, fornace e bandiera della comunità */
 const B_PROPS = ['b_anvil', 'b_grindstone', 'b_lantern', 'b_bucket_metal', 'b_rope_bundle_A', 'b_saw', 'b_hammer', 'b_wrench_A', 'b_tongs', 'b_map_rolled', 'b_journal_closed', 'b_blueprint_stacked'];
 PROP_EXTRA.push(...B_PROPS);
+/* pezzi dei dungeon (Kenney Modular Dungeon Kit e Modular Cave Kit, CC0): corridoi da 4 m come le caselle delle grotte */
+const KIT_PIECES = ['corridor', 'corridor-end', 'corridor-corner', 'corridor-junction', 'corridor-intersection', 'gate-metal-bars'];
+PROP_EXTRA.push(...KIT_PIECES.map(n => 'dk_' + n), ...KIT_PIECES.filter(n => n !== 'gate-metal-bars').map(n => 'ck_' + n));
 const BUILD_DECOR = { banco: [['b_saw', .62, -.45, .98, .1, .3], ['b_hammer', .34, .3, .98, .18, 1.2], ['b_wrench_A', .26, .62, .98, -.05, -.4], ['b_blueprint_stacked', .5, .05, .98, -.22, .1], ['b_grindstone', .7, 1.35, 0, .1, 1.57]],
   fornace: [['b_anvil', .62, 1.15, 0, .15, .4], ['b_tongs', .4, 1.12, .52, .1, 1.1], ['b_bucket_metal', .38, -1.05, 0, .3, 0]],
   bandiera: [['b_lantern', .32, .45, 0, .35, 0], ['b_map_rolled', .42, -.5, 0, .3, .8], ['b_journal_closed', .3, -.3, 0, .55, .3]],
@@ -2887,7 +2890,7 @@ function light(t) {
   scene.background = cBg; scene.fog.color.copy(cBg).convertSRGBToLinear(); const fk = VR > 1 ? 1.5 : 1; scene.fog.near = lerp(26, 14, nightW) * fk; scene.fog.far = lerp(64, 42, nightW) * fk;
   hemi.color.copy(cSky); hemi.groundColor.copy(cGr); hemi.intensity = lerp(lerp(A.hi, B.hi, duskW), C.hi, nightW);
   if (S.inside && !S.drive) { scene.background = BLACKC; scene.fog.color.setRGB(0, 0, 0); scene.fog.near = 40; scene.fog.far = 90; }
-  if (S.cave) { scene.background = BLACKC; scene.fog.color.setRGB(0, 0, 0); scene.fog.near = 7; scene.fog.far = 24; hemi.intensity = .32; hemi.color.setRGB(.55, .5, .45); hemi.groundColor.setRGB(.1, .08, .06); }
+  if (S.cave) { scene.background = BLACKC; const TF = S.cave.theme && S.cave.theme.fog; if (TF) scene.fog.color.setRGB(TF[0], TF[1], TF[2]); else scene.fog.color.setRGB(0, 0, 0); scene.fog.near = 7; scene.fog.far = 24; hemi.intensity = .32; hemi.color.setRGB(.55, .5, .45); hemi.groundColor.setRGB(.1, .08, .06); }
   sun.color.copy(cSun); sun.intensity = lerp(lerp(A.si, B.si, duskW), C.si, nightW); ren.toneMappingExposure = lerp(lerp(A.exp, B.exp, duskW), C.exp, nightW);
   if (S.cave) { sun.intensity = .06; ren.toneMappingExposure = Math.max(ren.toneMappingExposure, .95); }
   const p = G.p, sa = ph / CYC * 6.28, sh = lerp(26, 12, duskW);
@@ -5095,13 +5098,14 @@ function buildCave(id, lvl = 1) {
     for (let k = 0; k < 3; k++) { const v = (R() * 26) | 0, rr = 1.5 + R() * .8; b.add('vm', part(new T.DodecahedronGeometry(rr, 0), `rgb(${62 + v},${56 + v},${50 + v})`, x + (R() - .5) * 1.6, rr * .25, z + (R() - .5) * 1.6, R() * .3, R() * 6, R() * .3, 1.2, .85 + R() * .35, 1.2)); } }
   // massi e stalagmiti nelle gallerie, solo decorazione
   for (const [i, j] of ch.caveCells) { if (R() < .35) { const [x, z] = cpos(i, j), v = (R() * 20) | 0; b.add('vm', part(new T.ConeGeometry(.25 + R() * .2, .8 + R() * .9, 5), `rgb(${90 + v},${84 + v},${74 + v})`, x + (R() - .5) * 2.6, .5, z + (R() - .5) * 2.6)); } }
-  ch.group.add(bucketGroup(b, ch));
+  const DTc = DTHEME[id]; const walls = bucketGroup(b, ch); ch.group.add(walls); if (DTc && buildKitDungeon(ch, L, DTc, cpos, isO, R)) walls.visible = false;
   // torce alle pareti
   const cells = ch.caveCells.slice().sort(() => R() - .5);
   for (const [i, j] of cells.slice(0, lvl > 1 ? 4 : 6)) { const [x, z] = cpos(i, j); caveTorch(ch, x + (R() - .5) * 1.5, z + (R() - .5) * 1.5); }
   // casse: rosse rare e verdi grandi, lontano dall'ingresso
   const far = ch.caveCells.filter(([i, j]) => Math.abs(i - L.start[0]) + Math.abs(j - L.start[1]) > 3).sort(() => R() - .5);
   far.slice(0, lvl > 1 ? 5 : 4).forEach(([i, j], n) => { const [x, z] = cpos(i, j), cid = pre + '/c' + n, red = n < (lvl > 1 ? 4 : 3), px = x + (R() - .5) * 1.2, pz = z + (R() - .5) * 1.2; ch.conts.push({ id: cid, k: red ? 'cave' : 'cg', x: px, z: pz, ix: px, iz: pz, crate: placeCrate(ch.group, px, pz, R() * 6, red ? 'r' : 'g', cid) }); ch.col.push({ t: 'c', x: px, z: pz, r: .45 }); });
+  if (ch.theme && ch.theme.loot) { const [i, j] = far[far.length - 1] || L.start, [x, z] = cpos(i, j), cid = pre + '/t', px = x + .8, pz = z + .8; ch.conts.push({ id: cid, k: ch.theme.loot, x: px, z: pz, ix: px, iz: pz, crate: placeCrate(ch.group, px, pz, R() * 6, 'r', cid) }); ch.col.push({ t: 'c', x: px, z: pz, r: .45 }); }
   // vene di ferro: si scavano col piccone
   far.slice(lvl > 1 ? 5 : 4, lvl > 1 ? 11 : 8).forEach(([i, j], n) => { const [x, z] = cpos(i, j), oid = pre + '/o' + n; if (G.taken[oid] != null && G.t - G.taken[oid] < CYC * 3) return; const px = x + (R() - .5) * 1.4, pz = z + (R() - .5) * 1.4, g2 = oreMesh(); g2.position.set(px, 0, pz); g2.rotation.y = R() * 6; ch.group.add(g2); const it = { k: 'ore', x: px, z: pz, r: .7, id: oid, hp: 3, mesh: g2 }; ch.ints.push(it); ch.col.push({ t: 'c', x: px, z: pz, r: .65, ore: it }); });
   const [sx, sz] = cpos(L.start[0], L.start[1]); ch.caveStart = { x: sx, z: sz };
@@ -5114,6 +5118,62 @@ function buildCave(id, lvl = 1) {
   { const g2 = new T.Mesh(new T.PlaneGeometry(1.6, 2.6), new T.MeshBasicMaterial({ color: '#d8e8f0', transparent: true, opacity: .55, depthWrite: false })); g2.position.set(sx - 1.95, 1.3, sz); g2.rotation.y = PI / 2; ch.group.add(g2); ch.disp.push(g2.geometry); }
   ch.far = far;
   return ch;
+}
+/* ================= DUNGEON A TEMA =================
+   stessa pianta delle grotte (caselle da 4 m), ma con i corridoi del kit, un colore per posto, arredi e una cassa a tema */
+const DTHEME = {
+  dg1: { kit: 'dk', tint: '#a4a8aa', fog: [.05, .06, .07], deco: ['q_Pipes', 'ar_barrel', 't_ExplodingBarrel', 'gen'], loot: 'ferramenta', txt: 'Le gallerie di servizio della diga: cemento, tubi e acqua che gocciola.' },
+  dg2: { kit: 'dk', tint: '#eef0ee', fog: [.07, .08, .08], deco: ['bedH', 'bedH', 'shelfM', 'q_TrashBag_1'], loot: 'farmacia', txt: 'Corsie dell\'ospedale. Le barelle sono ancora rifatte.' },
+  dg3: { kit: 'dk', tint: '#e6d8c0', fog: [.07, .06, .05], deco: ['shelfM', 'shelfM', 'q_PlasticBarrier', 'q_TrashBag_2', 'q_Couch'], loot: 'super', txt: 'Il magazzino sotto il centro commerciale. Scaffali rovesciati ovunque.' },
+  dg4: { kit: 'dk', tint: '#9a7a62', fog: [.06, .05, .04], deco: ['ar_barrel', 'q_Container_Red', 'b_rope_bundle_A', 'q_Pallet'], loot: 'benzina', txt: 'La stiva della nave arenata. Il metallo geme a ogni onda.' },
+  dg5: { kit: 'dk', tint: '#dfe8ee', fog: [.04, .07, .06], deco: ['deskL', 'deskL', 'shelfM', 't_Container_Small'], loot: 'farmacia', txt: 'Laboratorio Kronos. Luci al neon, provette rotte… e qualcosa che si muove nelle vasche.' },
+  dg6: { kit: 'dk', stone: 1, tint: '#9c9c98', fog: [.05, .05, .05], deco: ['bars', 'bars', 'bench', 'ar_sleeping_bag'], loot: 'polizia', txt: 'Il braccio di massima sicurezza della prigione di Valcupa.' },
+  dg7: { kit: 'ck', tint: '#a89482', fog: [.06, .04, .02], deco: ['rails', 'q_Pallet', 'b_bucket_metal', 'b_lantern'], loot: 'ferramenta', ore: 2, txt: 'La Miniera del Lupo. Le vene di ferro qui sono ricche.' },
+  dg8: { kit: 'dk', tint: '#8a9270', fog: [.04, .05, .03], deco: ['t_SackTrench_Small', 'q_Container_Green', 't_GasCan', 'ar_barrel'], loot: 'militare', txt: 'Bunker della Base Echo. Porte blindate e armadietti dell\'esercito.' },
+  dg9: { kit: 'dk', stone: 1, tint: '#8a6a4a', fog: [.04, .05, .03], deco: ['q_Couch', 'bench', 'table', 'b_journal_closed'], loot: 'credenza', txt: 'Le cantine della villa nella palude. Odore di muffa e di qualcos\'altro.' },
+  dg10: { kit: 'ck', tint: '#a4a4a8', fog: [.04, .04, .05], deco: ['rails', 'q_TrafficCone_1', 'ar_tire', 't_Debris_Pile'], loot: 'auto', txt: 'La galleria ferroviaria. Un treno è fermo qui da mesi.' },
+  dg11: { kit: 'dk', tint: '#d8d0c0', fog: [.05, .06, .08], deco: ['b_rope_bundle_A', 'b_lantern', 'ar_barrel'], loot: 'barca', txt: 'Le scale a chiocciola del faro, giù fino alla scogliera.' },
+  dg12: { kit: 'dk', stone: 1, tint: '#b0705a', fog: [.06, .03, .03], deco: ['wineB', 'wineB', 'table', 'b_bucket_metal'], loot: 'frigo', txt: 'La cantina dei vigneti. Botti a perdita d\'occhio.' },
+  dg13: { kit: 'dk', tint: '#76767a', fog: [.05, .04, .04], deco: ['ar_tire', 'q_Wheels_Stack', 't_GasCan', 'carS'], loot: 'benzina', txt: 'I box sotto l\'autodromo. È qui che i Corvi nascondono le auto.' },
+  dg14: { kit: 'dk', stone: 1, tint: '#76668a', fog: [.04, .02, .05], deco: ['pew', 'pew', 'candle', 'candle'], loot: 'chiesa', txt: 'La cripta della Cattedrale della Cenere. Candele accese: qualcuno è stato qui da poco.' },
+  dg15: { kit: 'dk', tint: '#a88058', fog: [.06, .07, .08], deco: ['bench', 'table', 'b_lantern', 'ar_sleeping_bag'], loot: 'campeggio', txt: 'I sotterranei della stazione sciistica. Fa un freddo cane.' },
+  dg16: { kit: 'dk', tint: '#7a8088', fog: [.03, .05, .06], deco: ['gen', 'gen', 'q_Pipes', 't_ExplodingBarrel'], loot: 'ferramenta', txt: 'La sala turbine della centrale elettrica. Le macchine ronzano ancora.' } };
+const KIT_BASE = { corridor: [[1, 0], [-1, 0]], 'corridor-end': [[1, 0]], 'corridor-corner': [[1, 0], [0, -1]], 'corridor-junction': [[0, -1], [1, 0], [-1, 0]], 'corridor-intersection': [[1, 0], [-1, 0], [0, 1], [0, -1]] };
+const rotD = ([x, z], k) => { let a = x, b = z; for (let i = 0; i < k; i++) [a, b] = [b, -a]; return [Math.round(a), Math.round(b)]; };
+function kitPiece(open) { const want = open.map(d => d.join()).sort().join('|'); for (const n in KIT_BASE) for (let k = 0; k < 4; k++) { const got = KIT_BASE[n].map(d => rotD(d, k).join()).sort().join('|'); if (got === want) return [n, k]; } return ['corridor-intersection', 0]; }
+const KIT_MATS = {};
+function kitMat(src, tint, flat) { const k = src.uuid + tint + (flat ? 'f' : ''); if (!KIT_MATS[k]) { const m = src.clone(); m.color = new T.Color(tint); if (flat) m.map = null; KIT_MATS[k] = m; } return KIT_MATS[k]; }
+function decoProc(n, b, x, z, ry, R) {
+  const P = (geo, c, px, py, pz) => { const s2 = Math.sin(ry), c2 = Math.cos(ry); b.add('vm', part(geo, c, x + px * c2 + pz * s2, py, z - px * s2 + pz * c2, 0, ry)); };
+  if (n === 'bedH') { P(Bx(.9, .12, 2), '#8a9096', 0, .55, 0); P(Bx(.85, .18, 1.9), '#f4f4f0', 0, .7, 0); P(Bx(.8, .12, .4), '#dfe8f0', 0, .85, -.7); for (const [a, c] of [[-.4, -.9], [.4, -.9], [-.4, .9], [.4, .9]]) P(Bx(.06, .55, .06), '#6a7076', a, .27, c); return .9; }
+  if (n === 'shelfM') { for (const y of [.1, .7, 1.3, 1.9]) P(Bx(1.8, .05, .55), '#8a9096', 0, y, 0); for (const a of [-.88, .88]) P(Bx(.06, 2.1, .55), '#6a7076', a, 1.05, 0); for (let k = 0; k < 5; k++) P(Bx(.3, .28, .3), ['#c89a5a', '#a87a4a', '#d8c8a0'][k % 3], -.6 + k * .3 + R() * .1, .29 + ((k * 7) % 3) * .6, (R() - .5) * .1); return 1.1; }
+  if (n === 'deskL') { P(Bx(1.8, .08, .8), '#e8ecf0', 0, .9, 0); for (const a of [-.8, .8]) P(Bx(.08, .9, .7), '#9aa4ae', a, .45, 0); for (let k = 0; k < 5; k++) P(Cy(.05, .05, .25, 6), ['#6ad0a0', '#ff6a8a', '#6ab0ff'][k % 3], -.6 + k * .3, 1.06, (R() - .5) * .3); P(Bx(.5, .35, .05), '#2a3a4a', .3, 1.15, -.3); return 1; }
+  if (n === 'bench' || n === 'pew') { const L2 = n === 'pew' ? 2.4 : 1.6; P(Bx(L2, .08, .45), '#7a5a3a', 0, .45, 0); for (const a of [-L2 / 2 + .1, L2 / 2 - .1]) P(Bx(.08, .45, .4), '#5a3e24', a, .22, 0); if (n === 'pew') P(Bx(L2, .5, .06), '#6a4a2a', 0, .8, .22); return L2 / 2; }
+  if (n === 'table') { P(Bx(1.4, .08, .9), '#8a6232', 0, .78, 0); for (const [a, c] of [[-.6, -.35], [.6, -.35], [-.6, .35], [.6, .35]]) P(Bx(.08, .78, .08), '#5a3e24', a, .39, c); return .8; }
+  if (n === 'wineB') { for (const [a, c, y] of [[-.55, 0, .45], [.55, 0, .45], [0, 0, 1.25]]) { const s2 = Math.sin(ry), c2 = Math.cos(ry); b.add('vm', part(Cy(.42, .42, 1.1, 10), '#7a4a28', x + a * c2, y, z - a * s2, PI / 2, ry)); b.add('vm', part(Cy(.44, .44, .08, 10), '#3a3430', x + a * c2, y, z - a * s2, PI / 2, ry)); } return 1.1; }
+  if (n === 'gen') { P(Bx(1.6, 1.3, 1), '#5a6a5a', 0, .65, 0); P(Cy(.35, .35, 1.1, 10), '#6a6e66', 0, 1.45, 0); P(Bx(.3, .3, 1.3), '#c8a040', .6, 1, 0); return 1; }
+  if (n === 'rails') { for (const a of [-.55, .55]) P(Bx(.08, .08, 3.6), '#6a625a', a, .04, 0); for (let k = 0; k < 6; k++) P(Bx(1.5, .06, .2), '#5a4632', 0, .02, -1.5 + k * .6); return 0; }
+  if (n === 'candle') { for (let k = 0; k < 5; k++) P(Cy(.05, .05, .3 + R() * .3, 6), '#ece4d0', (R() - .5) * .6, .2, (R() - .5) * .6); return .4; }
+  if (n === 'carS') return -1;
+  return null;
+}
+function buildKitDungeon(ch, L, DT, cpos, isO, R) {
+  const kit = DT.kit; if (!PROPS[kit + '_corridor']) return false;
+  ch.group.children.filter(o => o.isMesh && o.geometry && o.geometry.type === 'PlaneGeometry').forEach(o => { o.position.y = -.04; o.material = o.material.clone(); o.material.color = new T.Color(DT.tint).multiplyScalar(.45); o.material.map = null; });
+  for (const [i, j] of ch.caveCells) { const open = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, c]) => isO(i + a, j + c)); if (!open.length) continue; const [n, k] = kitPiece(open), pm = propInst(kit + '_' + n, 4); if (!pm) continue; const [x, z] = cpos(i, j);
+    pm.position.set(x, 0, z); pm.rotation.y = k * PI / 2; pm.scale.y = .58; pm.traverse(o => { if (o.isMesh) { o.material = kitMat(o.material, DT.tint, DT.kit === 'dk' && !DT.stone); o.receiveShadow = true; } }); ch.group.add(pm); }
+  // le pareti del kit sono dentro la casella: le collisioni si allargano un po'
+  for (const c of ch.col) if (c.t === 'b' && c.hw === CELL / 2) { c.hw += .35; c.hd += .35; }
+  // arredi a tema contro le pareti, lontano dall'ingresso
+  const b = buckets(), spots = ch.caveCells.filter(([i, j]) => Math.abs(i - L.start[0]) + Math.abs(j - L.start[1]) > 1).sort(() => R() - .5);
+  let used = 0; for (const [i, j] of spots) { if (used >= 10) break; const walls = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, c]) => !isO(i + a, j + c)); if (!walls.length) continue; const [wa, wc] = walls[(R() * walls.length) | 0], [x0, z0] = cpos(i, j), x = x0 + wa * 1.05, z = z0 + wc * 1.05, ry = Math.atan2(-wa, -wc);
+    const name = DT.deco[used % DT.deco.length]; used++;
+    if (name === 'bars') { if (PROPS['dk_gate-metal-bars']) { const g = propInst('dk_gate-metal-bars', 4); g.position.set(x0 + wa * 1.6, 0, z0 + wc * 1.6); g.rotation.y = wa ? PI / 2 : 0; g.scale.y = .58; ch.group.add(g); } continue; }
+    const pr = decoProc(name, b, x, z, ry, R); if (pr === -1) { const cn = N_CARS.filter(k2 => PROPS[k2]); if (cn.length) { const g = propInst(cn[(R() * cn.length) | 0], 3.6); g.position.set(x0, 0, z0); g.rotation.y = wa ? 0 : PI / 2; ch.group.add(g); ch.col.push({ t: 'b', x: x0, z: z0, hw: wa ? 2 : 1, hd: wa ? 1 : 2 }); } continue; }
+    if (pr != null) { if (pr > 0) ch.col.push({ t: 'c', x, z, r: Math.min(.9, pr) }); continue; }
+    if (PROPS[name]) { const g = propInst(name, name.startsWith('b_') ? .5 : 1.4); g.position.set(x, 0, z); g.rotation.y = ry; g.traverse(o => { if (o.isMesh) o.castShadow = true; }); ch.group.add(g); if (!name.startsWith('b_')) ch.col.push({ t: 'c', x, z, r: .6 }); } }
+  ch.group.add(bucketGroup(b, ch));
+  ch.theme = DT; return true;
 }
 const ORE_GEO = (() => { const P = [part(new T.DodecahedronGeometry(.75, 0), '#5e5850', 0, .5, 0, .3, .2, 0, 1.2, .9, 1)]; for (let k = 0; k < 7; k++) { const a = k * .9; P.push(part(new T.DodecahedronGeometry(.13, 0), k % 2 ? '#d88a4a' : '#c9b8a0', Math.cos(a) * .62, .35 + (k % 3) * .22, Math.sin(a) * .55)); } return merge(P); })();
 const oreMesh = () => { const m = new T.Mesh(ORE_GEO, VM); m.castShadow = true; return m; };
@@ -5132,7 +5192,7 @@ function enterCave(it, lvl = 1, back) {
   // zombie nelle sale lontane, uno grosso in fondo
   const cand = ch.far.slice(0, 8); cand.forEach(([i, j], n) => { const x = ch.ox - CS / 2 + CELL / 2 + i * CELL, z = ch.oz - CS / 2 + CELL / 2 + j * CELL; spawnZombie(x + (RND() - .5), z + (RND() - .5), 'idle', n === 0 || (lvl > 1 && n === 4) ? 'brute' : n % 3 === 1 ? 'crawler' : 'normal'); });
   if (lvl > 1) { const ex = ch.far.slice(8, 11); ex.forEach(([i, j]) => spawnZombie(ch.ox - CS / 2 + CELL / 2 + i * CELL, ch.oz - CS / 2 + CELL / 2 + j * CELL, 'idle', 'normal')); }
-  const DG = ATLAS.DUNG.find(d => d.id === it.id); if (DG) { const ex = ch.far.slice(11, 11 + DG.st * 2); ex.forEach(([i, j], n) => spawnZombie(ch.ox - CS / 2 + CELL / 2 + i * CELL, ch.oz - CS / 2 + CELL / 2 + j * CELL, 'idle', DG.st >= 4 && n === 0 ? 'brute' : 'normal')); G.dgV = G.dgV || {}; if (!G.dgV[DG.id] && lvl === 1) { G.dgV[DG.id] = 1; gainXP(15 * DG.st, G.p.x, G.p.z); } toast('💀 ' + DG.n + ' ' + '★'.repeat(DG.st) + (lvl > 1 ? ' · livello 2' : ''), '#ff8a6a'); save(); return; }
+  const DG = ATLAS.DUNG.find(d => d.id === it.id); if (DG) { const ex = ch.far.slice(11, 11 + DG.st * 2); ex.forEach(([i, j], n) => spawnZombie(ch.ox - CS / 2 + CELL / 2 + i * CELL, ch.oz - CS / 2 + CELL / 2 + j * CELL, 'idle', DG.st >= 4 && n === 0 ? 'brute' : 'normal')); G.dgV = G.dgV || {}; if (!G.dgV[DG.id] && lvl === 1) { G.dgV[DG.id] = 1; gainXP(15 * DG.st, G.p.x, G.p.z); } toast('💀 ' + DG.n + ' ' + '★'.repeat(DG.st) + (lvl > 1 ? ' · livello 2' : ''), '#ff8a6a'); if (ch.theme && lvl === 1) setTimeout(() => { if (S.cave === ch) tipNote(ch.theme.txt, '#ffd36a'); }, 1800); save(); return; }
   SFX.door && SFX.door(); toast(lvl > 1 ? 'Livello 2: più buio, più zombie, bottino migliore' : back ? 'Di nuovo al primo livello' : 'Sei sotto terra. Tieni la torcia accesa e non fare rumore.', '#ffd36a');
   if (!G.tipCave) { G.tipCave = 1; tipNote('Grotte: casse rosse rare e vene di ferro da scavare col piccone. L\'uscita è la luce da dove sei entrato.', '#ffd36a'); }
   save();
