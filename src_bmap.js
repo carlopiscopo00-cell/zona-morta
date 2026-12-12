@@ -43,11 +43,12 @@ const BMAP = (() => {
     c.font = `900 ${12 * dp}px system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
     for (const mk of G.marks || []) { const [x, y] = P(mk.x, mk.z); c.fillStyle = '#6ad0ff'; c.beginPath(); c.arc(x, y, 10 * dp, 0, 7); c.fill(); c.fillStyle = '#05202c'; c.fillText(mk.n, x, y + dp); }
     { const [x, y] = P(G.p.x, G.p.z); c.save(); c.translate(x, y); c.rotate(PI - G.p.rot); c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 2 * dp; c.beginPath(); c.moveTo(0, -11 * dp); c.lineTo(8 * dp, 8 * dp); c.lineTo(0, 4 * dp); c.lineTo(-8 * dp, 8 * dp); c.closePath(); c.stroke(); c.fill(); c.restore(); }
+    if (S.bmFocus) { const [x, y] = P(S.bmFocus[0], S.bmFocus[1]); MAPI.draw(c, 'obiettivo', x, y, r * 1.3); }
     c.fillStyle = '#c0392b'; c.beginPath(); c.arc(W / 2, 30 * dp, 13 * dp, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = `900 ${12 * dp}px system-ui,sans-serif`; c.textAlign = 'center'; c.fillText('N', W / 2, 31 * dp);
     const unit = z * 31.25 > 160 * dp ? 100 : z * 31.25 > 40 * dp ? 500 : 1000, mpx = unit / CS * z; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(12 * dp, H - 34 * dp, mpx + 16 * dp, 24 * dp); c.fillStyle = '#f3e7cf'; c.fillRect(20 * dp, H - 20 * dp, mpx, 3 * dp); c.font = `700 ${10 * dp}px system-ui`; c.textAlign = 'left'; c.fillText(unit >= 1000 ? '1 km' : unit + ' m', 20 * dp, H - 27 * dp);
     const PN = ATLAS.placeName(Math.round(G.p.x / CS), Math.round(G.p.z / CS)); box.querySelector('.bmt').innerHTML = (PN.n || 'Mappa') + '<small>' + (PN.sub ? PN.sub + ' · ' : '') + 'colorato: esplorato · grigio: da scoprire</small>';
   }
-  function show() { if (!G) return; open = true; wasP = S.paused; S.paused = true; vx = G.p.x / CS; vz = G.p.z / CS; box.hidden = false; draw(); }
+  function show(fx, fz) { if (!G) return; open = true; wasP = S.paused; S.paused = true; vx = (fx ?? G.p.x) / CS; vz = (fz ?? G.p.z) / CS; S.bmFocus = fx != null ? [fx, fz] : null; if (fx != null) zm = 7; box.hidden = false; draw(); }
   function hide() { open = false; box.hidden = true; S.paused = wasP; }
   const ptr = new Map(); let pd0 = 0, zm0 = zm;
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pd0 = Math.hypot(a[0] - b[0], a[1] - b[1]); zm0 = zm; } });

@@ -3179,11 +3179,12 @@ const BMAP = (() => {
     c.font = `900 ${12 * dp}px system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
     for (const mk of G.marks || []) { const [x, y] = P(mk.x, mk.z); c.fillStyle = '#6ad0ff'; c.beginPath(); c.arc(x, y, 10 * dp, 0, 7); c.fill(); c.fillStyle = '#05202c'; c.fillText(mk.n, x, y + dp); }
     { const [x, y] = P(G.p.x, G.p.z); c.save(); c.translate(x, y); c.rotate(PI - G.p.rot); c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 2 * dp; c.beginPath(); c.moveTo(0, -11 * dp); c.lineTo(8 * dp, 8 * dp); c.lineTo(0, 4 * dp); c.lineTo(-8 * dp, 8 * dp); c.closePath(); c.stroke(); c.fill(); c.restore(); }
+    if (S.bmFocus) { const [x, y] = P(S.bmFocus[0], S.bmFocus[1]); MAPI.draw(c, 'obiettivo', x, y, r * 1.3); }
     c.fillStyle = '#c0392b'; c.beginPath(); c.arc(W / 2, 30 * dp, 13 * dp, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = `900 ${12 * dp}px system-ui,sans-serif`; c.textAlign = 'center'; c.fillText('N', W / 2, 31 * dp);
     const unit = z * 31.25 > 160 * dp ? 100 : z * 31.25 > 40 * dp ? 500 : 1000, mpx = unit / CS * z; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(12 * dp, H - 34 * dp, mpx + 16 * dp, 24 * dp); c.fillStyle = '#f3e7cf'; c.fillRect(20 * dp, H - 20 * dp, mpx, 3 * dp); c.font = `700 ${10 * dp}px system-ui`; c.textAlign = 'left'; c.fillText(unit >= 1000 ? '1 km' : unit + ' m', 20 * dp, H - 27 * dp);
     const PN = ATLAS.placeName(Math.round(G.p.x / CS), Math.round(G.p.z / CS)); box.querySelector('.bmt').innerHTML = (PN.n || 'Mappa') + '<small>' + (PN.sub ? PN.sub + ' · ' : '') + 'colorato: esplorato · grigio: da scoprire</small>';
   }
-  function show() { if (!G) return; open = true; wasP = S.paused; S.paused = true; vx = G.p.x / CS; vz = G.p.z / CS; box.hidden = false; draw(); }
+  function show(fx, fz) { if (!G) return; open = true; wasP = S.paused; S.paused = true; vx = (fx ?? G.p.x) / CS; vz = (fz ?? G.p.z) / CS; S.bmFocus = fx != null ? [fx, fz] : null; if (fx != null) zm = 7; box.hidden = false; draw(); }
   function hide() { open = false; box.hidden = true; S.paused = wasP; }
   const ptr = new Map(); let pd0 = 0, zm0 = zm;
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pd0 = Math.hypot(a[0] - b[0], a[1] - b[1]); zm0 = zm; } });
@@ -4383,7 +4384,7 @@ const TUT = [
 function tutAsk() { if (!G.tut || !G.tut.ask || G.tut.done || G.mode === 'storia' || DLG || S.cineL || (G.intro && !G.intro.done) || S.dead) return; G.tut.ask = 0;
   sysDlg('📖 Primi passi', 'Guida facoltativa', "Vuoi una guida veloce per i primi minuti? Ti indica cosa fare con 5 piccoli obiettivi. Se conosci già il gioco puoi saltarla.", [['✔ Sì, guidami', () => { dlgClose(); questLine(); }], ['Lo so già fare', () => { G.tut.done = 1; dlgClose(); save(); }]]); }
 function tutObj() { if (!G.tut || G.tut.done || G.tut.ask || G.mode === 'storia') return null; while (G.tut.s < TUT.length && TUT[G.tut.s].chk()) { G.tut.s++; if (G.tut.s < TUT.length) { SFX.pickup && SFX.pickup(); toast('✔ Fatto! Prossimo obiettivo: ' + TUT[G.tut.s].t, '#9fe36a'); } } if (G.tut.s >= TUT.length) { G.tut.done = 1; SFX.levelup(); gainXP(30); sysDlg('✔ Sei pronto', 'Primi passi completati', 'Ora sai cavartela da solo. Esplora, trova un riparo sicuro e non farti sorprendere dalla notte.', [['Andiamo', () => dlgClose()]]); save(); return null; } const o = TUT[G.tut.s]; return { t: (G.tut.s + 1) + '/' + TUT.length + ' · ' + o.t, cnt: o.cnt, tgt: o.tgt && (() => (S.tgC && S.tgC.s === G.tut.s && G.t - S.tgC.t < 1 ? S.tgC.v : (S.tgC = { s: G.tut.s, t: G.t, v: o.tgt() }).v)) }; }
-function questLine() { const e = $('quest'); if (!e) return; tutAsk(); const o = favorObj() || storyObj() || tutObj(); const txt = o ? '📖 ' + o.t + (o.cnt ? ' (' + o.cnt() + ')' : '') : ''; if (e.textContent !== txt) e.textContent = txt; e.hidden = !txt; }
+function questLine() { const e = $('quest'); if (!e) return; if (!e.qb) { e.qb = 1; e.style.pointerEvents = 'auto'; e.style.cursor = 'pointer'; e.addEventListener('pointerdown', ev => { ev.stopPropagation(); if (!G || S.paused || DLG) return; SFX.click && SFX.click(); missionPanel(false); }); } stuckTick(); tutAsk(); const o = favorObj() || storyObj() || tutObj(); const txt = o ? '📖 ' + o.t + (o.cnt && o.cnt() ? ' (' + o.cnt() + ')' : '') + ' ›' : ''; if (e.textContent !== txt) e.textContent = txt; e.hidden = !txt; }
 // pagine del registro: in tre luoghi diversi
 function pickPages() {
   const want = ['elicottero', 'campeggio', 'antenna', 'chiesa', 'torre', 'pozzo'], got = [], used = {};
@@ -5175,6 +5176,61 @@ function liaAdvice(o) {
   if (t.startsWith('Sopravvivi')) return 'Stanotte niente eroismi. Una casa con porte e finestre sbarrate è il posto più sicuro; il fuoco scalda, ma la luce li attira. Tieni pronta una torcia.';
   return 'Adesso: ' + t.toLowerCase() + '. Un passo alla volta, la stella ti indica dove andare.';
 }
+/*<hint>*/
+/* ================= MISSIONI: riquadro da toccare e consigli a due livelli ================= */
+const HINTS = {
+  'Passa la notte al fuoco con Lia': ['Quando fa buio, resta vicino al falò: voglio parlarti.', 'Aspetta la sera accanto al tuo falò, oppure prova a dormire nel letto: ti raggiungo al fuoco.'],
+  'Qualcuno bussa: decidi cosa fare': ['Ho un brutto presentimento per stanotte. Tieniti pronto.', 'Succede subito dopo la chiacchierata al fuoco: resta al rifugio col buio e deciderai tu se aprire la porta.'],
+  'Guarda l\'auto di Lia': ['La mia macchina è in un garage di Ripalta, qui vicino.', 'È sulla strada principale di Ripalta, un po\' a ovest del centro. Segui la stella finché la vedi.'],
+  'Trova «La patente» nella scuola guida': ['C\'era un\'autoscuola appena fuori Ripalta, verso ovest. Il libro dovrebbe essere lì.', 'È a ovest di Ripalta, lungo la strada: un edificio con l\'insegna blu. È piena di zombie, ripulisci la zona prima di entrare.'],
+  'Il ragazzo nascosto: decidi cosa fare': ['Dentro l\'autoscuola c\'è qualcuno. Vai a vedere.', 'Entra quando non ci sono più zombie vicini e avvicinati al bancone.'],
+  'Trova una ruota': ['Le ruote si trovano nelle auto abbandonate e nelle officine.', 'Fruga i bagagliai delle auto sulle strade e le officine dei paesi. Le casse rosse le hanno più spesso.'],
+  'Trova una tanica di benzina': ['Distributori e garage: lì trovi la benzina.', 'Cerca nei distributori lungo le strade e nei bagagliai delle auto. Una tanica basta per partire.'],
+  'Il posto di blocco dei Corvi': ['I Corvi controllano le strade fuori dal paese. Prima o poi ci fermeranno.', 'Succede quando hai la ruota o la benzina e ti allontani da Ripalta. Puoi pagare (4 cibo e 3 acqua), combattere o trattare.'],
+  'Monta i pezzi e metti in moto l\'auto di Lia': ['Torna alla mia macchina con i pezzi.', 'Tocca l\'auto: monti la ruota, versi la benzina e parti. Serve aver letto «La patente».'],
+  'Fonda la comunità con Lia: pianta la bandiera': ['Ora ci serve una casa vera. Una bandiera, e la chiamiamo comunità.', 'Costruisci la Bandiera dalla scheda Base (6 legno, 3 stoffa) nel posto dove vuoi fondare la comunità.'],
+  'Porta Lia alla Lega del Porto': ['Mia sorella è al Porto, sulla costa a est.', 'La base della Lega del Porto è a est, prima del mare. Segui la stella in auto: io vengo con te.'],
+  'Parla con la capitana Greta': ['Al Porto comanda una donna, Greta.', 'Greta è dentro la base della Lega, vicino al cancello. Toccala per parlarle.'],
+  'Prendi i medicinali all\'Ospedale San Lazzaro': ['L\'ospedale San Lazzaro è a Varena, verso nord.', 'È un dungeon da 3 stelle vicino a Varena. Dentro, una cassa rossa contiene i medicinali.'],
+  'Decidi: i medicinali alla Lega o alla tua gente': ['Ora tocca a te decidere a chi vanno quelle medicine.', 'Torna da Greta con i medicinali nello zaino e parlale.'],
+  'Di notte, parla con Tommaso al cancello della Rocca': ['Tommaso si fa vedere solo col buio.', 'Dopo il tramonto vai al cancello della Rocca e parla con la guardia: è lui.'],
+  'Trova le 3 pagine del registro': ['Le pagine sono nascoste in tre posti diversi, intorno alla Rocca.', 'Sono in luoghi come torri, chiese, pozzi o campeggi vicino alla Rocca. La stella ti porta alla prossima.'],
+  'Riporta le pagine a Tommaso': ['Tommaso aspetta le pagine.', 'Di notte, al cancello della Rocca, parla di nuovo con lui.'],
+  'Chiedi aiuto: Guarnigione o Liberi di Varena': ['Da soli non ce la facciamo contro il Capo: ci servono alleati.', 'La Guarnigione è a nord-est, i Liberi di Varena in città, a Varena. Parla con uno di loro: ognuno vuole qualcosa in cambio.'],
+  'Entra nella Cattedrale della Cenere': ['La Cenere vive nella Palude Morta, a ovest.', 'La Cattedrale della Cenere è un dungeon da 4 stelle nella palude. Porta armi, bende e cibo.'],
+  'Raggiungi il fondo della cripta': ['Bisogna arrivare fino in fondo, dove c\'è la fossa.', 'Vai nel punto più lontano dall\'ingresso: è lì che tengono i prigionieri.'],
+  'Entra nel Laboratorio Kronos': ['Il laboratorio è nel Bosco Nero, a nord-ovest.', 'È un dungeon da 5 stelle vicino alla base di Kronos, il più pericoloso. Preparati bene.'],
+  'Trova i dati sulla cura': ['I dati sono da qualche parte nel laboratorio.', 'Apri le casse rosse dentro il laboratorio: una contiene il disco.'],
+  'Decidi cosa fare dei dati': ['Chi avrà la cura avrà la valle. Pensaci bene.', 'La scelta arriva appena hai il disco nello zaino.'],
+  'Raggiungi la Rocca': ['Torniamo alla Rocca. È ora.', 'Vai davanti al cancello della Rocca, al centro della valle.'],
+  'Decidi come entrare': ['È il momento di scegliere come finirà.', 'La scelta arriva appena sei davanti alla Rocca.'],
+  'Fermate l\'orda alla Rocca': ['Non fermarti adesso: abbattili tutti.', 'Uccidi gli zombie davanti al cancello, bruto compreso. Quando non ce ne sono più, è finita.']
+};
+function objHint(o) { if (!o) return [liaAdvice(null), null]; const h = HINTS[o.t]; if (h) return h; return [liaAdvice(o), null]; }
+/* chi ti dà il consiglio: Lia se c'è, altrimenti un compagno, altrimenti è un pensiero di Kevin */
+function adviser() { const L = typeof liaN === 'function' && liaN(); if (L) return { n: L, name: 'Lia' }; const f = (typeof followers === 'function' ? followers() : []).find(q => !q.hostile); if (f) return { n: f, name: f.name }; return { n: null, name: 'Kevin' }; }
+function objTgt(o) { const f = o && (o.tgt || STORY_TGT[o.t]); try { return f ? f() : null; } catch (e) { return null; } }
+function dirTxt(dx, dz) { const a = Math.atan2(dx, -dz), k = Math.round(((a + 2 * PI) % (2 * PI)) / (PI / 4)) % 8; return ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest'][k]; }
+function curObj() { return (typeof favorObj === 'function' && favorObj()) || storyObj() || tutObj(); }
+function missionPanel(more) {
+  const o = curObj(); if (!o) { sysDlg('📖 Missioni', 'Nessuna missione attiva', 'Per ora sei libero: esplora, fruga le case e prepara la base.', [['Chiudi', dlgClose]]); return; }
+  const C = storyOn() && storyObj() === o ? storyCh() : null; let txt = '';
+  if (C) txt += C.obj.map(q => (q.chk() ? '✔ ' : q === o ? '➤ ' : '○ ') + q.t + (q === o && q.cnt && q.cnt() ? ' (' + q.cnt() + ')' : '')).join('\n') + '\n\n';
+  const [h1, h2] = objHint(o), A = adviser(), who = A.name === 'Kevin' ? '💭 ' : '💬 ' + A.name + ': ';
+  txt += who + (more && h2 ? h2 : h1);
+  const t = objTgt(o); if (t && !S.cave) { const d = Math.hypot(t[0] - G.p.x, t[1] - G.p.z); txt += `\n\n📍 ${d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km'} verso ${dirTxt(t[0] - G.p.x, t[1] - G.p.z)}`; }
+  const ops = []; if (!more && h2) ops.push(['💡 Dimmi di più', () => { dlgClose(); missionPanel(true); }]); if (t && !S.cave) ops.push(['🗺️ Mostra sulla mappa', () => { dlgClose(); BMAP.open(t[0], t[1]); }]); ops.push(['Chiudi', dlgClose]);
+  sysDlg('📖 ' + (C ? C.title.split(' · ').pop() : 'Missione'), C ? C.title.split(' · ')[0] + (C.act ? ' · Atto ' + C.act : '') : '', txt, ops);
+  if (DLG && DLG.tw) { DLG.tw.i = DLG.tw.s.length; $('dText').textContent = DLG.tw.s; $('dlg').classList.add('done'); }
+}
+/* se resti bloccato a lungo sullo stesso obiettivo, un consiglio arriva da solo (una volta) */
+function stuckTick() {
+  if (!G || S.cineL || DLG) return; const o = curObj(); if (!o) return; G.stk = G.stk || {};
+  if (G.stk.t !== o.t) { G.stk = { t: o.t, since: G.t, done: G.stk.doneL && G.stk.doneL[o.t] ? 1 : 0, doneL: G.stk.doneL || {} }; return; }
+  if (G.stk.done || G.t - G.stk.since < CYC) return; G.stk.done = 1; G.stk.doneL[o.t] = 1;
+  const [h1] = objHint(o), A = adviser(); if (A.name === 'Lia') liaSay(h1 + ' (Tocca la missione in alto per altri dettagli.)'); else toast((A.name === 'Kevin' ? '💭 ' : '💬 ' + A.name + ': ') + h1, '#ffc4d6');
+}
+/*</hint>*/
 /* il diario degli appunti: il personaggio si segna le cose importanti che impara */
 function note(k, t, who) { if (!G) return; G.notes = G.notes || []; if (G.notes.some(n => n.k === k)) return; G.notes.unshift({ k, t, w: who || '', d: Math.floor(G.t / CYC) + 1 }); if (G.notes.length > 60) G.notes.length = 60; if (!G.noteTip) { G.noteTip = 1; setTimeout(() => toast('📝 L\'hai annotato nel diario: lo ritrovi in Zaino → Diario', '#e8dcc0'), 2600); } }
 function tipNote(t, c) { toast(t, c); note(t.slice(0, 28), t.replace(/^\S*\s/, m => /[a-zA-Z]/.test(m) ? m : ''), ''); }
@@ -5195,7 +5251,7 @@ function liaMeet() {
 function liaMenu(n) {
   const o = storyObj(), st = SF();
   dlgShow(n, st.liaFire ? 'Sono qui. Non vado da nessuna parte.' : ['Dimmi.', 'Sì?', 'Tutto bene?'][(G.t | 0) % 3], [
-    { t: 'Cosa devo fare adesso?', f: () => { const a = liaAdvice(o); note('consiglio_' + (o ? o.t : 'x'), a, 'Lia'); dlgShow(n, a, [{ t: 'Ok', f: dlgClose }]); } },
+    { t: 'Cosa devo fare adesso?', f: () => { const [a, b] = objHint(o); note('consiglio_' + (o ? o.t : 'x'), a, 'Lia'); dlgShow(n, a, [...(b ? [{ t: '💡 Dimmi di più', f: () => { note('consiglio2_' + o.t, b, 'Lia'); dlgShow(n, b, [{ t: 'Ok', f: dlgClose }]); } }] : []), { t: 'Ok', f: dlgClose }]); } },
     { t: (st.liaTalk || 0) < LIA_TALK.length ? 'Raccontami di te' : 'Raccontami ancora di te', f: () => { const i = Math.min(LIA_TALK.length - 1, st.liaTalk || 0); st.liaTalk = i + 1; if (i >= 2) floater(n.x, 2.5, n.z, '❤', '#ff7aa8'); dlgShow(n, LIA_TALK[i], [{ t: i === LIA_TALK.length - 2 ? 'Anche a me piace stare con te' : 'Grazie, Lia', f: () => { if (i === LIA_TALK.length - 2) { st.liaTalk = LIA_TALK.length; floater(n.x, 2.6, n.z, '❤', '#ff7aa8'); dlgShow(n, LIA_TALK[LIA_TALK.length - 1], [{ t: '…', f: dlgClose }]); } else dlgClose(); } }]); } },
     { t: 'Zaino di Lia', f: () => followerMenu(n) },
     { t: 'Chiudi', f: dlgClose }]);
@@ -5592,6 +5648,6 @@ function comRender() {
 { const hb = document.getElementById('bCom'); if (hb) hb.onclick = () => openCom(); }
 /*</com>*/
 
-window.ZM = { CARM_, UAL, addItem, STORY, sagaTick, sagaEnd, rapimento, allies, trust, SCUOLA, LIACAR, feritoEvent, gretaTalk, allyTalk, ENDINGS, ATLAS, biomeOf, FLIPS, SPLAT, BMAP, barrNeeds, barrHouseDlg, startBarrHouse, finishBarrHouse, drawPlan, ensureWatch,  saveFollowers, openCom, comTurn, comDay, comFound, comMembers, store,  caveLevel, spawnFeast, feasts, tapWorld, favorTick, npcDie, dropBag, shelterFor, toScreen, corpses: () => corpses, killZombie, followerMenu, enterCave, exitCave, buildCave, caveAt, hero, camOcc, camInHouse, startBuild, stopBuild, furnMenu, furnTick, syncBuilds, camInHouse, TREEHID, TM, roadX, roadZ, spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { missionPanel, objHint, CARM_, UAL, addItem, STORY, sagaTick, sagaEnd, rapimento, allies, trust, SCUOLA, LIACAR, feritoEvent, gretaTalk, allyTalk, ENDINGS, ATLAS, biomeOf, FLIPS, SPLAT, BMAP, barrNeeds, barrHouseDlg, startBarrHouse, finishBarrHouse, drawPlan, ensureWatch,  saveFollowers, openCom, comTurn, comDay, comFound, comMembers, store,  caveLevel, spawnFeast, feasts, tapWorld, favorTick, npcDie, dropBag, shelterFor, toScreen, corpses: () => corpses, killZombie, followerMenu, enterCave, exitCave, buildCave, caveAt, hero, camOcc, camInHouse, startBuild, stopBuild, furnMenu, furnTick, syncBuilds, camInHouse, TREEHID, TM, roadX, roadZ, spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }
