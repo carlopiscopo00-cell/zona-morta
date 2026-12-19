@@ -204,18 +204,30 @@ const cv = $('c'), ren = new T.WebGLRenderer({ canvas: cv, antialias: true, powe
 ren.setPixelRatio(Math.min(1.6, devicePixelRatio || 1)); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap;
 ren.outputEncoding = T.sRGBEncoding; ren.toneMapping = T.ACESFilmicToneMapping;
 // atmosfera da apocalisse: colori un po' spenti e polverosi, su tutto il mondo 3D (l'interfaccia resta com'è)
-T.ShaderChunk.tonemapping_fragment = T.ShaderChunk.tonemapping_fragment + `
+const GRIM = (() => { try { const q = location.search; if (/stile=crudo/.test(q)) localStorage.setItem('zmStyle', 'grim'); if (/stile=cartoon/.test(q)) localStorage.removeItem('zmStyle'); return localStorage.getItem('zmStyle') === 'grim'; } catch (e) { return false; } })();
+// stile crudo: teste un po' più piccole, proporzioni meno da cartone
+if (GRIM) { const U0 = T.AnimationMixer.prototype.update; T.AnimationMixer.prototype.update = function (dt) { const r = U0.call(this, dt), h = this._root && this._root.userData && this._root.userData.head; if (h) h.scale.setScalar(.76); return r; }; }
+T.ShaderChunk.tonemapping_fragment = T.ShaderChunk.tonemapping_fragment + (GRIM ? `
+#if defined( TONE_MAPPING )
+{ float lum = dot( gl_FragColor.rgb, vec3( 0.299, 0.587, 0.114 ) );
+  gl_FragColor.rgb = mix( vec3( lum ), gl_FragColor.rgb, 0.45 );
+  gl_FragColor.rgb *= vec3( 0.97, 1.0, 0.9 );
+  gl_FragColor.rgb = ( gl_FragColor.rgb - 0.45 ) * 1.1 + 0.45; }
+#endif` : `
 #if defined( TONE_MAPPING )
 { float lum = dot( gl_FragColor.rgb, vec3( 0.299, 0.587, 0.114 ) );
   gl_FragColor.rgb = mix( vec3( lum ), gl_FragColor.rgb, 0.74 );
   gl_FragColor.rgb *= vec3( 1.04, 0.99, 0.88 );
   gl_FragColor.rgb = ( gl_FragColor.rgb - 0.5 ) * 1.06 + 0.5; }
-#endif`;
+#endif`);
+if (GRIM) { const v = document.createElement('div'); v.id = 'vign'; v.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 45%,rgba(10,12,8,.55) 100%)'; cv.after(v); }
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .5, 160);
 const L = c => new T.Color(c).convertSRGBToLinear();
 scene.fog = new T.Fog(L('#c4bda4'), 26, 64);
 /* ===== stile cartoon: materiali "toon" a gradini ===== */
 const TOON = true;
+// stile "crudo" (prova): stessi modelli, ma luce realistica morbida invece dei gradini cartoon
+if (GRIM) { const Std = T.MeshStandardMaterial; T.MeshToonMaterial = class extends Std { constructor(p) { p = Object.assign({ roughness: .92, metalness: 0 }, p || {}); delete p.gradientMap; super(p); } }; }
 // modelli compatti: scarica il .glb.gz (5 volte più leggero), lo scompatta nel browser; se qualcosa va storto usa il vecchio .json
 const ASSETV = 'm1';
 (() => {
@@ -670,12 +682,14 @@ const FLOOR = { soggiorno: '#8a6a4a', cucina: '#b8b0a0', camera: '#7a5a42', bagn
 const hemi = new T.HemisphereLight('#ffffff', '#3a4a2a', .6); scene.add(hemi);
 const sun = new T.DirectionalLight('#ffffff', 1.5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.0006;
 Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 }); scene.add(sun, sun.target);
+const fill = new T.DirectionalLight('#dfe4d2', 0); if (GRIM) scene.add(fill, fill.target);
 const torch = new T.SpotLight('#ffe9b8', 0, 16, .5, .6, 1.4); scene.add(torch, torch.target);
 const handL = new T.PointLight('#ffa040', 0, 12, 2); scene.add(handL);
 const HT = (() => { const g = new T.Group(), st = new T.Mesh(new T.CylinderGeometry(.03, .04, .62, 6), new T.MeshLambertMaterial({ color: '#6a4428' })); st.position.y = -.25; g.add(st); const w = new T.Mesh(new T.CylinderGeometry(.06, .05, .14, 7), new T.MeshLambertMaterial({ color: '#c8b088' })); g.add(w); g.fl = []; for (let i = 0; i < 5; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ color: '#ffffff', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); sp.userData = { ph: i / 5 }; g.fl.push(sp); scene.add(sp); } g.visible = false; scene.add(g); return g; })();
 const fireLights = [0, 1, 2].map(() => { const l = new T.PointLight('#ff7a2a', 0, 14, 2); scene.add(l); return l; });
 const PAL = {
   day: { bg: new T.Color('#c4bda4'), sky: L('#f6e6c8'), gr: L('#5e5e3a'), sun: L('#ffe6c0'), hi: .75, si: 2.05, exp: 1.05 },
+  ...(GRIM ? { day: { bg: new T.Color('#8f9384'), sky: L('#c9cdbd'), gr: L('#5e5e4a'), sun: L('#f2e4c8'), hi: 1.5, si: 1.8, exp: .9 } } : {}),
   dusk: { bg: new T.Color('#c98a5c'), sky: L('#ffd2a1'), gr: L('#3a4a2a'), sun: L('#ffb070'), hi: .6, si: 1.6, exp: 1.05 },
   night: { bg: new T.Color('#0a0f1e'), sky: L('#4a5e8a'), gr: L('#0e140c'), sun: L('#8fabe6'), hi: .38, si: .45, exp: 1.25 }
 };
@@ -915,6 +929,7 @@ function makeMx(kind, into) {
     const ALIAS = { Slash: 'Punch', Idle_Gun: 'Idle_Shoot', Walk_Gun: 'Walk_Shoot' };
     for (const k in map) { const c = src.userData.anims.find(a => a.name === map[k]) || src.userData.anims.find(a => a.name === ALIAS[map[k]]) || (k === 'run' && src.userData.anims.find(a => a.name === 'Run')) || (k === 'attack' && src.userData.anims.find(a => a.name === 'Run_Attack')); if (c) acts[k] = mixer.clipAction(c); }
     if (acts.sneak) acts.sneak.timeScale = .55;
+    if (GRIM) m.traverse(o => { if (o.isBone && o.name === 'Head' && !m.userData.head) m.userData.head = o; });
     const qw = {}; m.traverse(o => { if (QWNAMES.includes(o.name)) { qw[o.name] = o; o.visible = false; } });
     let hand = null; m.traverse(o => { if (o.isBone && /^(Fist|Hand|Wrist|LowerArm)\.R$/.test(o.name) && !hand) hand = o; });
     (into || scene).add(g);
@@ -2916,8 +2931,8 @@ function light(t) {
   if (S.cave) { scene.background = BLACKC; const TF = S.cave.theme && S.cave.theme.fog; if (TF) scene.fog.color.setRGB(TF[0], TF[1], TF[2]); else scene.fog.color.setRGB(0, 0, 0); scene.fog.near = 7; scene.fog.far = 24; hemi.intensity = .32; hemi.color.setRGB(.55, .5, .45); hemi.groundColor.setRGB(.1, .08, .06); }
   sun.color.copy(cSun); sun.intensity = lerp(lerp(A.si, B.si, duskW), C.si, nightW); ren.toneMappingExposure = lerp(lerp(A.exp, B.exp, duskW), C.exp, nightW);
   if (S.cave) { sun.intensity = .06; ren.toneMappingExposure = Math.max(ren.toneMappingExposure, .95); }
-  const p = G.p, sa = ph / CYC * 6.28, sh = lerp(26, 12, duskW);
-  sun.position.set(p.x - 16 + Math.sin(sa) * 6, nightW > .5 ? 22 : sh, p.z - 8 + Math.cos(sa) * 4); sun.target.position.set(p.x, 0, p.z);
+  const p = G.p, sa = ph / CYC * 6.28, sh = lerp(GRIM ? 40 : 26, 12, duskW);
+  sun.position.set(p.x - 16 + Math.sin(sa) * 6, nightW > .5 ? 22 : sh, p.z - 8 + Math.cos(sa) * 4); sun.target.position.set(p.x, 0, p.z); if (GRIM) { fill.position.set(p.x + 14, 12, p.z + 10); fill.target.position.set(p.x, 0, p.z); fill.intensity = sun.intensity * .5 + hemi.intensity * .15; }
   { const on = (G.torchT || 0) > 0 && !S.drive && !S.dead; HT.visible = on; const a = p.rot + .55, hx = p.x + Math.sin(a) * .42, hz = p.z + Math.cos(a) * .42, hy = 1.18 + Math.sin(t * 6) * .02;
     if (on) { HT.position.set(hx, hy, hz); HT.rotation.set(.25, p.rot, 0); if (!HT.fl[0].material.map) HT.fl.forEach(m => { m.material.map = FIRE_TEX; m.material.needsUpdate = true; }); }
     HT.fl.forEach(m => { const l = ((t * 1.6 + m.userData.ph) % 1 + 1) % 1; m.visible = on; m.position.set(hx, hy + .1 + l * .35, hz); m.scale.setScalar((1 - l * .7) * .3); m.material.opacity = Math.min(1, (1 - l) * 1.6); m.material.color.setRGB(1, 1 - l * .45, 1 - l * .9); });
@@ -5648,6 +5663,6 @@ function comRender() {
 { const hb = document.getElementById('bCom'); if (hb) hb.onclick = () => openCom(); }
 /*</com>*/
 
-window.ZM = { missionPanel, objHint, CARM_, UAL, addItem, STORY, sagaTick, sagaEnd, rapimento, allies, trust, SCUOLA, LIACAR, feritoEvent, gretaTalk, allyTalk, ENDINGS, ATLAS, biomeOf, FLIPS, SPLAT, BMAP, barrNeeds, barrHouseDlg, startBarrHouse, finishBarrHouse, drawPlan, ensureWatch,  saveFollowers, openCom, comTurn, comDay, comFound, comMembers, store,  caveLevel, spawnFeast, feasts, tapWorld, favorTick, npcDie, dropBag, shelterFor, toScreen, corpses: () => corpses, killZombie, followerMenu, enterCave, exitCave, buildCave, caveAt, hero, camOcc, camInHouse, startBuild, stopBuild, furnMenu, furnTick, syncBuilds, camInHouse, TREEHID, TM, roadX, roadZ, spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { scene, T, cam, missionPanel, objHint, CARM_, UAL, addItem, STORY, sagaTick, sagaEnd, rapimento, allies, trust, SCUOLA, LIACAR, feritoEvent, gretaTalk, allyTalk, ENDINGS, ATLAS, biomeOf, FLIPS, SPLAT, BMAP, barrNeeds, barrHouseDlg, startBarrHouse, finishBarrHouse, drawPlan, ensureWatch,  saveFollowers, openCom, comTurn, comDay, comFound, comMembers, store,  caveLevel, spawnFeast, feasts, tapWorld, favorTick, npcDie, dropBag, shelterFor, toScreen, corpses: () => corpses, killZombie, followerMenu, enterCave, exitCave, buildCave, caveAt, hero, camOcc, camInHouse, startBuild, stopBuild, furnMenu, furnTick, syncBuilds, camInHouse, TREEHID, TM, roadX, roadZ, spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }
