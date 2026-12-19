@@ -210,8 +210,8 @@ if (GRIM) { const U0 = T.AnimationMixer.prototype.update; T.AnimationMixer.proto
 T.ShaderChunk.tonemapping_fragment = T.ShaderChunk.tonemapping_fragment + (GRIM ? `
 #if defined( TONE_MAPPING )
 { float lum = dot( gl_FragColor.rgb, vec3( 0.299, 0.587, 0.114 ) );
-  gl_FragColor.rgb = mix( vec3( lum ), gl_FragColor.rgb, 0.45 );
-  gl_FragColor.rgb *= vec3( 0.97, 1.0, 0.9 );
+  gl_FragColor.rgb = mix( vec3( lum ), gl_FragColor.rgb, 0.62 );
+  gl_FragColor.rgb *= mix( vec3( 0.86, 0.92, 1.0 ), vec3( 1.1, 0.97, 0.8 ), smoothstep( 0.05, 0.6, lum ) );
   gl_FragColor.rgb = ( gl_FragColor.rgb - 0.45 ) * 1.1 + 0.45; }
 #endif` : `
 #if defined( TONE_MAPPING )
@@ -349,8 +349,10 @@ const PTEX = (() => {
     rust: mk(256, (x, s) => { base(x, s, 210); blot(x, s, 40, 10, 50, .1, .3, true); blot(x, s, 20, 10, 40, .08, .2, false); speck(x, s, 800, .25, 2); }),
   };
 })();
-if (TOON) for (const k in TEXN) TM[k] = new T.MeshToonMaterial({ color: L(TOONCOL[k]), vertexColors: true, gradientMap: GRAD, map: PTEX[k] || null });
-else for (const k in TEXN) TM[k] = SM({ map: ldTex(TEXN[k], true), normalMap: ldTex(TEXN[k] + '_n', false), normalScale: new T.Vector2(.9, .9), vertexColors: true, roughness: k === 'rust' ? .7 : .92, metalness: k === 'rust' ? .2 : 0 });
+// stile crudo: texture fotografiche nuove (Poly Haven + ShareTextures, CC0)
+if (GRIM) Object.assign(TEXN, { asphalt: 'aerial_asphalt_01', plaster: 'damaged_plaster', brick: 'mixed_brick_wall', roof: 'roof_26', concrete: 'cracked_concrete', rust: 'rusty_metal_03', planks: 'wood_peeling_paint_weathered', laminate: 'wood_floor_worn', mud: 'dirt_floor', forest: 'forest_ground_04' });
+if (TOON && !GRIM) for (const k in TEXN) TM[k] = new T.MeshToonMaterial({ color: L(TOONCOL[k]), vertexColors: true, gradientMap: GRAD, map: PTEX[k] || null });
+else for (const k in TEXN) TM[k] = new T.MeshStandardMaterial({ map: ldTex(TEXN[k], true), normalMap: ldTex(TEXN[k] + '_n', false), normalScale: new T.Vector2(.9, .9), vertexColors: true, roughness: k === 'rust' ? .7 : .92, metalness: k === 'rust' ? .2 : 0 });
 // coordinate UV "a scatola": ogni faccia prende le coordinate del mondo, così la texture ha sempre la stessa scala
 function boxUV(g, tile) {
   const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2);
@@ -689,7 +691,7 @@ const HT = (() => { const g = new T.Group(), st = new T.Mesh(new T.CylinderGeome
 const fireLights = [0, 1, 2].map(() => { const l = new T.PointLight('#ff7a2a', 0, 14, 2); scene.add(l); return l; });
 const PAL = {
   day: { bg: new T.Color('#c4bda4'), sky: L('#f6e6c8'), gr: L('#5e5e3a'), sun: L('#ffe6c0'), hi: .75, si: 2.05, exp: 1.05 },
-  ...(GRIM ? { day: { bg: new T.Color('#8f9384'), sky: L('#c9cdbd'), gr: L('#5e5e4a'), sun: L('#f2e4c8'), hi: 1.5, si: 1.8, exp: .9 } } : {}),
+  ...(GRIM ? { day: { bg: new T.Color('#c39a72'), sky: L('#eed3ac'), gr: L('#54503a'), sun: L('#ffcf94'), hi: 1.25, si: 2.3, exp: .95 } } : {}),
   dusk: { bg: new T.Color('#c98a5c'), sky: L('#ffd2a1'), gr: L('#3a4a2a'), sun: L('#ffb070'), hi: .6, si: 1.6, exp: 1.05 },
   night: { bg: new T.Color('#0a0f1e'), sky: L('#4a5e8a'), gr: L('#0e140c'), sun: L('#8fabe6'), hi: .38, si: .45, exp: 1.25 }
 };
@@ -1413,12 +1415,12 @@ function genChunk(cx, cz) {
     const wx = pc.getX(i) + ox, wz = pc.getZ(i) + oz, n = vn(wx * .12, wz * .12, G.seed + 1);
     const vcx = Math.round(wx / CS), vcz = Math.round(wz / CS), vt = ATLAS.tk(vcx, vcz), bp = (!settlementAt(vcx, vcz) && GROUND_TK[vt]) || GROUND[biomeOf(vcx, vcz)];
     tc.copy(L(bp[0])).lerp(L(bp[1]), n).lerp(L(bp[2]), h01(Math.round(wx), Math.round(wz), G.seed) * .5);
-    if (!TOON) tc.lerp(new T.Color(1, 1, 1), .62); const k = .78 + .22 * n; tc.multiplyScalar(TOON ? 1.05 * k : k);
+    if (!TOON || GRIM) tc.lerp(new T.Color(1, 1, 1), .62); const k = .78 + .22 * n; tc.multiplyScalar(TOON && !GRIM ? 1.05 * k : k);
     cols.push(tc.r, tc.g, tc.b);
   }
   gg.setAttribute('color', new T.Float32BufferAttribute(cols, 3)); gg.translate(ox, 0, oz);
   { const p = gg.attributes.position, uv = gg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 5, p.getZ(i) / 5); uv.needsUpdate = true; }
-  const ground = new T.Mesh(gg, TOON ? GROUNDT : TM[biome === 'forest' ? 'forest' : biome === 'lake' ? 'mud' : 'grass']); ground.receiveShadow = true; ch.group.add(ground); ch.disp.push(gg);
+  const ground = new T.Mesh(gg, TOON && !GRIM ? GROUNDT : TM[biome === 'forest' ? 'forest' : biome === 'lake' ? 'mud' : 'grass']); ground.receiveShadow = true; ch.group.add(ground); ch.disp.push(gg);
   const TKc = ATLAS.tk(cx, cz); ch.tk = TKc;
   if (TKc === 'sea' || TKc === 'lake') { // acqua piena: mare e grandi laghi
     const wg = new T.PlaneGeometry(CS + .02, CS + .02); wg.rotateX(-PI / 2); const wm = new T.Mesh(wg, WATER); wm.position.set(ox, .07, oz); wm.receiveShadow = true; ch.group.add(wm); ch.disp.push(wg);
@@ -2897,7 +2899,7 @@ const SKY = (() => {
   const sp = []; for (let i = 0; i < 420; i++) { const a = Math.random() * 6.283, y = .08 + Math.random() * .92, rr = Math.sqrt(1 - y * y); sp.push(Math.cos(a) * rr * 130, y * 130, Math.sin(a) * rr * 130); }
   const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(sp, 3));
   const stars = new T.Points(sg, new T.PointsMaterial({ color: '#ffffff', size: 1.6, sizeAttenuation: false, fog: false, transparent: true, depthWrite: false })); stars.renderOrder = -9; stars.frustumCulled = false; g.add(stars);
-  const cm = new T.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: .55, fog: false, transparent: true, opacity: .92, depthWrite: false });
+  const cm = new T.MeshLambertMaterial({ color: GRIM ? '#e8b48a' : '#ffffff', emissive: GRIM ? '#c98a60' : '#ffffff', emissiveIntensity: .55, fog: false, transparent: true, opacity: .92, depthWrite: false });
   const blob = new T.SphereGeometry(1, 9, 6), clouds = [];
   for (let i = 0; i < 14; i++) { const c = new T.Group(), n = 3 + (Math.random() * 4 | 0); for (let j = 0; j < n; j++) { const b = new T.Mesh(blob, cm); b.scale.set(5 + Math.random() * 5, 2.2 + Math.random() * 1.6, 4 + Math.random() * 4); b.position.set(j * 5.5 - n * 2.7 + Math.random() * 2, Math.random() * 1.5, (Math.random() - .5) * 4); b.renderOrder = -7; b.frustumCulled = false; c.add(b); } c.userData = { a: Math.random() * 6.283, d: 45 + Math.random() * 70, h: 34 + Math.random() * 14, v: .4 + Math.random() * .5 }; c.rotation.y = Math.random() * 3; g.add(c); clouds.push(c); }
   scene.add(g);
@@ -2910,7 +2912,7 @@ const SKY = (() => {
     tmp.copy(scene.fog.color).lerp(blue, .62 * (1 - nightW) * (1 - fogF)); tmp.lerp(nightTop, nightW * .75); mat.uniforms.top.value.copy(tmp);
     const sa = (ph / CYC) * 6.283 - 1.2; V.set(Math.cos(sa) * .75, Math.sin(sa) * .85 + .1, -.5).normalize();
     if (nightW > .5) V.set(-V.x, Math.max(.25, -V.y + .4), V.z).normalize();
-    const day = 1 - nightW; mat.uniforms.sunD.value.copy(V); mat.uniforms.sunC.value.set('#ffe2a8'); mat.uniforms.glow.value = day * (1 - fogF);
+    const day = 1 - nightW; mat.uniforms.sunD.value.copy(V); mat.uniforms.sunC.value.set(GRIM ? '#ffb46a' : '#ffe2a8'); mat.uniforms.glow.value = day * (1 - fogF);
     sunM.position.copy(V).multiplyScalar(120); sunM.lookAt(cam.position); sunM.material.opacity = day * (1 - fogF * .9);
     const mv = V.clone(); if (nightW <= .5) mv.set(-V.x, .55, -V.z).normalize(); moonM.position.copy(mv).multiplyScalar(118); moonM.lookAt(cam.position); moonM.material.opacity = Math.max(.12, nightW) * (1 - fogF * .8); shade.material.opacity = moonM.material.opacity;
     stars.material.opacity = Math.max(0, nightW - .25) * 1.3 * (1 - fogF);
@@ -2931,7 +2933,7 @@ function light(t) {
   if (S.cave) { scene.background = BLACKC; const TF = S.cave.theme && S.cave.theme.fog; if (TF) scene.fog.color.setRGB(TF[0], TF[1], TF[2]); else scene.fog.color.setRGB(0, 0, 0); scene.fog.near = 7; scene.fog.far = 24; hemi.intensity = .32; hemi.color.setRGB(.55, .5, .45); hemi.groundColor.setRGB(.1, .08, .06); }
   sun.color.copy(cSun); sun.intensity = lerp(lerp(A.si, B.si, duskW), C.si, nightW); ren.toneMappingExposure = lerp(lerp(A.exp, B.exp, duskW), C.exp, nightW);
   if (S.cave) { sun.intensity = .06; ren.toneMappingExposure = Math.max(ren.toneMappingExposure, .95); }
-  const p = G.p, sa = ph / CYC * 6.28, sh = lerp(GRIM ? 40 : 26, 12, duskW);
+  const p = G.p, sa = ph / CYC * 6.28, sh = lerp(GRIM ? 20 : 26, 12, duskW);
   sun.position.set(p.x - 16 + Math.sin(sa) * 6, nightW > .5 ? 22 : sh, p.z - 8 + Math.cos(sa) * 4); sun.target.position.set(p.x, 0, p.z); if (GRIM) { fill.position.set(p.x + 14, 12, p.z + 10); fill.target.position.set(p.x, 0, p.z); fill.intensity = sun.intensity * .5 + hemi.intensity * .15; }
   { const on = (G.torchT || 0) > 0 && !S.drive && !S.dead; HT.visible = on; const a = p.rot + .55, hx = p.x + Math.sin(a) * .42, hz = p.z + Math.cos(a) * .42, hy = 1.18 + Math.sin(t * 6) * .02;
     if (on) { HT.position.set(hx, hy, hz); HT.rotation.set(.25, p.rot, 0); if (!HT.fl[0].material.map) HT.fl.forEach(m => { m.material.map = FIRE_TEX; m.material.needsUpdate = true; }); }
