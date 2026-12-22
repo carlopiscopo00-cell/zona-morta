@@ -201,7 +201,11 @@ function wear() { const w = G.eq.mano; if (!w) return; if (partyHas('meccanico')
 
 /* ================= RENDERER ================= */
 const cv = $('c'), ren = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
-ren.setPixelRatio(Math.min(1.6, devicePixelRatio || 1)); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap;
+// Profilo grafico adattivo: qualità alta su desktop, limiti controllati sui telefoni.
+const GFX_MOBILE = matchMedia('(pointer:coarse)').matches || Math.min(innerWidth, innerHeight) < 700;
+const MAX_ANISO = Math.min(GFX_MOBILE ? 6 : 12, ren.capabilities.getMaxAnisotropy());
+ren.setPixelRatio(Math.min(GFX_MOBILE ? 1.35 : 1.75, devicePixelRatio || 1));
+ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap;
 ren.outputEncoding = T.sRGBEncoding; ren.toneMapping = T.ACESFilmicToneMapping;
 // atmosfera da apocalisse: colori un po' spenti e polverosi, su tutto il mondo 3D (l'interfaccia resta com'è)
 const GRIM = (() => { try { const q = location.search; if (/stile=crudo/.test(q)) localStorage.setItem('zmStyle', 'grim'); if (/stile=cartoon/.test(q)) localStorage.setItem('zmStyle', 'cartoon'); return localStorage.getItem('zmStyle') !== 'cartoon'; } catch (e) { return false; } })();
@@ -223,7 +227,7 @@ T.ShaderChunk.tonemapping_fragment = T.ShaderChunk.tonemapping_fragment + (GRIM 
 if (GRIM) { const v = document.createElement('div'); v.id = 'vign'; v.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 45%,rgba(10,12,8,.55) 100%)'; cv.after(v); }
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .5, 160);
 const L = c => new T.Color(c).convertSRGBToLinear();
-scene.fog = new T.Fog(L(GRIM ? '#b99470' : '#c4bda4'), GRIM ? 38 : 26, GRIM ? 108 : 64);
+scene.fog = new T.Fog(L(GRIM ? '#b99470' : '#c4bda4'), GRIM ? 48 : 26, GRIM ? 142 : 64);
 /* ===== stile cartoon: materiali "toon" a gradini ===== */
 const TOON = !GRIM;
 // stile "crudo" (prova): stessi modelli, ma luce realistica morbida invece dei gradini cartoon
@@ -320,14 +324,14 @@ function carGeo(col) {
 }
 /* --- texture fotografiche (Poly Haven, CC0) --- */
 const TL = new T.TextureLoader();
-function ldTex(name, srgb) { const t = TL.load('assets/tex/' + name + '.jpg'); t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t; }
+function ldTex(name, srgb) { const t = TL.load('assets/tex/' + name + '.jpg'); t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.encoding = T.sRGBEncoding; t.anisotropy = MAX_ANISO; return t; }
 const TEXN = { grass: 'aerial_grass_rock', forest: 'forrest_ground_01', mud: 'brown_mud_leaves_01', asphalt: 'asphalt_02', concrete: 'concrete_floor_worn_001', plaster: 'painted_plaster_wall', brick: 'red_brick_03', roof: 'clay_roof_tiles_02', laminate: 'laminate_floor_02', tiles: 'floor_tiles_06', planks: 'weathered_planks', woodgrey: 'wood_planks_grey', rust: 'rusty_metal_02' };
 const TM = {};
 const TOONCOL = { grass: '#9ccf5e', forest: '#78a84a', mud: '#a8a060', asphalt: '#6e6e76', concrete: '#bdb7aa', plaster: '#f4e8cf', brick: '#c96a4c', roof: '#cf5a3c', laminate: '#cc9e66', tiles: '#dedbd0', planks: '#b0804c', woodgrey: '#a09484', rust: '#c06a3a' };
 // texture dipinte a mano (generate al volo): tolgono l'effetto "plastica/modellino" ai colori piatti
 const PTEX = (() => {
   let sd = 1234567; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  const mk = (s, fn) => { const c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d'); fn(x, s); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t; };
+  const mk = (s, fn) => { const c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d'); fn(x, s); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = MAX_ANISO; return t; };
   const base = (x, s, v) => { x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(0, 0, s, s); };
   const blot = (x, s, n, r0, r1, a0, a1, dark) => { for (let i = 0; i < n; i++) { const px = R() * s, py = R() * s, r = r0 + R() * (r1 - r0), gr = x.createRadialGradient(px, py, 0, px, py, r), a = (a0 + R() * (a1 - a0)) * .55; const col = dark ? `rgba(40,30,20,${a})` : `rgba(255,255,255,${a})`; gr.addColorStop(0, col); gr.addColorStop(1, dark ? 'rgba(40,30,20,0)' : 'rgba(255,255,255,0)'); x.fillStyle = gr; for (const ox of [-s, 0, s]) for (const oy of [-s, 0, s]) { x.save(); x.translate(ox, oy); x.fillRect(px - r, py - r, r * 2, r * 2); x.restore(); } } };
   const speck = (x, s, n, a, sz) => { for (let i = 0; i < n; i++) { const v = R() < .5 ? 0 : 255; x.fillStyle = `rgba(${v},${v},${v},${a * .5 * R()})`; x.fillRect(R() * s, R() * s, sz, sz); } };
@@ -471,7 +475,7 @@ const GEO = {
 
 /* ================= NATURA E AUTO REALISTICHE ================= */
 // texture dipinte col codice: foglie, aghi di pino, ciuffi d'erba, corteccia
-function canvasTex(w, h, draw, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t; }
+function canvasTex(w, h, draw, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.encoding = T.sRGBEncoding; t.anisotropy = MAX_ANISO; return t; }
 const TR = rng(4242);
 function leafPaint(g, w, h, pal, n, lw, lh) {
   for (let i = 0; i < n; i++) {
@@ -675,14 +679,14 @@ function signMat(k) {
   const sp = SPEC[k], c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d');
   g.fillStyle = sp.bg; g.fillRect(0, 0, 512, 96); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 8; g.strokeRect(4, 4, 504, 88);
   g.fillStyle = sp.fg; g.font = '800 54px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sp.sign, 256, 52, 480);
-  const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4;
+  const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = MAX_ANISO;
   return signTex[k] = SM({ map: t, roughness: .8 });
 }
 const FLOOR = { soggiorno: '#8a6a4a', cucina: '#b8b0a0', camera: '#7a5a42', bagno: '#9ab0b8', garage: '#6a6a64' };
 
 /* ================= LUCI ================= */
 const hemi = new T.HemisphereLight('#ffffff', '#3a4a2a', .6); scene.add(hemi);
-const sun = new T.DirectionalLight('#ffffff', 1.5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.0006;
+const sun = new T.DirectionalLight('#ffffff', 1.5); sun.castShadow = true; sun.shadow.mapSize.set(GFX_MOBILE ? 1024 : 2048, GFX_MOBILE ? 1024 : 2048); sun.shadow.bias = -.00045; sun.shadow.normalBias = .025; sun.shadow.radius = 3;
 Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 }); scene.add(sun, sun.target);
 const fill = new T.DirectionalLight('#dfe4d2', 0); if (GRIM) scene.add(fill, fill.target);
 const torch = new T.SpotLight('#ffe9b8', 0, 16, .5, .6, 1.4); scene.add(torch, torch.target);
@@ -2927,7 +2931,7 @@ function light(t) {
   const duskW = sstep(230 * DK, 285 * DK, ph) * (1 - sstep(295 * DK, 340 * DK, ph)) + sstep(440 * DK, 458 * DK, ph) * (1 - sstep(462 * DK, 480 * DK, ph));
   const A = PAL.day, B = PAL.dusk, C = PAL.night;
   cBg.copy(A.bg).lerp(B.bg, duskW).lerp(C.bg, nightW); cSky.copy(A.sky).lerp(B.sky, duskW).lerp(C.sky, nightW); cGr.copy(A.gr).lerp(B.gr, duskW).lerp(C.gr, nightW); cSun.copy(A.sun).lerp(B.sun, duskW).lerp(C.sun, nightW);
-  scene.background = cBg; scene.fog.color.copy(cBg).convertSRGBToLinear(); const fk = VR > 1 ? 1.5 : 1; scene.fog.near = lerp(GRIM ? 38 : 26, GRIM ? 20 : 14, nightW) * fk; scene.fog.far = lerp(GRIM ? 108 : 64, GRIM ? 58 : 42, nightW) * fk;
+  scene.background = cBg; scene.fog.color.copy(cBg).convertSRGBToLinear(); const fk = VR > 1 ? 1.5 : 1; scene.fog.near = lerp(GRIM ? 48 : 26, GRIM ? 26 : 14, nightW) * fk; scene.fog.far = lerp(GRIM ? 142 : 64, GRIM ? 78 : 42, nightW) * fk;
   hemi.color.copy(cSky); hemi.groundColor.copy(cGr); hemi.intensity = lerp(lerp(A.hi, B.hi, duskW), C.hi, nightW);
   if (S.inside && !S.drive) { scene.background = BLACKC; scene.fog.color.setRGB(0, 0, 0); scene.fog.near = 40; scene.fog.far = 90; }
   if (S.cave) { scene.background = BLACKC; const TF = S.cave.theme && S.cave.theme.fog; if (TF) scene.fog.color.setRGB(TF[0], TF[1], TF[2]); else scene.fog.color.setRGB(0, 0, 0); scene.fog.near = 7; scene.fog.far = 24; hemi.intensity = .32; hemi.color.setRGB(.55, .5, .45); hemi.groundColor.setRGB(.1, .08, .06); }
@@ -3288,7 +3292,7 @@ function nextTown(cx, cz, dx, dz) {
   return best ? { n: best.n, d: bd * CS, t: best.t } : null;
 }
 const TXM = new Map(), SIGNBACK = SM({ color: L('#8a9096') });
-function textMat(key, w, h, draw) { if (TXM.has(key)) return TXM.get(key); const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; const m = SM({ map: t, roughness: .85 }); TXM.set(key, m); return m; }
+function textMat(key, w, h, draw) { if (TXM.has(key)) return TXM.get(key); const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = MAX_ANISO; const m = SM({ map: t, roughness: .85 }); TXM.set(key, m); return m; }
 // trasforma coordinate locali (ruotate di ry) in coordinate del mondo
 const kit = (x, z, ry) => { const c = Math.cos(ry), s = Math.sin(ry); return (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c]; };
 function plane(ch, mat, w, h, x, y, z, ry) { const g = new T.PlaneGeometry(w, h), m = new T.Mesh(g, mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = true; ch.group.add(m); ch.disp.push(g); return m; }
