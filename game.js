@@ -1324,6 +1324,19 @@ function genHouse(ch, r, hx, hz, rot, id, garage, spec, zroad, kind) {
   const mF = new T.Group(), mC = new T.Group(); for (const k of SIDES) { const a = bucketGroup(FB[k], ch), c2 = bucketGroup(CB[k], ch); a.name = c2.name = k; mF.add(a); mC.add(c2); }
   const mFl0 = 0, mFl = bucketGroup(floor, ch), mR = bucketGroup(roofB, ch);
   if (SP && SP.sign) { const sw = Math.min(W * .8, 7), sg = new T.PlaneGeometry(sw, sw * 96 / 512 * 1.3); const sm = new T.Mesh(sg, signMat(spec)); sm.position.set(0, H + .55, D / 2 + .32); sm.castShadow = true; mR.add(sm); ch.disp.push(sg); const bk = new T.Mesh(new T.BoxGeometry(sw + .2, sw * 96 / 512 * 1.3 + .2, .1), VM); bk.position.set(0, H + .55, D / 2 + .25); ch.disp.push(bk.geometry); mR.add(bk); }
+  // Insegne al neon consumate sui negozi e sui palazzi della città.
+  if (GRIM && !garage && (SP || kind === 'palazzina') && dr() < .72) {
+    const hue = dr() < .5 ? '#35d5c4' : '#d45a9a', words = SP ? (spec === 'farmacia' ? 'PHARMA' : spec === 'super' ? 'MARKET' : spec === 'polizia' ? 'POLICE' : 'SUPPLY') : 'DISTRICT 09';
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 144;
+    const cx2 = cv.getContext('2d'); cx2.fillStyle = '#101719'; cx2.fillRect(0, 0, 512, 144);
+    cx2.strokeStyle = hue; cx2.lineWidth = 8; cx2.strokeRect(9, 9, 494, 126);
+    cx2.fillStyle = hue; cx2.font = '900 76px Arial'; cx2.textAlign = 'center'; cx2.textBaseline = 'middle'; cx2.fillText(words, 256, 73);
+    const tx = new T.CanvasTexture(cv); tx.encoding = T.sRGBEncoding;
+    const panel = new T.Mesh(new T.PlaneGeometry(Math.min(W * .68, 5.2), .95), new T.MeshBasicMaterial({ map: tx, side: T.DoubleSide }));
+    panel.position.set(0, H * .72, D / 2 + .28); mR.add(panel); ch.disp.push(panel.geometry);
+    const glow = new T.Mesh(new T.BoxGeometry(Math.min(W * .7, 5.35), 1.02, .08), new T.MeshStandardMaterial({ color: '#20282a', roughness: .8, metalness: .45, emissive: hue, emissiveIntensity: .28 }));
+    glow.position.set(0, H * .72, D / 2 + .22); mR.add(glow); ch.disp.push(glow.geometry);
+  }
   for (const pi of propsIn) { pi.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); mFl.add(pi); }
   grp.add(mF, mC, mFl); if (!ruin) grp.add(mR); mC.visible = false; ch.group.add(grp);
   // ombra di contatto attorno alla casa: la ancora al terreno
