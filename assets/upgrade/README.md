@@ -33,3 +33,8 @@ Nota: gli asset di questo kit restano una libreria di landmark opzionale, non ve
 
 ## Camera terza persona — preset stabile
 La camera è stata avvicinata e resa più stabile, con follow ammortizzato, rotazione orizzontale meno nervosa e correzione degli ostacoli più graduale. Il sistema di collisione con edifici e alberi resta attivo; la logica di visuale interna alle case, guida e grotte è conservata. Il feeling finale va verificato giocando su touch e desktop, soprattutto passando vicino agli edifici.
+
+## Personaggi e zombie — primo cast integrato
+Il gioco contiene già modelli GLB riggati (`alex`, `jody`, `survivor`, `zgirl`, `zcop`) e il set di animazioni Mixamo/UAL. In questa fase ho ampliato il roster GRIM riutilizzando quei rig: i cinque modelli possono essere scelti come varianti infette, con clip zombie (`z_*`) filtrate sullo scheletro compatibile e color grading casuale; i civili e i banditi usano il pool di personaggi effettivamente disponibile. Le classi di zombie (normale, corridore, bruto, urlatore, strisciante e boss) conservano i propri parametri e comportamenti.
+
+**Trasparenza sugli asset:** questa prima integrazione crea varianti di gameplay dai GLB riggati già presenti; non aggiunge ancora nuovi file mesh GLB originali né nuovi scheletri. Il manifest `character_roster.json` elenca le sorgenti e i ruoli. La fase successiva dovrà produrre modelli originali con abiti/accessori propri e validare le animazioni in scena.
