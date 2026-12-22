@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "format": "glTF 2.0 / GLB sources already present in the repository",
+  "note": "These are existing rigged GLB assets reused as runtime character variants. This manifest does not claim that new standalone mesh files were authored.",
+  "survivor_variants": [
+    {
+      "id": "player_alex",
+      "source": "assets/alex.glb.gz",
+      "role": "player_default",
+      "animations": "assets/anims.json"
+    },
+    {
+      "id": "civilian_jody",
+      "source": "assets/jody.glb.gz",
+      "role": "civilian",
+      "animations": "assets/anims.json"
+    },
+    {
+      "id": "civilian_survivor",
+      "source": "assets/survivor.glb.gz",
+      "role": "civilian_or_bandit",
+      "animations": "assets/anims.json"
+    }
+  ],
+  "zombie_variants": [
+    {
+      "id": "infected_woman",
+      "source": "assets/zgirl.glb.gz",
+      "role": "zombie",
+      "animation_set": "z_* + UAL zombie clips"
+    },
+    {
+      "id": "infected_cop",
+      "source": "assets/zcop.glb.gz",
+      "role": "zombie",
+      "animation_set": "z_* + UAL zombie clips"
+    },
+    {
+      "id": "infected_survivor",
+      "source": "assets/survivor.glb.gz",
+      "role": "zombie_runtime_variant",
+      "animation_set": "z_* + UAL zombie clips"
+    },
+    {
+      "id": "infected_alex",
+      "source": "assets/alex.glb.gz",
+      "role": "zombie_runtime_variant",
+      "animation_set": "z_* + UAL zombie clips"
+    },
+    {
+      "id": "infected_jody",
+      "source": "assets/jody.glb.gz",
+      "role": "zombie_runtime_variant",
+      "animation_set": "z_* + UAL zombie clips"
+    }
+  ],
+  "implementation": {
+    "file": "game.js",
+    "features": [
+      "separate zombie animation role when cloning Mixamo rigs",
+      "randomized infected color grading",
+      "existing zombie archetypes retain their health, speed, size and AI stats",
+      "civilian and bandit NPC pools use available rigged models"
+    ]
+  }
+}
