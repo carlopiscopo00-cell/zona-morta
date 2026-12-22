@@ -837,11 +837,19 @@ function loadExtraProps(GL) {
 }
 /* ===== ICONE 3D: disegnate dal gioco stesso, nello stesso stile cartoon ===== */
 async function buildIcons() {
-  if (!TOON || !window.ICON) return;
-  const R = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); R.setSize(112, 112); R.setPixelRatio(1); R.outputEncoding = T.sRGBEncoding;
-  const sc = new T.Scene(); sc.add(new T.HemisphereLight('#ffffff', '#6a5a4a', 1.15)); const dl = new T.DirectionalLight('#fff4e0', 1.4); dl.position.set(2, 4, 3); sc.add(dl);
+  if (!window.ICON) return;
+  // Le miniature sono renderizzate dal gioco: in GRIM usiamo la stessa geometria
+  // ma una luce morbida e materiali PBR, senza reintrodurre lo shading cartoon.
+  const R = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true, powerPreference: 'low-power' });
+  R.setSize(144, 144); R.setPixelRatio(1); R.outputEncoding = T.sRGBEncoding;
+  if (GRIM && T.ACESFilmicToneMapping !== undefined) { R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.12; }
+  const sc = new T.Scene();
+  sc.add(new T.HemisphereLight('#e9edf0', '#574b3d', GRIM ? 1.55 : 1.15));
+  const dl = new T.DirectionalLight('#fff0d9', GRIM ? 2.0 : 1.4); dl.position.set(3, 5, 4); sc.add(dl);
+  const fill = new T.DirectionalLight('#a9c5d5', GRIM ? .7 : .35); fill.position.set(-4, 2, -3); sc.add(fill);
+  const rim = new T.DirectionalLight('#e0b985', GRIM ? .8 : .25); rim.position.set(1, 1, -5); sc.add(rim);
   const cam = new T.PerspectiveCamera(28, 1, .01, 100);
-  const M = c => new T.MeshToonMaterial({ color: L(c), gradientMap: GRAD });
+  const M = c => new T.MeshToonMaterial({ color: L(c), gradientMap: GRAD, roughness: GRIM ? .68 : .9, metalness: GRIM ? .08 : 0 });
   const ms = (geo, c, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new T.Mesh(geo, typeof c === 'string' ? M(c) : c); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); return m; };
   const grp = (...k) => { const g = new T.Group(); k.forEach(o => g.add(o)); return g; };
   const Cyl = (a, b, h, s = 12) => new T.CylinderGeometry(a, b, h, s), Box = (w, h, d) => new T.BoxGeometry(w, h, d), Sph = (r, w = 12, hh = 8) => new T.SphereGeometry(r, w, hh);
