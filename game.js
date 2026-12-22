@@ -3340,7 +3340,27 @@ function begin(g) { goLandscape();
   updateChunks(); bars(); xpBar(); hotSig = ''; hotbar(); drawMap(); applySettings();
   $('start').hidden = true; $('dead').hidden = true; S.paused = false; S.intro = false; S.joy = { x: 0, y: 0 }; S.autoRun = false; S.auto = null; S.keys = {};
   S.wOn = null; G.marks = G.marks || []; G.mode = G.mode === 'normale' || !G.mode ? 'libera' : G.mode; S.drive = null; G.books = G.books || {}; G.cars = G.cars || {}; if (G.mode === 'storia') storyStart();
-  if ((!G.intro || !G.intro.done) && G.t < 25) startIntro(); else { if (G.intro && !G.intro.done) { G.intro.done = true; G.p.x = ROCCA.P1[0]; G.p.z = ROCCA.P1[1]; } toast('Giorno ' + (Math.floor(G.t / CYC) + 1) + '.'); }
+  // Avvio Storia robusto: evita la cutscene della Rocca, che su alcuni browser mobili
+  // può lasciare il layer cinematico attivo o il personaggio bloccato dentro le mura.
+  const storyOpening = G.mode === 'storia' && (G.story.ch || 0) === 0 && (!G.intro || !G.intro.done || inRocca(G.p.x, G.p.z));
+  if (storyOpening) {
+    G.intro = G.intro || { t: 0, normal: true, given: false };
+    G.intro.done = true; G.intro.t = Math.max(17.3, G.intro.t || 0);
+    G.p.x = ROCCA.gx; G.p.z = ROCCA.gz + 9; G.p.rot = 0;
+    G.intro.given = !!G.intro.given; giveGifts();
+    for (const ch of chunks.values()) setGate(ch, true);
+    document.body.classList.remove('cine'); $('cine').hidden = true;
+    S.paused = false; S.intro = false; S.joy = { x: 0, y: 0 }; S.auto = null; S.keys = {};
+    S.yaw = 0; S.jm = 0; S.inside = null; S.drive = null; S.search = null; S.build = null;
+    updateChunks(); hero.g.position.set(G.p.x, 0, G.p.z); hero.g.rotation.set(0, G.p.rot, 0);
+    cam.position.set(G.p.x + 4.5, 5.2, G.p.z + 7); cam.lookAt(G.p.x, 1, G.p.z);
+    toast('Sei fuori dalla Rocca. La storia comincia: trova un rifugio sicuro.', '#d7b77e');
+  } else if ((!G.intro || !G.intro.done) && G.t < 25) startIntro();
+  else {
+    if (G.intro && !G.intro.done) G.intro.done = true;
+    document.body.classList.remove('cine'); $('cine').hidden = true; S.paused = false; S.intro = false;
+    toast('Giorno ' + (Math.floor(G.t / CYC) + 1) + '.');
+  }
   save();
 }
 for (const m of ['storia', 'libera', 'estrema']) { $('n_' + m).onclick = () => newMode(m); $('c_' + m).onclick = () => { const s = loadMode(m); begin(s || newG(m)); }; }
