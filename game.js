@@ -3116,7 +3116,7 @@ function animate(dt, t) {
   camYaw = lerpAngle(camYaw, S.yaw, Math.min(1, dt * 7.5));
   const pt = S.drive ? Math.max(S.pitch ?? 0, .42) : S.cave ? .5 : S.inside ? 0 : freeAim() ? 0 : (S.pitch ?? 0);
   camP = lerp(camP, pt, Math.min(1, dt * 5)); const k = sstep(0, 1, camP), port = innerWidth < innerHeight;
-  const el = lerp(.38, .95, k) + .08 * camIn, r = lerp(port ? 7.2 : 6.6, port ? 18 : 16, k) * (S.zoom || 1) * (S.zoomSet || 1) * (S.drive ? 1.35 : 1) * (1 - .45 * camIn) * (S.cave ? .72 : 1);
+  const el = lerp(.34, .95, k) + .08 * camIn, r = lerp(port ? 5.15 : 4.85, port ? 18 : 16, k) * (S.zoom || 1) * (S.zoomSet || 1) * (S.drive ? 1.35 : 1) * (1 - .45 * camIn) * (S.cave ? .72 : 1);
   if (S.inside) { camHx = S.inside.x; camHz = S.inside.z; } camIn = lerp(camIn, S.inside && !S.drive ? 1 : 0, Math.min(1, dt * 4));
   const fx = p.x, fz = p.z;
   const sy0 = Math.sin(camYaw), cy0 = Math.cos(camYaw), side = (1 - k) * (port ? .55 : .9) * (S.drive ? 0 : 1);
