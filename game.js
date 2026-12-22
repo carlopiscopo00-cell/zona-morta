@@ -1500,6 +1500,11 @@ function genChunk(cx, cz) {
       const broken = new T.Mesh(new T.BoxGeometry(.38, .045, .045), glowMat); broken.position.set(-.65, 1.88, .1); broken.rotation.z = -.22; g.add(broken);
       g.position.set(x, 0, z); g.rotation.y = rot; g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); ch.group.add(g);
       if (si === 0 && srng() < .7) { const lamp = new T.PointLight(hue, .65, 8, 2); lamp.position.set(x, 2.4, z); ch.group.add(lamp); }
+      if (srng() < .78) {
+        const debrisName = ['ar_road_barrier', 'ar_tire', 'ar_barrel', 'ar_pallet_cluster_1', 'ar_metal_board_1'][(srng() * 5) | 0];
+        const debris = propInst(debrisName, .9 + srng() * .8);
+        if (debris) { debris.position.set(x + (along ? 0 : side * 1.4), 0, z + (along ? side * 1.4 : 0)); debris.rotation.y = srng() * PI; debris.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); ch.group.add(debris); }
+      }
     }
   }
   const occ = [], spawn0 = cx === 0 && cz === 0;
