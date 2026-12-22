@@ -926,10 +926,11 @@ function addUAL(c, zombie) { if (!UALok || c.ual) return; c.ual = 1; const M = z
   if (zombie && c.acts.walk2 && RND() < .6) { c.acts.walk = c.acts.walk2; c.acts.walk.timeScale = .9; } if (zombie && c.acts.idle2 && RND() < .6) c.acts.idle = c.acts.idle2; if (zombie && c.acts.scratch && RND() < .5) { c.acts.attack = c.acts.scratch; c.acts.attack.timeScale = 1.4; } }
 const WORK_POSE = { legna: 'chop', orto: 'harvest', fornace: 'fix', officina: 'fix', ricerca: 'interact', guardia: 'fold', riposo: 'sit' };
 function npcPose(n) { if (n.pose) return n.pose; if (n.mode === 'com' && n.work) return WORK_POSE[n.work]; if (n.type === 'guard' && !n.follow) return 'fold'; if (DLG && DLG.n === n) return 'talk2'; return null; }
-function makeMx(kind, into) {
+function makeMx(kind, into, zombieRole = false) {
   const src = ASSETS.chars[kind], m = T.SkeletonUtils.clone(src), g = new T.Group();
   m.scale.setScalar(src.userData.k); g.add(m);
-  const mixer = new T.AnimationMixer(m), acts = {}, pre = ZK.has(kind) ? 'z_' : 'p_';
+  const isZombie = zombieRole || ZK.has(kind);
+  const mixer = new T.AnimationMixer(m), acts = {}, pre = isZombie ? 'z_' : 'p_';
   if (src.userData.q) {
     const map = ZK.has(kind) ? QZ : QP;
     const ALIAS = { Slash: 'Punch', Idle_Gun: 'Idle_Shoot', Walk_Gun: 'Walk_Shoot' };
@@ -951,7 +952,7 @@ function makeMx(kind, into) {
   if (!acts.walk && CL.z_run) { const c = CL.z_run.clone(); c.name = 'z_walk2'; acts.walk = mixer.clipAction(c); acts.walk.timeScale = .45; }
   let hand = null; m.traverse(o => { if (o.isBone && o.name === 'RightHand') hand = o; });
   (into || scene).add(g);
-  return { g, m, mixer, acts, cur: null, kind: 'mx', hand, sid: -1, w: null };
+  return { g, m, mixer, acts, cur: null, kind: 'mx', hand, sid: -1, w: null, zk: isZombie };
 }
 function playA(c, name, fade = .2, once = false, restart = false) {
   if (!c.ual && UALok && c.qw) addUAL(c, c.zk); if (c.cur === name && !restart) return;
@@ -1752,7 +1753,16 @@ function spawnZombie(x, z, state, type) {
   const c = ZC[(RND() * ZC.length) | 0], day = Math.floor(G.t / CYC);
   type = type || (TOON ? pickZType() : 'normal'); const TT = ZT[type];
 let m;
-  if (ASSETS.ok) { const zk = TOON ? [TT.k] : ['zgirl', 'zcop']; m = makeMx(zk[(RND() * zk.length) | 0]); if (TT.sc) m.g.scale.setScalar(TT.sc); if (TT.crawl && m.acts.crawl) { m.acts.walk = m.acts.run = m.acts.idle = m.acts.crawl; } if (TT.boss) tintModel(m, '#ff9a8a'); playA(m, state === 'idle' ? 'idle' : 'walk'); if (m.acts.walk) m.acts.walk.time = RND() * 2; }
+  if (ASSETS.ok) {
+    // In GRIM ricicliamo i rig Mixamo già presenti come varianti zombie: stessi scheletri/clip, look e colori differenti.
+    const zk = TOON ? [TT.k] : ['zgirl', 'zcop', 'survivor', 'alex', 'jody'].filter(k => ASSETS.chars[k]);
+    const chosen = zk[(RND() * zk.length) | 0]; m = makeMx(chosen, undefined, !TOON);
+    if (!TOON) tintModel(m, ['#a4ad91', '#9c9b88', '#b4a18d', '#818b7d', '#a89a87'][(RND() * 5) | 0]);
+    if (TT.sc) m.g.scale.setScalar(TT.sc);
+    if (TT.crawl && m.acts.crawl) { m.acts.walk = m.acts.run = m.acts.idle = m.acts.crawl; }
+    if (TT.boss) tintModel(m, '#b78b7c');
+    playA(m, state === 'idle' ? 'idle' : 'walk'); if (m.acts.walk) m.acts.walk.time = RND() * 2;
+  }
   else { m = person({ pants: c[0], shirt: c[1], arms: '#7d9455', skin: RND() < .5 ? '#86a05a' : '#9aa86a', hair: RND() < .5 ? '#2a2a1e' : null, eyes: 1 }); m.head.rotation.z = (RND() - .5) * .5; }
   const hp = Math.round((40 + day * 6) * TT.hp), icon = document.createElement('div'); icon.className = 'zi'; $('fx').appendChild(icon);
   const zo = { x, z, rot: RND() * 6.28, hp, max: hp, state: state || 'wander', tx: x, tz: z, last: -99, atk: 0, wa: RND() * 6.28, ph: RND() * 6, look: 0, m, icon, hit: 0, sp: (.9 + RND() * .25) * TT.sp, T: TT, type, tag: TT.boss ? '☠ ' + TT.n : '' };
@@ -2412,7 +2422,7 @@ function finishSearch(c) {
 /* ================= SOPRAVVISSUTI (fase 3) ================= */
 const NAMES = ['Marco', 'Giulia', 'Luca', 'Sara', 'Paolo', 'Elena', 'Davide', 'Chiara', 'Andrea', 'Francesca', 'Matteo', 'Valentina', 'Stefano', 'Martina', 'Roberto', 'Alessia', 'Giorgio', 'Federica', 'Nicola', 'Ilaria', 'Tommaso', 'Rita', 'Bruno', 'Anna'];
 const BANDIT_NAMES = ['Lo Sfregiato', 'Ratto', 'Il Corvo', 'Dente', 'Mastino', 'Il Muto', 'Vipera', 'Sciacallo'];
-const NPC_KIND = TOON ? { guard: ['t_Character_Soldier', 't_Character_Soldier', 'q_Characters_Shaun'], civ: ['q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun', 'q_Characters_Lis', 'q_Characters_Sam', 't_Character_Hazmat'], trait: ['q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun'], bandit: ['t_Character_Enemy', 't_Character_Enemy', 'q_Characters_Shaun'] } : { civ: ['jody', 'survivor', 'leonard'], trait: ['jody', 'survivor', 'leonard'], bandit: ['gasmask'] };
+const NPC_KIND = TOON ? { guard: ['t_Character_Soldier', 't_Character_Soldier', 'q_Characters_Shaun'], civ: ['q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun', 'q_Characters_Lis', 'q_Characters_Sam', 't_Character_Hazmat'], trait: ['q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun'], bandit: ['t_Character_Enemy', 't_Character_Enemy', 'q_Characters_Shaun'] } : { civ: ['jody', 'survivor', 'alex'], trait: ['jody', 'survivor', 'alex'], bandit: ['alex', 'jody', 'survivor'] };
 const VAL = { legno: 1, pietra: 1, metallo: 2, stoffa: 1, chiodi: .4, bacche: 1, cibo: 3, acqua: 3, bende: 3, medkit: 9 };
 const LINES = {
   hello: ['Calmo, calmo. Non sono uno di loro.', 'Un altro vivo! Pensavo di essere rimasto solo.', 'Abbassa l\'arma, per favore. Voglio solo parlare.', 'Ehi. Hai l\'aria di chi sa cavarsela.'],
@@ -2427,9 +2437,9 @@ const ZK = new Set(['zgirl', 'zcop', 'yaku', 'warzombie', 'q_Zombie_Basic', 'q_Z
 function tintModel(c, col) { const t = new T.Color(col); c.m.traverse(o => { if (o.isMesh) { const f = m => { const n = m.clone(); n.color.multiply(t); return n; }; o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material); } }); }
 function npcModel(type, kind, r) {
   if (!ASSETS.ok) return null;
-  if (kind && ASSETS.chars[kind]) { const c = makeMx(kind); if (TOON && type === 'bandit') tintModel(c, '#c89090'); return c; }
+  if (kind && ASSETS.chars[kind]) { const c = makeMx(kind); if (type === 'bandit') tintModel(c, GRIM ? '#b5a18e' : '#c89090'); return c; }
   const c = makeMx('survivor');
-  tintModel(c, type === 'bandit' ? '#9a7070' : ['#a8b8ff', '#ffd8a8', '#c8ffc8', '#e0c8ff'][(r() * 4) | 0]);
+  tintModel(c, type === 'bandit' ? (GRIM ? '#a58d7c' : '#9a7070') : (GRIM ? ['#d4c6b3', '#b9b8a8', '#a8ad9c', '#c6b29a'][(r() * 4) | 0] : ['#a8b8ff', '#ffd8a8', '#c8ffc8', '#e0c8ff'][(r() * 4) | 0]));
   return c;
 }
 function spawnNpc(o) {
