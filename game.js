@@ -204,7 +204,7 @@ const cv = $('c'), ren = new T.WebGLRenderer({ canvas: cv, antialias: true, powe
 ren.setPixelRatio(Math.min(1.6, devicePixelRatio || 1)); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap;
 ren.outputEncoding = T.sRGBEncoding; ren.toneMapping = T.ACESFilmicToneMapping;
 // atmosfera da apocalisse: colori un po' spenti e polverosi, su tutto il mondo 3D (l'interfaccia resta com'è)
-const GRIM = (() => { try { const q = location.search; if (/stile=crudo/.test(q)) localStorage.setItem('zmStyle', 'grim'); if (/stile=cartoon/.test(q)) localStorage.removeItem('zmStyle'); return localStorage.getItem('zmStyle') === 'grim'; } catch (e) { return false; } })();
+const GRIM = (() => { try { const q = location.search; if (/stile=crudo/.test(q)) localStorage.setItem('zmStyle', 'grim'); if (/stile=cartoon/.test(q)) localStorage.setItem('zmStyle', 'cartoon'); return localStorage.getItem('zmStyle') !== 'cartoon'; } catch (e) { return false; } })();
 // stile crudo: teste un po' più piccole, proporzioni meno da cartone
 if (GRIM) { const U0 = T.AnimationMixer.prototype.update; T.AnimationMixer.prototype.update = function (dt) { const r = U0.call(this, dt), h = this._root && this._root.userData && this._root.userData.head; if (h) h.scale.setScalar(.76); return r; }; }
 T.ShaderChunk.tonemapping_fragment = T.ShaderChunk.tonemapping_fragment + (GRIM ? `
@@ -223,9 +223,9 @@ T.ShaderChunk.tonemapping_fragment = T.ShaderChunk.tonemapping_fragment + (GRIM 
 if (GRIM) { const v = document.createElement('div'); v.id = 'vign'; v.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 45%,rgba(10,12,8,.55) 100%)'; cv.after(v); }
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .5, 160);
 const L = c => new T.Color(c).convertSRGBToLinear();
-scene.fog = new T.Fog(L('#c4bda4'), 26, 64);
+scene.fog = new T.Fog(L(GRIM ? '#b99470' : '#c4bda4'), GRIM ? 38 : 26, GRIM ? 108 : 64);
 /* ===== stile cartoon: materiali "toon" a gradini ===== */
-const TOON = true;
+const TOON = !GRIM;
 // stile "crudo" (prova): stessi modelli, ma luce realistica morbida invece dei gradini cartoon
 if (GRIM) { const Std = T.MeshStandardMaterial; T.MeshToonMaterial = class extends Std { constructor(p) { p = Object.assign({ roughness: .92, metalness: 0 }, p || {}); delete p.gradientMap; super(p); } }; }
 // modelli compatti: scarica il .glb.gz (5 volte più leggero), lo scompatta nel browser; se qualcosa va storto usa il vecchio .json
@@ -2927,7 +2927,7 @@ function light(t) {
   const duskW = sstep(230 * DK, 285 * DK, ph) * (1 - sstep(295 * DK, 340 * DK, ph)) + sstep(440 * DK, 458 * DK, ph) * (1 - sstep(462 * DK, 480 * DK, ph));
   const A = PAL.day, B = PAL.dusk, C = PAL.night;
   cBg.copy(A.bg).lerp(B.bg, duskW).lerp(C.bg, nightW); cSky.copy(A.sky).lerp(B.sky, duskW).lerp(C.sky, nightW); cGr.copy(A.gr).lerp(B.gr, duskW).lerp(C.gr, nightW); cSun.copy(A.sun).lerp(B.sun, duskW).lerp(C.sun, nightW);
-  scene.background = cBg; scene.fog.color.copy(cBg).convertSRGBToLinear(); const fk = VR > 1 ? 1.5 : 1; scene.fog.near = lerp(26, 14, nightW) * fk; scene.fog.far = lerp(64, 42, nightW) * fk;
+  scene.background = cBg; scene.fog.color.copy(cBg).convertSRGBToLinear(); const fk = VR > 1 ? 1.5 : 1; scene.fog.near = lerp(GRIM ? 38 : 26, GRIM ? 20 : 14, nightW) * fk; scene.fog.far = lerp(GRIM ? 108 : 64, GRIM ? 58 : 42, nightW) * fk;
   hemi.color.copy(cSky); hemi.groundColor.copy(cGr); hemi.intensity = lerp(lerp(A.hi, B.hi, duskW), C.hi, nightW);
   if (S.inside && !S.drive) { scene.background = BLACKC; scene.fog.color.setRGB(0, 0, 0); scene.fog.near = 40; scene.fog.far = 90; }
   if (S.cave) { scene.background = BLACKC; const TF = S.cave.theme && S.cave.theme.fog; if (TF) scene.fog.color.setRGB(TF[0], TF[1], TF[2]); else scene.fog.color.setRGB(0, 0, 0); scene.fog.near = 7; scene.fog.far = 24; hemi.intensity = .32; hemi.color.setRGB(.55, .5, .45); hemi.groundColor.setRGB(.1, .08, .06); }
