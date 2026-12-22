@@ -227,7 +227,7 @@ T.ShaderChunk.tonemapping_fragment = T.ShaderChunk.tonemapping_fragment + (GRIM 
 if (GRIM) { const v = document.createElement('div'); v.id = 'vign'; v.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 45%,rgba(10,12,8,.55) 100%)'; cv.after(v); }
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .5, 160);
 const L = c => new T.Color(c).convertSRGBToLinear();
-scene.fog = new T.Fog(L(GRIM ? '#b99470' : '#c4bda4'), GRIM ? 48 : 26, GRIM ? 142 : 64);
+scene.fog = new T.Fog(L(GRIM ? '#697b78' : '#c4bda4'), GRIM ? 42 : 26, GRIM ? 132 : 64);
 /* ===== stile cartoon: materiali "toon" a gradini ===== */
 const TOON = !GRIM;
 // stile "crudo" (prova): stessi modelli, ma luce realistica morbida invece dei gradini cartoon
@@ -688,16 +688,16 @@ const FLOOR = { soggiorno: '#8a6a4a', cucina: '#b8b0a0', camera: '#7a5a42', bagn
 const hemi = new T.HemisphereLight('#ffffff', '#3a4a2a', .6); scene.add(hemi);
 const sun = new T.DirectionalLight('#ffffff', 1.5); sun.castShadow = true; sun.shadow.mapSize.set(GFX_MOBILE ? 1024 : 2048, GFX_MOBILE ? 1024 : 2048); sun.shadow.bias = -.00045; sun.shadow.normalBias = .025; sun.shadow.radius = 3;
 Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 }); scene.add(sun, sun.target);
-const fill = new T.DirectionalLight('#dfe4d2', 0); if (GRIM) scene.add(fill, fill.target);
+const fill = new T.DirectionalLight('#8fb8c2', 0); if (GRIM) scene.add(fill, fill.target);
 const torch = new T.SpotLight('#ffe9b8', 0, 16, .5, .6, 1.4); scene.add(torch, torch.target);
 const handL = new T.PointLight('#ffa040', 0, 12, 2); scene.add(handL);
 const HT = (() => { const g = new T.Group(), st = new T.Mesh(new T.CylinderGeometry(.03, .04, .62, 6), new T.MeshLambertMaterial({ color: '#6a4428' })); st.position.y = -.25; g.add(st); const w = new T.Mesh(new T.CylinderGeometry(.06, .05, .14, 7), new T.MeshLambertMaterial({ color: '#c8b088' })); g.add(w); g.fl = []; for (let i = 0; i < 5; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ color: '#ffffff', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); sp.userData = { ph: i / 5 }; g.fl.push(sp); scene.add(sp); } g.visible = false; scene.add(g); return g; })();
 const fireLights = [0, 1, 2].map(() => { const l = new T.PointLight('#ff7a2a', 0, 14, 2); scene.add(l); return l; });
 const PAL = {
   day: { bg: new T.Color('#c4bda4'), sky: L('#f6e6c8'), gr: L('#5e5e3a'), sun: L('#ffe6c0'), hi: .75, si: 2.05, exp: 1.05 },
-  ...(GRIM ? { day: { bg: new T.Color('#c39a72'), sky: L('#eed3ac'), gr: L('#54503a'), sun: L('#ffcf94'), hi: 1.25, si: 2.3, exp: .95 } } : {}),
-  dusk: { bg: new T.Color('#c98a5c'), sky: L('#ffd2a1'), gr: L('#3a4a2a'), sun: L('#ffb070'), hi: .6, si: 1.6, exp: 1.05 },
-  night: { bg: new T.Color('#0a0f1e'), sky: L('#4a5e8a'), gr: L('#0e140c'), sun: L('#8fabe6'), hi: .38, si: .45, exp: 1.25 }
+  ...(GRIM ? { day: { bg: new T.Color('#78827a'), sky: L('#aeb9ad'), gr: L('#343d32'), sun: L('#d6b18a'), hi: .92, si: 1.72, exp: .92 } } : {}),
+  dusk: { bg: new T.Color('#514d62'), sky: L('#a17b91'), gr: L('#252d32'), sun: L('#e58a62'), hi: .52, si: 1.28, exp: .98 },
+  night: { bg: new T.Color('#080e1b'), sky: L('#263c58'), gr: L('#101b20'), sun: L('#789ab8'), hi: .3, si: .28, exp: 1.18 }
 };
 const cBg = new T.Color(), cSky = new T.Color(), cGr = new T.Color(), cSun = new T.Color();
 let nightW = 0;
@@ -2941,7 +2941,7 @@ const SKY = (() => {
   const blob = new T.SphereGeometry(1, 9, 6), clouds = [];
   for (let i = 0; i < 14; i++) { const c = new T.Group(), n = 3 + (Math.random() * 4 | 0); for (let j = 0; j < n; j++) { const b = new T.Mesh(blob, cm); b.scale.set(5 + Math.random() * 5, 2.2 + Math.random() * 1.6, 4 + Math.random() * 4); b.position.set(j * 5.5 - n * 2.7 + Math.random() * 2, Math.random() * 1.5, (Math.random() - .5) * 4); b.renderOrder = -7; b.frustumCulled = false; c.add(b); } c.userData = { a: Math.random() * 6.283, d: 45 + Math.random() * 70, h: 34 + Math.random() * 14, v: .4 + Math.random() * .5 }; c.rotation.y = Math.random() * 3; g.add(c); clouds.push(c); }
   scene.add(g);
-  const tmp = new T.Color(), blue = L('#7a92a8'), nightTop = L('#070c1c'), V = new T.Vector3();
+  const tmp = new T.Color(), blue = L('#819caa'), nightTop = L('#050a17'), V = new T.Vector3();
   function tick(dt, ph) {
     const show = camP < .985 || S.drive; g.visible = show; if (!show) return;
     g.position.copy(cam.position);
@@ -2950,7 +2950,7 @@ const SKY = (() => {
     tmp.copy(scene.fog.color).lerp(blue, .62 * (1 - nightW) * (1 - fogF)); tmp.lerp(nightTop, nightW * .75); mat.uniforms.top.value.copy(tmp);
     const sa = (ph / CYC) * 6.283 - 1.2; V.set(Math.cos(sa) * .75, Math.sin(sa) * .85 + .1, -.5).normalize();
     if (nightW > .5) V.set(-V.x, Math.max(.25, -V.y + .4), V.z).normalize();
-    const day = 1 - nightW; mat.uniforms.sunD.value.copy(V); mat.uniforms.sunC.value.set(GRIM ? '#ffb46a' : '#ffe2a8'); mat.uniforms.glow.value = day * (1 - fogF);
+    const day = 1 - nightW; mat.uniforms.sunD.value.copy(V); mat.uniforms.sunC.value.set(GRIM ? '#d99b76' : '#ffe2a8'); mat.uniforms.glow.value = day * (1 - fogF);
     sunM.position.copy(V).multiplyScalar(120); sunM.lookAt(cam.position); sunM.material.opacity = day * (1 - fogF * .9);
     const mv = V.clone(); if (nightW <= .5) mv.set(-V.x, .55, -V.z).normalize(); moonM.position.copy(mv).multiplyScalar(118); moonM.lookAt(cam.position); moonM.material.opacity = Math.max(.12, nightW) * (1 - fogF * .8); shade.material.opacity = moonM.material.opacity;
     stars.material.opacity = Math.max(0, nightW - .25) * 1.3 * (1 - fogF);
@@ -2972,7 +2972,7 @@ function light(t) {
   sun.color.copy(cSun); sun.intensity = lerp(lerp(A.si, B.si, duskW), C.si, nightW); ren.toneMappingExposure = lerp(lerp(A.exp, B.exp, duskW), C.exp, nightW);
   if (S.cave) { sun.intensity = .06; ren.toneMappingExposure = Math.max(ren.toneMappingExposure, .95); }
   const p = G.p, sa = ph / CYC * 6.28, sh = lerp(GRIM ? 20 : 26, 12, duskW);
-  sun.position.set(p.x - 16 + Math.sin(sa) * 6, nightW > .5 ? 22 : sh, p.z - 8 + Math.cos(sa) * 4); sun.target.position.set(p.x, 0, p.z); if (GRIM) { fill.position.set(p.x + 14, 12, p.z + 10); fill.target.position.set(p.x, 0, p.z); fill.intensity = sun.intensity * .5 + hemi.intensity * .15; }
+  sun.position.set(p.x - 16 + Math.sin(sa) * 6, nightW > .5 ? 22 : sh, p.z - 8 + Math.cos(sa) * 4); sun.target.position.set(p.x, 0, p.z); if (GRIM) { fill.position.set(p.x + 14, 12, p.z + 10); fill.target.position.set(p.x, 0, p.z); fill.intensity = sun.intensity * .38 + hemi.intensity * .12; }
   { const on = (G.torchT || 0) > 0 && !S.drive && !S.dead; HT.visible = on; const a = p.rot + .55, hx = p.x + Math.sin(a) * .42, hz = p.z + Math.cos(a) * .42, hy = 1.18 + Math.sin(t * 6) * .02;
     if (on) { HT.position.set(hx, hy, hz); HT.rotation.set(.25, p.rot, 0); if (!HT.fl[0].material.map) HT.fl.forEach(m => { m.material.map = FIRE_TEX; m.material.needsUpdate = true; }); }
     HT.fl.forEach(m => { const l = ((t * 1.6 + m.userData.ph) % 1 + 1) % 1; m.visible = on; m.position.set(hx, hy + .1 + l * .35, hz); m.scale.setScalar((1 - l * .7) * .3); m.material.opacity = Math.min(1, (1 - l) * 1.6); m.material.color.setRGB(1, 1 - l * .45, 1 - l * .9); });
