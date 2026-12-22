@@ -23,3 +23,10 @@ Altri costruttori: `createRuinedHouse()`, `createWreckedSedan()`, `createRoadBar
 
 ## Nota tecnica importante
 Questi sono asset procedurali composti da geometrie Three.js, non file GLB. Sono volutamente isolati: non vengono ancora inseriti nel mondo di gioco, così non alterano collisioni, spawn, salvataggi o generazione procedurale. Il prossimo passaggio è collegarli al sistema del mondo e testare posizionamento e prestazioni su mobile.
+
+## Rendering e integrazione nel gioco esistente
+Il gioco contiene già un percorso PBR (MeshStandardMaterial), texture fotografiche e normal map. La modalità GRIM è il preset predefinito; lo stile precedente resta selezionabile con ?stile=cartoon.
+
+Il profilo grafico adattivo del renderer è stato aggiornato in game.js: risoluzione interna, anisotropic filtering e shadow map variano in base al dispositivo. La foschia diurna/notturna è stata estesa per aumentare la profondità visiva. Queste modifiche non rigenerano la mappa e non cambiano la logica di gioco.
+
+Nota: gli asset di questo kit restano una libreria di landmark opzionale, non vengono aggiunti automaticamente ai chunk e non sostituiscono gli asset già presenti.
