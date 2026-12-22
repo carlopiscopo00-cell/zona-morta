@@ -1161,8 +1161,8 @@ function genHouse(ch, r, hx, hz, rot, id, garage, spec, zroad, kind) {
   let wallM = !garage && r() < .35 ? 'brick' : 'plaster';
   if (SP) { wc = [SP.wall, '#4a4a4e']; wallM = SP.mat; }
   const flip = rot ? -1 : 1, wx = (lx) => hx + lx * flip, wz = (lz) => hz + lz * flip;
-  const vr = rng(hi((hx * 10) | 0, (hz * 10) | 0, 91)), ruin = !SP && !garage && vr() < .12, looted = !SP && vr() < .3;
-  const br = rng(hi((hx * 10) | 0, (hz * 10) | 0, 555)), burnt = !SP && !garage && br() < (ch.biome === 'town' ? .16 : .07), graffOn = !SP && br() < (ch.biome === "town" ? .55 : .3); let gfDone = false;
+  const vr = rng(hi((hx * 10) | 0, (hz * 10) | 0, 91)), ruin = !SP && !garage && vr() < (GRIM ? .2 : .12), looted = !SP && vr() < .3;
+  const br = rng(hi((hx * 10) | 0, (hz * 10) | 0, 555)), burnt = !SP && !garage && br() < (ch.biome === 'town' ? (GRIM ? .27 : .16) : (GRIM ? .12 : .07)), graffOn = !SP && br() < (ch.biome === "town" ? (GRIM ? .82 : .55) : (GRIM ? .48 : .3)); let gfDone = false;
   if (burnt) wc = [wc[0] === '#ffffff' ? '#8a8078' : '#7a706a', '#2a2624'];
   const dr = rng(hi((hx * 10) | 0, (hz * 10) | 0, 77)), trim = SP ? '#3a3a3a' : ['#e8e0d0', '#4a3a2e', '#2f4a4a', '#6b2a22', '#3a3a3a'][(dr() * 5) | 0], aband = dr();
   // sporco: la parte bassa dei muri è più scura
