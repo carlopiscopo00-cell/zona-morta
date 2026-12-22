@@ -934,10 +934,26 @@ function addUAL(c, zombie) { if (!UALok || c.ual) return; c.ual = 1; const M = z
   if (zombie && c.acts.walk2 && RND() < .6) { c.acts.walk = c.acts.walk2; c.acts.walk.timeScale = .9; } if (zombie && c.acts.idle2 && RND() < .6) c.acts.idle = c.acts.idle2; if (zombie && c.acts.scratch && RND() < .5) { c.acts.attack = c.acts.scratch; c.acts.attack.timeScale = 1.4; } }
 const WORK_POSE = { legna: 'chop', orto: 'harvest', fornace: 'fix', officina: 'fix', ricerca: 'interact', guardia: 'fold', riposo: 'sit' };
 function npcPose(n) { if (n.pose) return n.pose; if (n.mode === 'com' && n.work) return WORK_POSE[n.work]; if (n.type === 'guard' && !n.follow) return 'fold'; if (DLG && DLG.n === n) return 'talk2'; return null; }
+function grimCharacterPass(root, zombie = false) {
+  if (!GRIM || !root) return;
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+    const tune = m => {
+      if (!m || !m.isMaterial) return m;
+      const n = m.clone();
+      if ('roughness' in n) n.roughness = Math.max(n.roughness || 0, zombie ? .88 : .76);
+      if ('metalness' in n) n.metalness = Math.min(n.metalness || 0, .06);
+      if ('envMapIntensity' in n) n.envMapIntensity = Math.min(n.envMapIntensity || .5, .65);
+      return n;
+    };
+    o.material = Array.isArray(o.material) ? o.material.map(tune) : tune(o.material);
+  });
+}
 function makeMx(kind, into, zombieRole = false) {
   const src = ASSETS.chars[kind], m = T.SkeletonUtils.clone(src), g = new T.Group();
-  m.scale.setScalar(src.userData.k); g.add(m);
   const isZombie = zombieRole || ZK.has(kind);
+  m.scale.setScalar(src.userData.k); grimCharacterPass(m, isZombie); g.add(m);
   const mixer = new T.AnimationMixer(m), acts = {}, pre = isZombie ? 'z_' : 'p_';
   if (src.userData.q) {
     const map = ZK.has(kind) ? QZ : QP;
@@ -948,7 +964,7 @@ function makeMx(kind, into, zombieRole = false) {
     const qw = {}; m.traverse(o => { if (QWNAMES.includes(o.name)) { qw[o.name] = o; o.visible = false; } });
     let hand = null; m.traverse(o => { if (o.isBone && /^(Fist|Hand|Wrist|LowerArm)\.R$/.test(o.name) && !hand) hand = o; });
     (into || scene).add(g);
-    const C = { g, m, mixer, acts, cur: null, kind: 'mx', hand, sid: -1, w: null, qw, zk: ZK.has(kind) }; addUAL(C, C.zk); return C;
+    const C = { g, m, mixer, acts, cur: null, kind: 'mx', hand, sid: -1, w: null, qw, zk: isZombie }; addUAL(C, C.zk); return C;
   }
   if (!src.userData.clips) {
     const names = new Set(); src.traverse(o => { if (o.isBone) names.add(o.name); });
