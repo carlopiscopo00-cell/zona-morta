@@ -2954,6 +2954,8 @@ function light(t) {
   wxLight();
 }
 let camYaw = .75, camP = 0, camF = 1, camIn = 0, camHx = 0, camHz = 0;
+// Camera follow in stile action-survival: inerzia morbida e distanza stabile.
+const CAM_TARGET = new T.Vector3();
 /* la telecamera bassa non deve finire dietro chiome e muri: se qualcosa copre il personaggio si avvicina */
 const TREEHID = new Set();
 function shelterFor(z) { let best = null, bd = 45; for (const ch of chunks.values()) { if (Math.abs(ch.ox - z.x) > CS * 1.5 || Math.abs(ch.oz - z.z) > CS * 1.5) continue; for (const h of ch.houses) { if (h.sealed || h.ruin) continue; for (const dd of h.doors || []) { const d = Math.hypot(dd.ox - z.x, dd.oz - z.z); if (d < bd) { bd = d; best = { ox: dd.ox, oz: dd.oz, ix: dd.ix, iz: dd.iz }; } } } } return best; }
@@ -3032,15 +3034,17 @@ function animate(dt, t) {
   if (!S.dead) combatFx(dt);
   for (let i = fls.length - 1; i >= 0; i--) { const f = fls[i]; f.t -= dt; f.y += dt * .9; const [x, y] = toScreen(f.x, f.y, f.z); f.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; f.e.style.opacity = Math.min(1, f.t * 1.5); if (f.t <= 0) { f.e.remove(); fls.splice(i, 1); } }
   if (!S.drive && !freeAim() && !DLG && S.joy && Math.hypot(S.joy.x, S.joy.y) > .3 && performance.now() - (S.camT || 0) > 1500) S.yaw = lerpAngle(S.yaw, p.rot + PI, Math.min(1, dt * .9));
-  camYaw = lerpAngle(camYaw, S.yaw, Math.min(1, dt * 12));
+  camYaw = lerpAngle(camYaw, S.yaw, Math.min(1, dt * 7.5));
   const pt = S.drive ? Math.max(S.pitch ?? 0, .42) : S.cave ? .5 : S.inside ? 0 : freeAim() ? 0 : (S.pitch ?? 0);
   camP = lerp(camP, pt, Math.min(1, dt * 5)); const k = sstep(0, 1, camP), port = innerWidth < innerHeight;
-  const el = lerp(.3, .95, k) + .12 * camIn, r = lerp(port ? 9 : 8, port ? 19 : 17, k) * (S.zoom || 1) * (S.zoomSet || 1) * (S.drive ? 1.35 : 1) * (1 - .55 * camIn) * (S.cave ? .72 : 1);
+  const el = lerp(.38, .95, k) + .08 * camIn, r = lerp(port ? 7.2 : 6.6, port ? 18 : 16, k) * (S.zoom || 1) * (S.zoomSet || 1) * (S.drive ? 1.35 : 1) * (1 - .45 * camIn) * (S.cave ? .72 : 1);
   if (S.inside) { camHx = S.inside.x; camHz = S.inside.z; } camIn = lerp(camIn, S.inside && !S.drive ? 1 : 0, Math.min(1, dt * 4));
   const fx = p.x, fz = p.z;
   const sy0 = Math.sin(camYaw), cy0 = Math.cos(camYaw), side = (1 - k) * (port ? .55 : .9) * (S.drive ? 0 : 1);
-  cam.position.set(fx + sy0 * Math.cos(el) * r + cy0 * side, Math.max(1.2, Math.sin(el) * r + (1 - k) * 1.4), fz + cy0 * Math.cos(el) * r - sy0 * side);
-  if (k < .75 && !S.inside && !S.cave) { const f = camOcc(fx, fz, cam.position); camF = f < camF ? Math.max(f, camF - dt * 2.4) : lerp(camF, f, Math.min(1, dt * 2)); /* avvicinamento rapido ma senza scatti */ } else camF = lerp(camF, 1, Math.min(1, dt * 3));
+  CAM_TARGET.set(fx + sy0 * Math.cos(el) * r + cy0 * side, Math.max(1.2, Math.sin(el) * r + (1 - k) * 1.4), fz + cy0 * Math.cos(el) * r - sy0 * side);
+  // Inseguimento ammortizzato: evita micro-scattti e oscillazioni della camera.
+  cam.position.lerp(CAM_TARGET, 1 - Math.exp(-dt * 10));
+  if (k < .75 && !S.inside && !S.cave) { const f = camOcc(fx, fz, cam.position); camF = f < camF ? Math.max(.48, lerp(camF, f, Math.min(1, dt * 5))) : lerp(camF, f, Math.min(1, dt * 1.15)); } else camF = lerp(camF, 1, Math.min(1, dt * 1.6));
   if (camF < .999) { const ox = cam.position.x - fx, oz = cam.position.z - fz, ol = Math.hypot(ox, oz) || 1; cam.position.x = fx + ox * camF; cam.position.z = fz + oz * camF; cam.position.y = 1.7 + (cam.position.y - 1.7) * camF;
   }
   // dentro casa: la telecamera resta nella stanza in cui sei (niente muri tra te e lei)
