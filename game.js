@@ -1394,7 +1394,7 @@ const FUMO = (() => {
 })();
 // strade dopo la fine del mondo: crepe, buche, erba, sabbia, spazzatura, auto bruciate, barriere, pali caduti
 function roadDecay(rb, ch, cx, cz, ox, oz, rX, rZ) {
-  const R = rng(hi(cx, cz, G.seed + 717)), town = ch.biome === 'town', lvl = town ? 1 : .45;
+  const R = rng(hi(cx, cz, G.seed + 717)), town = ch.biome === 'town', lvl = town ? 1.3 : .62;
   const lanes = []; if (rX) lanes.push(1); if (rZ) lanes.push(0);
   for (const along of lanes) {
     const P = (u, v) => along ? [ox + u, oz + v] : [ox + v, oz + u], A = along ? 0 : PI / 2, cross = rX && rZ;
@@ -1460,8 +1460,35 @@ function genChunk(cx, cz) {
   const rb = buckets();
   if (rX) { rb.add('asphalt', tpart(5, Bx(CS, .04, 6), '#d8d8d8', ox, .02, oz)); rb.add('concrete', tpart(2, Bx(CS, .1, 1.1), '#ffffff', ox, .05, oz - 3.5)); rb.add('concrete', tpart(2, Bx(CS, .1, 1.1), '#ffffff', ox, .05, oz + 3.5)); for (let i = 0; i < 4; i++) rb.add('vm', part(Bx(3, .05, .16), '#c9b45a', ox - 12 + i * 8, .035, oz)); }
   if (rZ) { rb.add('asphalt', tpart(5, Bx(6, .045, CS), '#d8d8d8', ox, .025, oz)); for (let i = 0; i < 4; i++) rb.add('vm', part(Bx(.16, .055, 3), '#c9b45a', ox, .04, oz - 12 + i * 8)); }
-  if (TOON && (rX || rZ)) roadDecay(rb, ch, cx, cz, ox, oz, rX, rZ);
+  if ((rX || rZ) && GRIM) roadDecay(rb, ch, cx, cz, ox, oz, rX, rZ);
   { const rg = bucketGroup(rb, ch); rg.traverse(o => { if (o.isMesh) o.castShadow = false; }); ch.group.add(rg); }
+  // Segnaletica cyberpunk abbandonata: insegne al neon rotte, pannelli di quarantena e cablaggi.
+  if (GRIM && biome === 'town' && (rX || rZ)) {
+    const srng = rng(hi(cx, cz, G.seed + 1881)), neon = ['#32d9c6', '#d94fa7', '#e7a34b'];
+    const signs = ['NIGHT CITY', 'DISTRICT 09', 'QUARANTINE', 'NO ENTRY', 'SAFE ZONE?'];
+    const count = 1 + (srng() < .72 ? 1 : 0);
+    for (let si = 0; si < count; si++) {
+      const along = rX && (!rZ || srng() < .5), u = (srng() - .5) * (CS - 12);
+      const side = srng() < .5 ? -1 : 1, x = along ? ox + u : ox + side * (4.8 + srng() * 1.4);
+      const z = along ? oz + side * (4.8 + srng() * 1.4) : oz + u;
+      const hue = neon[(srng() * neon.length) | 0], rot = along ? (side > 0 ? 0 : PI) : (side > 0 ? -PI / 2 : PI / 2);
+      const g = new T.Group(), postMat = new T.MeshStandardMaterial({ color: '#343b3c', roughness: .88, metalness: .55 });
+      const glowMat = new T.MeshStandardMaterial({ color: '#171c20', roughness: .7, metalness: .35, emissive: hue, emissiveIntensity: .8 });
+      const pole = new T.Mesh(new T.BoxGeometry(.12, 3.1, .12), postMat); pole.position.y = 1.55; g.add(pole);
+      const frame = new T.Mesh(new T.BoxGeometry(2.35, 1.05, .13), postMat); frame.position.set(0, 2.45, 0); g.add(frame);
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 224;
+      const ctx = cv.getContext('2d'); ctx.fillStyle = '#10191d'; ctx.fillRect(0, 0, 512, 224);
+      ctx.strokeStyle = hue; ctx.lineWidth = 9; ctx.strokeRect(12, 12, 488, 200);
+      ctx.fillStyle = hue; ctx.font = '900 44px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(signs[(srng() * signs.length) | 0], 256, 112);
+      const tex = new T.CanvasTexture(cv); tex.encoding = T.sRGBEncoding;
+      const face = new T.Mesh(new T.PlaneGeometry(2.15, .86), new T.MeshBasicMaterial({ map: tex, transparent: false, side: T.DoubleSide }));
+      face.position.set(0, 2.45, .075); g.add(face);
+      const broken = new T.Mesh(new T.BoxGeometry(.38, .045, .045), glowMat); broken.position.set(-.65, 1.88, .1); broken.rotation.z = -.22; g.add(broken);
+      g.position.set(x, 0, z); g.rotation.y = rot; g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); ch.group.add(g);
+      if (si === 0 && srng() < .7) { const lamp = new T.PointLight(hue, .65, 8, 2); lamp.position.set(x, 2.4, z); ch.group.add(lamp); }
+    }
+  }
   const occ = [], spawn0 = cx === 0 && cz === 0;
   const ok = (x, z, rad, onRoad) => {
     if (Math.abs(x - ox) > CS / 2 - rad || Math.abs(z - oz) > CS / 2 - rad) return false;
