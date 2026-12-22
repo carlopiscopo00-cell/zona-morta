@@ -3338,9 +3338,9 @@ function begin(g) { goLandscape();
   for (const f of G.followers) if (f.type === 'trait') { f.type = 'civ'; f.betrayT = null; }
   for (const f of G.followers) { const atCom = f.mode === 'com' && G.com; spawnNpc(Object.assign({}, f, { x: atCom ? G.com.x + 2 * RND() - 1 : G.p.x - 1.5 - RND(), z: atCom ? G.com.z + 2 * RND() - 1 : G.p.z - 1.5 - RND(), follow: true, chunk: 'follow' })); }
   updateChunks(); bars(); xpBar(); hotSig = ''; hotbar(); drawMap(); applySettings();
-  $('start').hidden = true; $('dead').hidden = true; S.paused = false;
+  $('start').hidden = true; $('dead').hidden = true; S.paused = false; S.intro = false; S.joy = { x: 0, y: 0 }; S.autoRun = false; S.auto = null; S.keys = {};
   S.wOn = null; G.marks = G.marks || []; G.mode = G.mode === 'normale' || !G.mode ? 'libera' : G.mode; S.drive = null; G.books = G.books || {}; G.cars = G.cars || {}; if (G.mode === 'storia') storyStart();
-  if (!G.intro && G.t < 25) startIntro(); else toast('Giorno ' + (Math.floor(G.t / CYC) + 1) + '.');
+  if ((!G.intro || !G.intro.done) && G.t < 25) startIntro(); else { if (G.intro && !G.intro.done) { G.intro.done = true; G.p.x = ROCCA.P1[0]; G.p.z = ROCCA.P1[1]; } toast('Giorno ' + (Math.floor(G.t / CYC) + 1) + '.'); }
   save();
 }
 for (const m of ['storia', 'libera', 'estrema']) { $('n_' + m).onclick = () => newMode(m); $('c_' + m).onclick = () => { const s = loadMode(m); begin(s || newG(m)); }; }
@@ -4347,7 +4347,8 @@ function introTick(dt) {
   const k = t < 12.6 ? 0 : .82 + .18 * easeIO(clamp((t - 12.6) / 3, 0, 1)); cam.position.set(lerp(c1[0], c2[0], k), lerp(c1[1], c2[1], k), lerp(c1[2], c2[2], k)); cam.lookAt(lerp(l1[0], l2[0], k), lerp(l1[1], l2[1], k), lerp(l1[2], l2[2], k));
   if (t > 17.2) endIntro();
 }
-$('cSkip').onclick = () => endIntro();
+$('cSkip').onclick = e => { if (e) e.stopPropagation(); endIntro(); };
+$('cine').addEventListener('click', e => { if (!e.target.closest('#cSkip')) endIntro(); });
 /*</intro>*/
 /*<story>*/
 /* ================= MODALITÀ, SALVATAGGI SEPARATI ================= */
