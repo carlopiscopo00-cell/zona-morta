@@ -695,8 +695,8 @@ const HT = (() => { const g = new T.Group(), st = new T.Mesh(new T.CylinderGeome
 const fireLights = [0, 1, 2].map(() => { const l = new T.PointLight('#ff7a2a', 0, 14, 2); scene.add(l); return l; });
 const PAL = {
   day: { bg: new T.Color('#c4bda4'), sky: L('#f6e6c8'), gr: L('#5e5e3a'), sun: L('#ffe6c0'), hi: .75, si: 2.05, exp: 1.05 },
-  ...(GRIM ? { day: { bg: new T.Color('#78827a'), sky: L('#aeb9ad'), gr: L('#343d32'), sun: L('#d6b18a'), hi: .92, si: 1.72, exp: .92 } } : {}),
-  dusk: { bg: new T.Color('#514d62'), sky: L('#a17b91'), gr: L('#252d32'), sun: L('#e58a62'), hi: .52, si: 1.28, exp: .98 },
+  ...(GRIM ? { day: { bg: new T.Color('#8a8275'), sky: L('#d4c3a6'), gr: L('#3d4033'), sun: L('#e9c49a'), hi: .88, si: 1.68, exp: 1.02 } } : {}),
+  dusk: { bg: new T.Color('#6e5147'), sky: L('#f0a36d'), gr: L('#292c28'), sun: L('#ffad63'), hi: .62, si: 1.42, exp: 1.12 },
   night: { bg: new T.Color('#080e1b'), sky: L('#263c58'), gr: L('#101b20'), sun: L('#789ab8'), hi: .3, si: .28, exp: 1.18 }
 };
 const cBg = new T.Color(), cSky = new T.Color(), cGr = new T.Color(), cSun = new T.Color();
@@ -1128,7 +1128,7 @@ const ATLAS = (() => {
 /* paesi e città: agli incroci delle strade principali, uno ogni 9 chunk (circa 290 m); in un terzo degli incroci non c'è niente */
 const SG = 9;
 function settle(ix, iz) { if (ix === 0 && iz === 0) return 'town'; const h = h01(ix, iz, G.seed + 21); return h < .15 ? 'city' : h < .66 ? 'town' : null; }
-function settlementAt(cx, cz) { const t = ATLAS.town(cx, cz); return t ? t.t : null; }
+function settlementAt(cx, cz) { const t = ATLAS.town(cx, cz); if (t) return t.t; return Math.hypot(cx, cz) <= 3.2 ? 'city' : null; }
 const TK_BIOME = { sea: 'lake', lake: 'lake', beach: 'field', mount: 'forest', swamp: 'lake', forest: 'forest', vine: 'field', field: 'field' };
 function biomeOf(cx, cz) {
   const t = ATLAS.tk(cx, cz); if (t === 'sea' || t === 'lake') return 'lake';
@@ -1457,7 +1457,7 @@ function genChunk(cx, cz) {
     const wx = pc.getX(i) + ox, wz = pc.getZ(i) + oz, n = vn(wx * .12, wz * .12, G.seed + 1);
     const vcx = Math.round(wx / CS), vcz = Math.round(wz / CS), vt = ATLAS.tk(vcx, vcz), bp = (!settlementAt(vcx, vcz) && GROUND_TK[vt]) || GROUND[biomeOf(vcx, vcz)];
     tc.copy(L(bp[0])).lerp(L(bp[1]), n).lerp(L(bp[2]), h01(Math.round(wx), Math.round(wz), G.seed) * .5);
-    if (!TOON || GRIM) tc.lerp(new T.Color(1, 1, 1), .62); const k = .78 + .22 * n; tc.multiplyScalar(TOON && !GRIM ? 1.05 * k : k);
+    if (!TOON || GRIM) tc.lerp(new T.Color(1, 1, 1), .34); const k = .78 + .22 * n; tc.multiplyScalar(TOON && !GRIM ? 1.05 * k : k);
     cols.push(tc.r, tc.g, tc.b);
   }
   gg.setAttribute('color', new T.Float32BufferAttribute(cols, 3)); gg.translate(ox, 0, oz);
