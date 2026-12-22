@@ -1,0 +1,8 @@
+# Integrazione controllata
+
+1. Il ramo `visual-upgrade-assets` contiene la libreria isolata.
+2. Non aggiungere ancora gli oggetti alla scena principale: prima vanno verificati scala, coordinate e collisioni.
+3. Per un test manuale, caricare `visual_upgrade.js` dopo Three.js e chiamare un costruttore da console o da un punto di test.
+4. Una volta verificato, collegare gli oggetti al generatore dei chunk in `src_world.js`, usando coordinate deterministiche e collider coerenti.
+
+Non modificare direttamente `main` finché il ramo non è stato testato.

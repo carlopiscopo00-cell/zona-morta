@@ -201,10 +201,14 @@ function wear() { const w = G.eq.mano; if (!w) return; if (partyHas('meccanico')
 
 /* ================= RENDERER ================= */
 const cv = $('c'), ren = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
-ren.setPixelRatio(Math.min(1.6, devicePixelRatio || 1)); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap;
+// Profilo grafico adattivo: qualità alta su desktop, limiti controllati sui telefoni.
+const GFX_MOBILE = matchMedia('(pointer:coarse)').matches || Math.min(innerWidth, innerHeight) < 700;
+const MAX_ANISO = Math.min(GFX_MOBILE ? 6 : 12, ren.capabilities.getMaxAnisotropy());
+ren.setPixelRatio(Math.min(GFX_MOBILE ? 1.35 : 1.75, devicePixelRatio || 1));
+ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap;
 ren.outputEncoding = T.sRGBEncoding; ren.toneMapping = T.ACESFilmicToneMapping;
 // atmosfera da apocalisse: colori un po' spenti e polverosi, su tutto il mondo 3D (l'interfaccia resta com'è)
-const GRIM = (() => { try { const q = location.search; if (/stile=crudo/.test(q)) localStorage.setItem('zmStyle', 'grim'); if (/stile=cartoon/.test(q)) localStorage.removeItem('zmStyle'); return localStorage.getItem('zmStyle') === 'grim'; } catch (e) { return false; } })();
+const GRIM = (() => { try { const q = location.search; if (/stile=crudo/.test(q)) localStorage.setItem('zmStyle', 'grim'); if (/stile=cartoon/.test(q)) localStorage.setItem('zmStyle', 'cartoon'); return localStorage.getItem('zmStyle') !== 'cartoon'; } catch (e) { return false; } })();
 // stile crudo: teste un po' più piccole, proporzioni meno da cartone
 if (GRIM) { const U0 = T.AnimationMixer.prototype.update; T.AnimationMixer.prototype.update = function (dt) { const r = U0.call(this, dt), h = this._root && this._root.userData && this._root.userData.head; if (h) h.scale.setScalar(.76); return r; }; }
 T.ShaderChunk.tonemapping_fragment = T.ShaderChunk.tonemapping_fragment + (GRIM ? `
@@ -223,9 +227,9 @@ T.ShaderChunk.tonemapping_fragment = T.ShaderChunk.tonemapping_fragment + (GRIM 
 if (GRIM) { const v = document.createElement('div'); v.id = 'vign'; v.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 45%,rgba(10,12,8,.55) 100%)'; cv.after(v); }
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .5, 160);
 const L = c => new T.Color(c).convertSRGBToLinear();
-scene.fog = new T.Fog(L('#c4bda4'), 26, 64);
+scene.fog = new T.Fog(L(GRIM ? '#b99470' : '#c4bda4'), GRIM ? 48 : 26, GRIM ? 142 : 64);
 /* ===== stile cartoon: materiali "toon" a gradini ===== */
-const TOON = true;
+const TOON = !GRIM;
 // stile "crudo" (prova): stessi modelli, ma luce realistica morbida invece dei gradini cartoon
 if (GRIM) { const Std = T.MeshStandardMaterial; T.MeshToonMaterial = class extends Std { constructor(p) { p = Object.assign({ roughness: .92, metalness: 0 }, p || {}); delete p.gradientMap; super(p); } }; }
 // modelli compatti: scarica il .glb.gz (5 volte più leggero), lo scompatta nel browser; se qualcosa va storto usa il vecchio .json
@@ -320,14 +324,14 @@ function carGeo(col) {
 }
 /* --- texture fotografiche (Poly Haven, CC0) --- */
 const TL = new T.TextureLoader();
-function ldTex(name, srgb) { const t = TL.load('assets/tex/' + name + '.jpg'); t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t; }
+function ldTex(name, srgb) { const t = TL.load('assets/tex/' + name + '.jpg'); t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.encoding = T.sRGBEncoding; t.anisotropy = MAX_ANISO; return t; }
 const TEXN = { grass: 'aerial_grass_rock', forest: 'forrest_ground_01', mud: 'brown_mud_leaves_01', asphalt: 'asphalt_02', concrete: 'concrete_floor_worn_001', plaster: 'painted_plaster_wall', brick: 'red_brick_03', roof: 'clay_roof_tiles_02', laminate: 'laminate_floor_02', tiles: 'floor_tiles_06', planks: 'weathered_planks', woodgrey: 'wood_planks_grey', rust: 'rusty_metal_02' };
 const TM = {};
 const TOONCOL = { grass: '#9ccf5e', forest: '#78a84a', mud: '#a8a060', asphalt: '#6e6e76', concrete: '#bdb7aa', plaster: '#f4e8cf', brick: '#c96a4c', roof: '#cf5a3c', laminate: '#cc9e66', tiles: '#dedbd0', planks: '#b0804c', woodgrey: '#a09484', rust: '#c06a3a' };
 // texture dipinte a mano (generate al volo): tolgono l'effetto "plastica/modellino" ai colori piatti
 const PTEX = (() => {
   let sd = 1234567; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  const mk = (s, fn) => { const c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d'); fn(x, s); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t; };
+  const mk = (s, fn) => { const c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d'); fn(x, s); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = MAX_ANISO; return t; };
   const base = (x, s, v) => { x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(0, 0, s, s); };
   const blot = (x, s, n, r0, r1, a0, a1, dark) => { for (let i = 0; i < n; i++) { const px = R() * s, py = R() * s, r = r0 + R() * (r1 - r0), gr = x.createRadialGradient(px, py, 0, px, py, r), a = (a0 + R() * (a1 - a0)) * .55; const col = dark ? `rgba(40,30,20,${a})` : `rgba(255,255,255,${a})`; gr.addColorStop(0, col); gr.addColorStop(1, dark ? 'rgba(40,30,20,0)' : 'rgba(255,255,255,0)'); x.fillStyle = gr; for (const ox of [-s, 0, s]) for (const oy of [-s, 0, s]) { x.save(); x.translate(ox, oy); x.fillRect(px - r, py - r, r * 2, r * 2); x.restore(); } } };
   const speck = (x, s, n, a, sz) => { for (let i = 0; i < n; i++) { const v = R() < .5 ? 0 : 255; x.fillStyle = `rgba(${v},${v},${v},${a * .5 * R()})`; x.fillRect(R() * s, R() * s, sz, sz); } };
@@ -471,7 +475,7 @@ const GEO = {
 
 /* ================= NATURA E AUTO REALISTICHE ================= */
 // texture dipinte col codice: foglie, aghi di pino, ciuffi d'erba, corteccia
-function canvasTex(w, h, draw, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t; }
+function canvasTex(w, h, draw, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.encoding = T.sRGBEncoding; t.anisotropy = MAX_ANISO; return t; }
 const TR = rng(4242);
 function leafPaint(g, w, h, pal, n, lw, lh) {
   for (let i = 0; i < n; i++) {
@@ -675,14 +679,14 @@ function signMat(k) {
   const sp = SPEC[k], c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d');
   g.fillStyle = sp.bg; g.fillRect(0, 0, 512, 96); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 8; g.strokeRect(4, 4, 504, 88);
   g.fillStyle = sp.fg; g.font = '800 54px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sp.sign, 256, 52, 480);
-  const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4;
+  const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = MAX_ANISO;
   return signTex[k] = SM({ map: t, roughness: .8 });
 }
 const FLOOR = { soggiorno: '#8a6a4a', cucina: '#b8b0a0', camera: '#7a5a42', bagno: '#9ab0b8', garage: '#6a6a64' };
 
 /* ================= LUCI ================= */
 const hemi = new T.HemisphereLight('#ffffff', '#3a4a2a', .6); scene.add(hemi);
-const sun = new T.DirectionalLight('#ffffff', 1.5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.0006;
+const sun = new T.DirectionalLight('#ffffff', 1.5); sun.castShadow = true; sun.shadow.mapSize.set(GFX_MOBILE ? 1024 : 2048, GFX_MOBILE ? 1024 : 2048); sun.shadow.bias = -.00045; sun.shadow.normalBias = .025; sun.shadow.radius = 3;
 Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 }); scene.add(sun, sun.target);
 const fill = new T.DirectionalLight('#dfe4d2', 0); if (GRIM) scene.add(fill, fill.target);
 const torch = new T.SpotLight('#ffe9b8', 0, 16, .5, .6, 1.4); scene.add(torch, torch.target);
@@ -922,10 +926,11 @@ function addUAL(c, zombie) { if (!UALok || c.ual) return; c.ual = 1; const M = z
   if (zombie && c.acts.walk2 && RND() < .6) { c.acts.walk = c.acts.walk2; c.acts.walk.timeScale = .9; } if (zombie && c.acts.idle2 && RND() < .6) c.acts.idle = c.acts.idle2; if (zombie && c.acts.scratch && RND() < .5) { c.acts.attack = c.acts.scratch; c.acts.attack.timeScale = 1.4; } }
 const WORK_POSE = { legna: 'chop', orto: 'harvest', fornace: 'fix', officina: 'fix', ricerca: 'interact', guardia: 'fold', riposo: 'sit' };
 function npcPose(n) { if (n.pose) return n.pose; if (n.mode === 'com' && n.work) return WORK_POSE[n.work]; if (n.type === 'guard' && !n.follow) return 'fold'; if (DLG && DLG.n === n) return 'talk2'; return null; }
-function makeMx(kind, into) {
+function makeMx(kind, into, zombieRole = false) {
   const src = ASSETS.chars[kind], m = T.SkeletonUtils.clone(src), g = new T.Group();
   m.scale.setScalar(src.userData.k); g.add(m);
-  const mixer = new T.AnimationMixer(m), acts = {}, pre = ZK.has(kind) ? 'z_' : 'p_';
+  const isZombie = zombieRole || ZK.has(kind);
+  const mixer = new T.AnimationMixer(m), acts = {}, pre = isZombie ? 'z_' : 'p_';
   if (src.userData.q) {
     const map = ZK.has(kind) ? QZ : QP;
     const ALIAS = { Slash: 'Punch', Idle_Gun: 'Idle_Shoot', Walk_Gun: 'Walk_Shoot' };
@@ -947,7 +952,7 @@ function makeMx(kind, into) {
   if (!acts.walk && CL.z_run) { const c = CL.z_run.clone(); c.name = 'z_walk2'; acts.walk = mixer.clipAction(c); acts.walk.timeScale = .45; }
   let hand = null; m.traverse(o => { if (o.isBone && o.name === 'RightHand') hand = o; });
   (into || scene).add(g);
-  return { g, m, mixer, acts, cur: null, kind: 'mx', hand, sid: -1, w: null };
+  return { g, m, mixer, acts, cur: null, kind: 'mx', hand, sid: -1, w: null, zk: isZombie };
 }
 function playA(c, name, fade = .2, once = false, restart = false) {
   if (!c.ual && UALok && c.qw) addUAL(c, c.zk); if (c.cur === name && !restart) return;
@@ -1748,7 +1753,16 @@ function spawnZombie(x, z, state, type) {
   const c = ZC[(RND() * ZC.length) | 0], day = Math.floor(G.t / CYC);
   type = type || (TOON ? pickZType() : 'normal'); const TT = ZT[type];
 let m;
-  if (ASSETS.ok) { const zk = TOON ? [TT.k] : ['zgirl', 'zcop']; m = makeMx(zk[(RND() * zk.length) | 0]); if (TT.sc) m.g.scale.setScalar(TT.sc); if (TT.crawl && m.acts.crawl) { m.acts.walk = m.acts.run = m.acts.idle = m.acts.crawl; } if (TT.boss) tintModel(m, '#ff9a8a'); playA(m, state === 'idle' ? 'idle' : 'walk'); if (m.acts.walk) m.acts.walk.time = RND() * 2; }
+  if (ASSETS.ok) {
+    // In GRIM ricicliamo i rig Mixamo già presenti come varianti zombie: stessi scheletri/clip, look e colori differenti.
+    const zk = TOON ? [TT.k] : ['zgirl', 'zcop', 'survivor', 'alex', 'jody'].filter(k => ASSETS.chars[k]);
+    const chosen = zk[(RND() * zk.length) | 0]; m = makeMx(chosen, undefined, !TOON);
+    if (!TOON) tintModel(m, ['#a4ad91', '#9c9b88', '#b4a18d', '#818b7d', '#a89a87'][(RND() * 5) | 0]);
+    if (TT.sc) m.g.scale.setScalar(TT.sc);
+    if (TT.crawl && m.acts.crawl) { m.acts.walk = m.acts.run = m.acts.idle = m.acts.crawl; }
+    if (TT.boss) tintModel(m, '#b78b7c');
+    playA(m, state === 'idle' ? 'idle' : 'walk'); if (m.acts.walk) m.acts.walk.time = RND() * 2;
+  }
   else { m = person({ pants: c[0], shirt: c[1], arms: '#7d9455', skin: RND() < .5 ? '#86a05a' : '#9aa86a', hair: RND() < .5 ? '#2a2a1e' : null, eyes: 1 }); m.head.rotation.z = (RND() - .5) * .5; }
   const hp = Math.round((40 + day * 6) * TT.hp), icon = document.createElement('div'); icon.className = 'zi'; $('fx').appendChild(icon);
   const zo = { x, z, rot: RND() * 6.28, hp, max: hp, state: state || 'wander', tx: x, tz: z, last: -99, atk: 0, wa: RND() * 6.28, ph: RND() * 6, look: 0, m, icon, hit: 0, sp: (.9 + RND() * .25) * TT.sp, T: TT, type, tag: TT.boss ? '☠ ' + TT.n : '' };
@@ -2408,7 +2422,7 @@ function finishSearch(c) {
 /* ================= SOPRAVVISSUTI (fase 3) ================= */
 const NAMES = ['Marco', 'Giulia', 'Luca', 'Sara', 'Paolo', 'Elena', 'Davide', 'Chiara', 'Andrea', 'Francesca', 'Matteo', 'Valentina', 'Stefano', 'Martina', 'Roberto', 'Alessia', 'Giorgio', 'Federica', 'Nicola', 'Ilaria', 'Tommaso', 'Rita', 'Bruno', 'Anna'];
 const BANDIT_NAMES = ['Lo Sfregiato', 'Ratto', 'Il Corvo', 'Dente', 'Mastino', 'Il Muto', 'Vipera', 'Sciacallo'];
-const NPC_KIND = TOON ? { guard: ['t_Character_Soldier', 't_Character_Soldier', 'q_Characters_Shaun'], civ: ['q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun', 'q_Characters_Lis', 'q_Characters_Sam', 't_Character_Hazmat'], trait: ['q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun'], bandit: ['t_Character_Enemy', 't_Character_Enemy', 'q_Characters_Shaun'] } : { civ: ['jody', 'survivor', 'leonard'], trait: ['jody', 'survivor', 'leonard'], bandit: ['gasmask'] };
+const NPC_KIND = TOON ? { guard: ['t_Character_Soldier', 't_Character_Soldier', 'q_Characters_Shaun'], civ: ['q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun', 'q_Characters_Lis', 'q_Characters_Sam', 't_Character_Hazmat'], trait: ['q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun'], bandit: ['t_Character_Enemy', 't_Character_Enemy', 'q_Characters_Shaun'] } : { civ: ['jody', 'survivor', 'alex'], trait: ['jody', 'survivor', 'alex'], bandit: ['alex', 'jody', 'survivor'] };
 const VAL = { legno: 1, pietra: 1, metallo: 2, stoffa: 1, chiodi: .4, bacche: 1, cibo: 3, acqua: 3, bende: 3, medkit: 9 };
 const LINES = {
   hello: ['Calmo, calmo. Non sono uno di loro.', 'Un altro vivo! Pensavo di essere rimasto solo.', 'Abbassa l\'arma, per favore. Voglio solo parlare.', 'Ehi. Hai l\'aria di chi sa cavarsela.'],
@@ -2423,9 +2437,9 @@ const ZK = new Set(['zgirl', 'zcop', 'yaku', 'warzombie', 'q_Zombie_Basic', 'q_Z
 function tintModel(c, col) { const t = new T.Color(col); c.m.traverse(o => { if (o.isMesh) { const f = m => { const n = m.clone(); n.color.multiply(t); return n; }; o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material); } }); }
 function npcModel(type, kind, r) {
   if (!ASSETS.ok) return null;
-  if (kind && ASSETS.chars[kind]) { const c = makeMx(kind); if (TOON && type === 'bandit') tintModel(c, '#c89090'); return c; }
+  if (kind && ASSETS.chars[kind]) { const c = makeMx(kind); if (type === 'bandit') tintModel(c, GRIM ? '#b5a18e' : '#c89090'); return c; }
   const c = makeMx('survivor');
-  tintModel(c, type === 'bandit' ? '#9a7070' : ['#a8b8ff', '#ffd8a8', '#c8ffc8', '#e0c8ff'][(r() * 4) | 0]);
+  tintModel(c, type === 'bandit' ? (GRIM ? '#a58d7c' : '#9a7070') : (GRIM ? ['#d4c6b3', '#b9b8a8', '#a8ad9c', '#c6b29a'][(r() * 4) | 0] : ['#a8b8ff', '#ffd8a8', '#c8ffc8', '#e0c8ff'][(r() * 4) | 0]));
   return c;
 }
 function spawnNpc(o) {
@@ -2927,7 +2941,7 @@ function light(t) {
   const duskW = sstep(230 * DK, 285 * DK, ph) * (1 - sstep(295 * DK, 340 * DK, ph)) + sstep(440 * DK, 458 * DK, ph) * (1 - sstep(462 * DK, 480 * DK, ph));
   const A = PAL.day, B = PAL.dusk, C = PAL.night;
   cBg.copy(A.bg).lerp(B.bg, duskW).lerp(C.bg, nightW); cSky.copy(A.sky).lerp(B.sky, duskW).lerp(C.sky, nightW); cGr.copy(A.gr).lerp(B.gr, duskW).lerp(C.gr, nightW); cSun.copy(A.sun).lerp(B.sun, duskW).lerp(C.sun, nightW);
-  scene.background = cBg; scene.fog.color.copy(cBg).convertSRGBToLinear(); const fk = VR > 1 ? 1.5 : 1; scene.fog.near = lerp(26, 14, nightW) * fk; scene.fog.far = lerp(64, 42, nightW) * fk;
+  scene.background = cBg; scene.fog.color.copy(cBg).convertSRGBToLinear(); const fk = VR > 1 ? 1.5 : 1; scene.fog.near = lerp(GRIM ? 48 : 26, GRIM ? 26 : 14, nightW) * fk; scene.fog.far = lerp(GRIM ? 142 : 64, GRIM ? 78 : 42, nightW) * fk;
   hemi.color.copy(cSky); hemi.groundColor.copy(cGr); hemi.intensity = lerp(lerp(A.hi, B.hi, duskW), C.hi, nightW);
   if (S.inside && !S.drive) { scene.background = BLACKC; scene.fog.color.setRGB(0, 0, 0); scene.fog.near = 40; scene.fog.far = 90; }
   if (S.cave) { scene.background = BLACKC; const TF = S.cave.theme && S.cave.theme.fog; if (TF) scene.fog.color.setRGB(TF[0], TF[1], TF[2]); else scene.fog.color.setRGB(0, 0, 0); scene.fog.near = 7; scene.fog.far = 24; hemi.intensity = .32; hemi.color.setRGB(.55, .5, .45); hemi.groundColor.setRGB(.1, .08, .06); }
@@ -2950,6 +2964,8 @@ function light(t) {
   wxLight();
 }
 let camYaw = .75, camP = 0, camF = 1, camIn = 0, camHx = 0, camHz = 0;
+// Camera follow in stile action-survival: inerzia morbida e distanza stabile.
+const CAM_TARGET = new T.Vector3();
 /* la telecamera bassa non deve finire dietro chiome e muri: se qualcosa copre il personaggio si avvicina */
 const TREEHID = new Set();
 function shelterFor(z) { let best = null, bd = 45; for (const ch of chunks.values()) { if (Math.abs(ch.ox - z.x) > CS * 1.5 || Math.abs(ch.oz - z.z) > CS * 1.5) continue; for (const h of ch.houses) { if (h.sealed || h.ruin) continue; for (const dd of h.doors || []) { const d = Math.hypot(dd.ox - z.x, dd.oz - z.z); if (d < bd) { bd = d; best = { ox: dd.ox, oz: dd.oz, ix: dd.ix, iz: dd.iz }; } } } } return best; }
@@ -3028,15 +3044,17 @@ function animate(dt, t) {
   if (!S.dead) combatFx(dt);
   for (let i = fls.length - 1; i >= 0; i--) { const f = fls[i]; f.t -= dt; f.y += dt * .9; const [x, y] = toScreen(f.x, f.y, f.z); f.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; f.e.style.opacity = Math.min(1, f.t * 1.5); if (f.t <= 0) { f.e.remove(); fls.splice(i, 1); } }
   if (!S.drive && !freeAim() && !DLG && S.joy && Math.hypot(S.joy.x, S.joy.y) > .3 && performance.now() - (S.camT || 0) > 1500) S.yaw = lerpAngle(S.yaw, p.rot + PI, Math.min(1, dt * .9));
-  camYaw = lerpAngle(camYaw, S.yaw, Math.min(1, dt * 12));
+  camYaw = lerpAngle(camYaw, S.yaw, Math.min(1, dt * 7.5));
   const pt = S.drive ? Math.max(S.pitch ?? 0, .42) : S.cave ? .5 : S.inside ? 0 : freeAim() ? 0 : (S.pitch ?? 0);
   camP = lerp(camP, pt, Math.min(1, dt * 5)); const k = sstep(0, 1, camP), port = innerWidth < innerHeight;
-  const el = lerp(.3, .95, k) + .12 * camIn, r = lerp(port ? 9 : 8, port ? 19 : 17, k) * (S.zoom || 1) * (S.zoomSet || 1) * (S.drive ? 1.35 : 1) * (1 - .55 * camIn) * (S.cave ? .72 : 1);
+  const el = lerp(.38, .95, k) + .08 * camIn, r = lerp(port ? 7.2 : 6.6, port ? 18 : 16, k) * (S.zoom || 1) * (S.zoomSet || 1) * (S.drive ? 1.35 : 1) * (1 - .45 * camIn) * (S.cave ? .72 : 1);
   if (S.inside) { camHx = S.inside.x; camHz = S.inside.z; } camIn = lerp(camIn, S.inside && !S.drive ? 1 : 0, Math.min(1, dt * 4));
   const fx = p.x, fz = p.z;
   const sy0 = Math.sin(camYaw), cy0 = Math.cos(camYaw), side = (1 - k) * (port ? .55 : .9) * (S.drive ? 0 : 1);
-  cam.position.set(fx + sy0 * Math.cos(el) * r + cy0 * side, Math.max(1.2, Math.sin(el) * r + (1 - k) * 1.4), fz + cy0 * Math.cos(el) * r - sy0 * side);
-  if (k < .75 && !S.inside && !S.cave) { const f = camOcc(fx, fz, cam.position); camF = f < camF ? Math.max(f, camF - dt * 2.4) : lerp(camF, f, Math.min(1, dt * 2)); /* avvicinamento rapido ma senza scatti */ } else camF = lerp(camF, 1, Math.min(1, dt * 3));
+  CAM_TARGET.set(fx + sy0 * Math.cos(el) * r + cy0 * side, Math.max(1.2, Math.sin(el) * r + (1 - k) * 1.4), fz + cy0 * Math.cos(el) * r - sy0 * side);
+  // Inseguimento ammortizzato: evita micro-scattti e oscillazioni della camera.
+  cam.position.lerp(CAM_TARGET, 1 - Math.exp(-dt * 10));
+  if (k < .75 && !S.inside && !S.cave) { const f = camOcc(fx, fz, cam.position); camF = f < camF ? Math.max(.48, lerp(camF, f, Math.min(1, dt * 5))) : lerp(camF, f, Math.min(1, dt * 1.15)); } else camF = lerp(camF, 1, Math.min(1, dt * 1.6));
   if (camF < .999) { const ox = cam.position.x - fx, oz = cam.position.z - fz, ol = Math.hypot(ox, oz) || 1; cam.position.x = fx + ox * camF; cam.position.z = fz + oz * camF; cam.position.y = 1.7 + (cam.position.y - 1.7) * camF;
   }
   // dentro casa: la telecamera resta nella stanza in cui sei (niente muri tra te e lei)
@@ -3288,7 +3306,7 @@ function nextTown(cx, cz, dx, dz) {
   return best ? { n: best.n, d: bd * CS, t: best.t } : null;
 }
 const TXM = new Map(), SIGNBACK = SM({ color: L('#8a9096') });
-function textMat(key, w, h, draw) { if (TXM.has(key)) return TXM.get(key); const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; const m = SM({ map: t, roughness: .85 }); TXM.set(key, m); return m; }
+function textMat(key, w, h, draw) { if (TXM.has(key)) return TXM.get(key); const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = MAX_ANISO; const m = SM({ map: t, roughness: .85 }); TXM.set(key, m); return m; }
 // trasforma coordinate locali (ruotate di ry) in coordinate del mondo
 const kit = (x, z, ry) => { const c = Math.cos(ry), s = Math.sin(ry); return (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c]; };
 function plane(ch, mat, w, h, x, y, z, ry) { const g = new T.PlaneGeometry(w, h), m = new T.Mesh(g, mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = true; ch.group.add(m); ch.disp.push(g); return m; }
