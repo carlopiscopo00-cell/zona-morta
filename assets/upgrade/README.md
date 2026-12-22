@@ -30,3 +30,6 @@ Il gioco contiene già un percorso PBR (MeshStandardMaterial), texture fotografi
 Il profilo grafico adattivo del renderer è stato aggiornato in game.js: risoluzione interna, anisotropic filtering e shadow map variano in base al dispositivo. La foschia diurna/notturna è stata estesa per aumentare la profondità visiva. Queste modifiche non rigenerano la mappa e non cambiano la logica di gioco.
 
 Nota: gli asset di questo kit restano una libreria di landmark opzionale, non vengono aggiunti automaticamente ai chunk e non sostituiscono gli asset già presenti.
+
+## Camera terza persona — preset stabile
+La camera è stata avvicinata e resa più stabile, con follow ammortizzato, rotazione orizzontale meno nervosa e correzione degli ostacoli più graduale. Il sistema di collisione con edifici e alberi resta attivo; la logica di visuale interna alle case, guida e grotte è conservata. Il feeling finale va verificato giocando su touch e desktop, soprattutto passando vicino agli edifici.
