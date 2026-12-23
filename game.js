@@ -693,7 +693,8 @@ const PAL = {
   day: { bg: new T.Color('#c4bda4'), sky: L('#f6e6c8'), gr: L('#5e5e3a'), sun: L('#ffe6c0'), hi: .75, si: 2.05, exp: 1.05 },
   ...(GRIM ? { day: { bg: new T.Color('#c39a72'), sky: L('#eed3ac'), gr: L('#54503a'), sun: L('#ffcf94'), hi: 1.25, si: 2.3, exp: .95 } } : {}),
   dusk: { bg: new T.Color('#c98a5c'), sky: L('#ffd2a1'), gr: L('#3a4a2a'), sun: L('#ffb070'), hi: .6, si: 1.6, exp: 1.05 },
-  night: { bg: new T.Color('#0a0f1e'), sky: L('#4a5e8a'), gr: L('#0e140c'), sun: L('#8fabe6'), hi: .38, si: .45, exp: 1.25 }
+  night: { bg: new T.Color('#0a0f1e'), sky: L('#4a5e8a'), gr: L('#0e140c'), sun: L('#8fabe6'), hi: .38, si: .45, exp: 1.25 },
+  ...(GRIM ? { night: { bg: new T.Color('#06080e'), sky: L('#33415e'), gr: L('#0a0d08'), sun: L('#7f97c8'), hi: .3, si: .38, exp: 1.2 } } : {})
 };
 const cBg = new T.Color(), cSky = new T.Color(), cGr = new T.Color(), cSun = new T.Color();
 let nightW = 0;
@@ -749,8 +750,9 @@ async function loadAssets(onp) {
   try {
     const GL = new T.GLTFLoader(), files = TOON ? ['q_Characters_Matt', 'q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun', 't_Character_Soldier', 't_Character_Enemy', 't_Character_Hazmat', 'q_Zombie_Basic', 'q_Zombie_Chubby', 'q_Zombie_Ribcage', 'q_Zombie_Arm'] : ['survivor', 'zgirl', 'zcop', 'alex', 'jody']; let done = 0;
     const get = u => new Promise((res, rej) => GL.load(u, g => { onp(++done / (files.length + 1)); res(g); }, undefined, rej));
-    const opt = f => f.startsWith('q_') || f.startsWith('t_') ? get(propURL(f)).catch(() => null) : ['alex', 'jody'].includes(f) ? get('assets/' + f + '.json').catch(() => null) : get('assets/' + f + '.json');
-    const [aj, ...gs] = await Promise.all([(TOON ? Promise.resolve({}) : fetch('assets/anims.json').then(r => { if (!r.ok) throw new Error('anims'); return r.json(); })).then(j => { onp(++done / (files.length + 1)); return j; }), ...files.map(opt)]);
+    const opt = f => f.startsWith('q_') || f.startsWith('t_') ? get(propURL(f)).catch(() => null) : ['alex', 'jody', 'hz1', 'hz2'].includes(f) ? get('assets/' + f + '.json').catch(() => null) : get('assets/' + f + '.json');
+    if (TOON && GRIM) files.push('hz1', 'hz2');
+    const [aj, ...gs] = await Promise.all([(TOON && !GRIM ? Promise.resolve({}) : fetch('assets/anims.json').then(r => { if (!r.ok) throw new Error('anims'); return r.json(); }).catch(e => { if (TOON) return {}; throw e; })).then(j => { onp(++done / (files.length + 1)); return j; }), ...files.map(opt)]);
     gs.forEach((g, i) => { if (!g) return; if (files[i].startsWith('q_') || files[i].startsWith('t_')) { g.scene.userData.anims = g.animations; g.scene.userData.q = 1; toonify(g.scene); }
       const sc = g.scene; sc.updateMatrixWorld(true);
       let lo = 1e9, hi2 = -1e9; const wp = new T.Vector3();
@@ -761,6 +763,7 @@ async function loadAssets(onp) {
       ASSETS.chars[files[i]] = sc;
     });
     if (ASSETS.chars.q_Characters_Matt) { const kq = ASSETS.chars.q_Characters_Matt.userData.k; for (const n in ASSETS.chars) if (n.startsWith('q_')) ASSETS.chars[n].userData.k = kq * QSCALE * (n.includes('Zombie') ? .85 : 1); else if (n.startsWith('t_')) ASSETS.chars[n].userData.k *= QSCALE; }
+    for (const n of ['hz1', 'hz2']) if (ASSETS.chars[n]) ASSETS.chars[n].userData.k *= QSCALE;
     for (const k in aj) ASSETS.clips[k] = T.AnimationClip.parse(aj[k]);
     await Promise.all(PROP_LIST.map(n => new Promise(res => GL.load(propURL(n), g => {
       const sc = g.scene; sc.updateMatrixWorld(true); const b = new T.Box3().setFromObject(sc), sz = b.getSize(new T.Vector3());
@@ -947,7 +950,7 @@ function makeMx(kind, into) {
   if (!acts.walk && CL.z_run) { const c = CL.z_run.clone(); c.name = 'z_walk2'; acts.walk = mixer.clipAction(c); acts.walk.timeScale = .45; }
   let hand = null; m.traverse(o => { if (o.isBone && o.name === 'RightHand') hand = o; });
   (into || scene).add(g);
-  return { g, m, mixer, acts, cur: null, kind: 'mx', hand, sid: -1, w: null };
+  return { g, m, mixer, acts, cur: null, kind: 'mx', hand, sid: -1, w: null, zk: ZK.has(kind) };
 }
 function playA(c, name, fade = .2, once = false, restart = false) {
   if (!c.ual && UALok && c.qw) addUAL(c, c.zk); if (c.cur === name && !restart) return;
@@ -1294,6 +1297,7 @@ function genHouse(ch, r, hx, hz, rot, id, garage, spec, zroad, kind) {
   side = 'b';
   const mF = new T.Group(), mC = new T.Group(); for (const k of SIDES) { const a = bucketGroup(FB[k], ch), c2 = bucketGroup(CB[k], ch); a.name = c2.name = k; mF.add(a); mC.add(c2); }
   const mFl0 = 0, mFl = bucketGroup(floor, ch), mR = bucketGroup(roofB, ch);
+  if (GRIM && !SP && !garage && !ruin) hfHouseSigns(mF, gaps, W, H, TH, rng(hi((hx * 10) | 0, (hz * 10) | 0, 4242)), ch.biome === 'town');
   if (SP && SP.sign) { const sw = Math.min(W * .8, 7), sg = new T.PlaneGeometry(sw, sw * 96 / 512 * 1.3); const sm = new T.Mesh(sg, signMat(spec)); sm.position.set(0, H + .55, D / 2 + .32); sm.castShadow = true; mR.add(sm); ch.disp.push(sg); const bk = new T.Mesh(new T.BoxGeometry(sw + .2, sw * 96 / 512 * 1.3 + .2, .1), VM); bk.position.set(0, H + .55, D / 2 + .25); ch.disp.push(bk.geometry); mR.add(bk); }
   for (const pi of propsIn) { pi.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); mFl.add(pi); }
   grp.add(mF, mC, mFl); if (!ruin) grp.add(mR); mC.visible = false; ch.group.add(grp);
@@ -1749,7 +1753,7 @@ function spawnZombie(x, z, state, type) {
   const c = ZC[(RND() * ZC.length) | 0], day = Math.floor(G.t / CYC);
   type = type || (TOON ? pickZType() : 'normal'); const TT = ZT[type];
 let m;
-  if (ASSETS.ok) { const zk = TOON ? [TT.k] : ['zgirl', 'zcop']; m = makeMx(zk[(RND() * zk.length) | 0]); if (TT.sc) m.g.scale.setScalar(TT.sc); if (TT.crawl && m.acts.crawl) { m.acts.walk = m.acts.run = m.acts.idle = m.acts.crawl; } if (TT.boss) tintModel(m, '#ff9a8a'); playA(m, state === 'idle' ? 'idle' : 'walk'); if (m.acts.walk) m.acts.walk.time = RND() * 2; }
+  if (ASSETS.ok) { const hzk = GRIM && ASSETS.clips.z_run && !TT.boss ? ['hz1', 'hz2'].filter(n => ASSETS.chars[n]) : [], zk = TOON ? (hzk.length && RND() < .7 ? hzk : [TT.k]) : ['zgirl', 'zcop']; m = makeMx(zk[(RND() * zk.length) | 0]); if (TT.sc) m.g.scale.setScalar(TT.sc); if (TT.crawl && m.acts.crawl) { m.acts.walk = m.acts.run = m.acts.idle = m.acts.crawl; } if (TT.boss) tintModel(m, '#ff9a8a'); playA(m, state === 'idle' ? 'idle' : 'walk'); if (m.acts.walk) m.acts.walk.time = RND() * 2; }
   else { m = person({ pants: c[0], shirt: c[1], arms: '#7d9455', skin: RND() < .5 ? '#86a05a' : '#9aa86a', hair: RND() < .5 ? '#2a2a1e' : null, eyes: 1 }); m.head.rotation.z = (RND() - .5) * .5; }
   const hp = Math.round((40 + day * 6) * TT.hp), icon = document.createElement('div'); icon.className = 'zi'; $('fx').appendChild(icon);
   const zo = { x, z, rot: RND() * 6.28, hp, max: hp, state: state || 'wander', tx: x, tz: z, last: -99, atk: 0, wa: RND() * 6.28, ph: RND() * 6, look: 0, m, icon, hit: 0, sp: (.9 + RND() * .25) * TT.sp, T: TT, type, tag: TT.boss ? '☠ ' + TT.n : '' };
@@ -2420,7 +2424,7 @@ const LINES = {
   clue_vague: ['Difficile capire cosa pensi.', 'Ti guarda in modo strano… o forse è solo stanco.']
 };
 const npcs = [];
-const ZK = new Set(['zgirl', 'zcop', 'yaku', 'warzombie', 'q_Zombie_Basic', 'q_Zombie_Chubby', 'q_Zombie_Ribcage', 'q_Zombie_Arm']);
+const ZK = new Set(['hz1', 'hz2', 'zgirl', 'zcop', 'yaku', 'warzombie', 'q_Zombie_Basic', 'q_Zombie_Chubby', 'q_Zombie_Ribcage', 'q_Zombie_Arm']);
 function tintModel(c, col) { const t = new T.Color(col); c.m.traverse(o => { if (o.isMesh) { const f = m => { const n = m.clone(); n.color.multiply(t); return n; }; o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material); } }); }
 function npcModel(type, kind, r) {
   if (!ASSETS.ok) return null;
@@ -2587,7 +2591,10 @@ function animNpcs(dt) {
 let DLG = null;
 /* ===== DIALOGHI DA GIOCO: inquadratura, ritratto 3D, testo che si scrive, risposte con icone ===== */
 const OPT_ICON = t2 => /recluta|unisciti|vieni con me|seguimi|con noi/i.test(t2) ? '🤝' : /scambi|baratt|compra|vendi|zaino|commerci/i.test(t2) ? '🎒' : /ciao|arrivederci|chiudi|addio|niente|annulla|lascia|basta|^ok$|^…$|grazie/i.test(t2) ? '👋' : /attacc|minacc|ruba|uccid/i.test(t2) ? '⚔️' : /monta|smonta|versa|travasa|guida|bagagliaio/i.test(t2) ? '🔧' : /\?\s*$/.test(t2) ? '💬' : '▸';
-let PORT = null;
+let PORT = null, DLG_BAN = null;
+const HF_PORTS = [[/\bLia\b/, 'lia'], [/Guardia Tommaso|^Tommaso/, 'tommaso'], [/\bCapo\b/, 'capo'], [/\bNico\b/, 'nico'], [/\bKevin\b/, 'kevin'], [/\bBruno\b/, 'bruno']];
+function hfPortKey(n, t) { if (n) { if (n.lia) return 'lia'; const ID = { roccaGuardia: 'tommaso', roccaCapo: 'capo', nico: 'nico', bruno: 'bruno', kevin: 'kevin' }; return ID[n.id] || null; } if (!t) return null; for (const [re, k] of HF_PORTS) if (re.test(t)) return k; return null; }
+const HF_CHAP = { fuori: 1, patente: 2, ruote: 3, porto: 4, gente: 4, registro: 5, palude: 6, kronos: 7, deposito: 7, ritorno: 8 };
 function portModel(n) {
   if (!n || !n.kind || !ASSETS.chars[n.kind]) return false;
   if (!PORT) { const canvas = $('dCv'), r = new T.WebGLRenderer({ canvas, antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.setSize(96, 112, false); r.outputEncoding = T.sRGBEncoding; r.toneMapping = T.ACESFilmicToneMapping;
@@ -2601,7 +2608,9 @@ function dlgFrame(n, text, opts, title, tag, emo) {
   { const e = $('toast'); if (e) { e.style.opacity = 0; clearTimeout(toast.h); } } // niente scritte sovrapposte al dialogo
   const fresh = !DLG; DLG = { n, opts, a: fresh ? null : DLG.a, tw: { s: text, i: 0 } };
   $('dName').textContent = title; $('dTag').textContent = tag;
-  const hasP = n && portModel(n); $('dCv').hidden = !hasP; $('dEmo').hidden = !!hasP; $('dEmo').innerHTML = ZICO.svg(ZICO.EM[(emo || '❔').replace('\uFE0F', '')] || 'question');
+  const pk = GRIM && hfPortKey(n, title), ban = DLG_BAN; DLG_BAN = null; $('dBan').hidden = !ban; if (ban) $('dBan').src = ban; $('dlg').querySelector('.dlg').classList.toggle('ban', !!ban);
+  $('dImg').hidden = !pk; if (pk) $('dImg').src = 'assets/hf/port/' + pk + '.jpg';
+  const hasP = !pk && n && portModel(n); $('dCv').hidden = !hasP; $('dEmo').hidden = !!hasP || !!pk; $('dEmo').innerHTML = ZICO.svg(ZICO.EM[(emo || '❔').replace('\uFE0F', '')] || 'question');
   let tr = ''; if (n && n.lia) tr = '❤'.repeat(Math.min(5, 1 + (SF().liaTalk || 0))); else if (n && n.follow) tr = '❤'.repeat(Math.max(1, Math.round((n.mor ?? 70) / 20))); else if (n) { const m = Math.max(1, Math.min(5, (mem(n).talks || 0) + (mem(n).fed ? 2 : 0))); tr = '●'.repeat(m) + '○'.repeat(5 - m); }
   $('dTrust').textContent = tr; $('dTrust').title = n && n.follow ? 'Morale' : 'Fiducia'; $('dTrust').className = 'dtrust' + (n && (n.follow || n.lia) ? ' love' : '');
   $('dText').textContent = ''; $('dlg').classList.remove('done');
@@ -2950,11 +2959,45 @@ function hfSkyTick(dayK, on) { if (!HF_SKY) return; HF_SKY.visible = on && dayK 
 const HF_DEC = GRIM ? ['d_crepe', 'd_blood'].map(n => new T.MeshLambertMaterial({ map: hfTex('decals/' + n + '.png'), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })) : null;
 const HF_DGEO = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 function hfGround(ch, ox, oz, rX, rZ, r, town) {
-  if (!HF_DEC || (!rX && !rZ)) return; const n = town ? 6 : 3;
+  if (!rX && !rZ) return; if (r() < (town ? .55 : .25)) hfRoadSign(ch, ox, oz, rX, rZ, r); if (!HF_DEC) return; const n = town ? 6 : 3;
   for (let i = 0; i < n; i++) { const along = (r() - .5) * 30, side = (r() - .5) * 5, blood = r() < .25, m = new T.Mesh(HF_DGEO, HF_DEC[blood ? 1 : 0]);
     const s = blood ? .9 + r() * .9 : 2.2 + r() * 2.2; m.scale.set(s, 1, s); m.rotation.y = r() * 6.28; if (rX && (!rZ || r() < .5)) m.position.set(ox + along, .025 + i * .001, oz + side); else m.position.set(ox + side, .025 + i * .001, oz + along);
     m.renderOrder = 1; m.receiveShadow = true; ch.group.add(m); }
 }
+/* insegne italiane, manifesti e cartelli stradali veri (Higgsfield), solo stile crudo */
+const HF_SG = { s_farmacia: 1.42, s_tabacchi: .72, s_bar: 1.99, s_alimentari: 2.6, s_panificio: 2.58, s_macelleria: 2.79, s_ferramenta: 2.85, s_trattoria: 2.16, s_edicola: 2.77, p_coprifuoco: .71, p_disperso: .71, r_stop: 1, r_ripalta: 2.17, r_50: 1, r_zonarossa: 1.44, r_infetti: 1.77, r_ospedale: 1.44 };
+const HF_SGM = {}, HF_SGEO = new T.PlaneGeometry(1, 1), HF_POLE = GRIM ? new T.MeshStandardMaterial({ color: L('#6f6a62'), roughness: .7, metalness: .3 }) : null, HF_POLEG = new T.CylinderGeometry(.035, .035, 1, 6);
+function hfSignMat(n) { if (HF_SGM[n]) return HF_SGM[n]; const t = new T.TextureLoader().load('assets/hf/signs/' + n + '.png'); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return HF_SGM[n] = new T.MeshStandardMaterial({ map: t, alphaTest: .45, roughness: .85, metalness: 0, side: T.DoubleSide }); }
+function hfSign(n, w) { const a = HF_SG[n] || 1, h = w / a, m = new T.Mesh(HF_SGEO, hfSignMat(n)); m.scale.set(w, h, 1); m.castShadow = true; m.receiveShadow = true; m.userData.h = h; return m; }
+const HF_SHOPS = ['s_bar', 's_tabacchi', 's_alimentari', 's_panificio', 's_macelleria', 's_trattoria', 's_edicola', 's_bar', 's_alimentari'];
+function hfHouseSigns(mF, gaps, W, H, TH, r, town) {
+  const ext = gaps.filter(g => g.ext); if (!ext.length) return; const g = ext[0], s = Math.sign(g.z) || 1, face = mF.getObjectByName(s > 0 ? 's' : 'n') || mF, zz = g.z + s * (TH / 2 + .035), ry = s > 0 ? 0 : PI;
+  if (town && r() < .45) { const n = HF_SHOPS[(r() * HF_SHOPS.length) | 0], w = n === 's_tabacchi' ? .58 : n === 's_bar' ? 1.15 : 1.3, m = hfSign(n, w); m.position.set(g.x, Math.min(H - m.userData.h / 2 - .04, 2.08 + m.userData.h / 2), zz); m.rotation.y = ry; face.add(m); }
+  if (r() < (town ? .4 : .2)) { const n = r() < .5 ? 'p_coprifuoco' : 'p_disperso', m = hfSign(n, .5), dx = (r() < .5 ? -1 : 1) * (1.25 + r() * .6); if (Math.abs(g.x + dx) < W / 2 - .4) { m.position.set(g.x + dx, 1.35 + r() * .2, zz + s * .004); m.rotation.set(0, ry, (r() - .5) * .12); face.add(m); } }
+}
+function hfRoadSign(ch, ox, oz, rX, rZ, r) {
+  const n = ['r_stop', 'r_50', 'r_zonarossa', 'r_ospedale', 'r_infetti', 'r_50', 'r_stop'][(r() * 7) | 0], along = (r() - .5) * 20, sd = r() < .5 ? -1 : 1, alX = rX && (!rZ || r() < .5);
+  const x = alX ? ox + along : ox + sd * 3.7, z = alX ? oz + sd * 3.7 : oz + along, low = n === 'r_infetti';
+  const g = new T.Group(); g.position.set(x, 0, z); g.rotation.set(0, (alX ? (sd > 0 ? 0 : PI) + PI / 2 : (sd > 0 ? PI / 2 : -PI / 2) + PI / 2) + (r() - .5) * .5, (r() - .5) * .14);
+  const w = n === 'r_stop' || n === 'r_50' ? .62 : .8, sg = hfSign(n, w), ph = low ? .9 : 2.05; sg.position.set(0, ph + sg.userData.h / 2 - .05, .05); g.add(sg);
+  if (!low) { const p = new T.Mesh(HF_POLEG, HF_POLE); p.scale.y = ph + sg.userData.h * .5; p.position.y = p.scale.y / 2; p.castShadow = true; g.add(p); }
+  else { for (const sx of [-1, 1]) { const p = new T.Mesh(HF_POLEG, HF_POLE); p.material = HF_POLE; p.scale.set(1.3, 1.2, 1.3); p.position.set(sx * w * .36, .6, 0); g.add(p); } }
+  ch.group.add(g);
+}
+/* polvere nell'aria: puntini caldi che fluttuano nella luce (solo stile crudo) */
+const DUST = (() => { if (!GRIM) return null; const N = 260, pos = new Float32Array(N * 3), sd = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - .5) * 24; pos[i * 3 + 1] = Math.random() * 5; pos[i * 3 + 2] = (Math.random() - .5) * 24; sd[i * 3] = Math.random() * 6.28; sd[i * 3 + 1] = .3 + Math.random() * .7; sd[i * 3 + 2] = Math.random() * 6.28; }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3));
+  const cv = document.createElement('canvas'); cv.width = cv.height = 32; const x = cv.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,240,210,1)'); gr.addColorStop(.4, 'rgba(255,225,180,.45)'); gr.addColorStop(1, 'rgba(255,220,170,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+  const m = new T.PointsMaterial({ size: .09, map: new T.CanvasTexture(cv), transparent: true, depthWrite: false, opacity: .7, color: '#ffe2b8', blending: T.AdditiveBlending, fog: false });
+  const pt = new T.Points(g, m); pt.frustumCulled = false; pt.renderOrder = 5; scene.add(pt); return { pt, pos, sd, N, ox: 0, oz: 0 }; })();
+function dustTick(t, p) { const D = DUST; if (!D) return; const show = !S.cave && !S.dead; D.pt.visible = show; if (!show) return;
+  const w = S.rainI || 0; D.pt.material.opacity = (S.inside ? .85 : .6 * (1 - nightW * .75)) * (1 - Math.min(1, w)); D.pt.material.size = S.inside ? .06 : .09;
+  const a = D.pos, s = D.sd; for (let i = 0; i < D.N; i++) { const k = i * 3; let dx = a[k] - p.x, dz = a[k + 2] - p.z;
+    if (dx > 12) a[k] -= 24; else if (dx < -12) a[k] += 24; if (dz > 12) a[k + 2] -= 24; else if (dz < -12) a[k + 2] += 24;
+    a[k] += Math.sin(t * .4 * s[k + 1] + s[k]) * .004 + .002; a[k + 2] += Math.cos(t * .33 * s[k + 1] + s[k + 2]) * .004; a[k + 1] += Math.sin(t * .5 + s[k]) * .002;
+    if (a[k + 1] > 5) a[k + 1] = 0; else if (a[k + 1] < 0) a[k + 1] = 5; }
+  D.pt.geometry.attributes.position.needsUpdate = true; }
 /*</hf>*/
 /* ================= DISEGNO ================= */
 function light(t) {
@@ -2962,7 +3005,7 @@ function light(t) {
   const duskW = sstep(230 * DK, 285 * DK, ph) * (1 - sstep(295 * DK, 340 * DK, ph)) + sstep(440 * DK, 458 * DK, ph) * (1 - sstep(462 * DK, 480 * DK, ph));
   const A = PAL.day, B = PAL.dusk, C = PAL.night;
   cBg.copy(A.bg).lerp(B.bg, duskW).lerp(C.bg, nightW); cSky.copy(A.sky).lerp(B.sky, duskW).lerp(C.sky, nightW); cGr.copy(A.gr).lerp(B.gr, duskW).lerp(C.gr, nightW); cSun.copy(A.sun).lerp(B.sun, duskW).lerp(C.sun, nightW);
-  scene.background = cBg; scene.fog.color.copy(cBg).convertSRGBToLinear(); const fk = VR > 1 ? 1.5 : 1; scene.fog.near = lerp(26, 14, nightW) * fk; scene.fog.far = lerp(64, 42, nightW) * fk;
+  scene.background = cBg; scene.fog.color.copy(cBg).convertSRGBToLinear(); const fk = VR > 1 ? 1.5 : 1; scene.fog.near = lerp(GRIM ? 16 : 26, GRIM ? 9 : 14, nightW) * fk; scene.fog.far = lerp(64, GRIM ? 38 : 42, nightW) * fk;
   hemi.color.copy(cSky); hemi.groundColor.copy(cGr); hemi.intensity = lerp(lerp(A.hi, B.hi, duskW), C.hi, nightW);
   if (S.inside && !S.drive) { scene.background = BLACKC; scene.fog.color.setRGB(0, 0, 0); scene.fog.near = 40; scene.fog.far = 90; }
   if (S.cave) { scene.background = BLACKC; const TF = S.cave.theme && S.cave.theme.fog; if (TF) scene.fog.color.setRGB(TF[0], TF[1], TF[2]); else scene.fog.color.setRGB(0, 0, 0); scene.fog.near = 7; scene.fog.far = 24; hemi.intensity = .32; hemi.color.setRGB(.55, .5, .45); hemi.groundColor.setRGB(.1, .08, .06); }
@@ -2974,7 +3017,7 @@ function light(t) {
     if (on) { HT.position.set(hx, hy, hz); HT.rotation.set(.25, p.rot, 0); if (!HT.fl[0].material.map) HT.fl.forEach(m => { m.material.map = FIRE_TEX; m.material.needsUpdate = true; }); }
     HT.fl.forEach(m => { const l = ((t * 1.6 + m.userData.ph) % 1 + 1) % 1; m.visible = on; m.position.set(hx, hy + .1 + l * .35, hz); m.scale.setScalar((1 - l * .7) * .3); m.material.opacity = Math.min(1, (1 - l) * 1.6); m.material.color.setRGB(1, 1 - l * .45, 1 - l * .9); });
     handL.position.set(hx, hy + .4, hz); handL.intensity = on ? (1.2 + nightW * 2.2) * (.9 + Math.sin(t * 17) * .06) : 0; }
-  torch.intensity = (S.cave ? 1 : nightW) * ((G.torchT || 0) > 0 ? 1.2 : 2.2); torch.position.set(p.x, 1.7, p.z); torch.target.position.set(p.x + Math.sin(p.rot) * 7, 0, p.z + Math.cos(p.rot) * 7);
+  torch.intensity = (S.cave ? 1 : nightW) * ((G.torchT || 0) > 0 ? 1.2 : 2.2) * (GRIM ? 1.45 * (.94 + Math.sin(t * 23) * .03 + Math.sin(t * 7.7) * .03) : 1); if (GRIM) { torch.distance = 24; torch.angle = .58; torch.penumbra = .85; } torch.position.set(p.x, 1.7, p.z); torch.target.position.set(p.x + Math.sin(p.rot) * 7, 0, p.z + Math.cos(p.rot) * 7);
   const near = flames.slice().sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
   fireLights.forEach((l, i) => { const f = near[i]; if (f && Math.hypot(f.x - p.x, f.z - p.z) < 40) { l.position.set(f.x, f.small ? 1.7 : 1.3, f.z); l.distance = f.small ? 10 : 14; l.intensity = (f.small ? .55 : 1) * (1.4 + nightW * 2.4) * (.85 + Math.sin(t * 13 + i) * .08 + Math.sin(t * 7.3 + i * 2) * .07); } else l.intensity = 0; });
   flipTick(t);
@@ -2983,6 +3026,7 @@ function light(t) {
     else if (f.small) { m.position.set(f.x + u.ox, 1.42 + l * .42, f.z + u.oz); m.scale.setScalar((1 - l * .7) * .34); m.material.opacity = Math.min(1, (1 - l) * 1.6); m.material.color.setRGB(1, 1 - l * .45, 1 - l * .9); }
     else { m.position.set(f.x + u.ox * (1 - l), .35 + l * 1.25, f.z + u.oz * (1 - l)); m.scale.setScalar((1 - l * .75) * .75); m.material.opacity = Math.min(1, (1 - l) * 1.6); m.material.color.setRGB(1, 1 - l * .45, 1 - l * .9); } });
   wxLight();
+  if (GRIM) dustTick(t, p);
 }
 let camYaw = .75, camP = 0, camF = 1, camIn = 0, camHx = 0, camHz = 0;
 /* la telecamera bassa non deve finire dietro chiome e muri: se qualcosa copre il personaggio si avvicina */
@@ -4395,7 +4439,7 @@ function storyStart() { G.story = G.story || { ch: 0, done: {} }; }
 function storyTick() {
   if (!G || G.mode !== 'storia') return; storyStart(); const st = G.story; if (st.fin) return;
   const C = STORY[st.ch]; if (!C) return;
-  if (!st.seen) { st.seen = C.id; if (G.intro && G.intro.done) toast('📖 ' + C.title + ': ' + C.intro, '#ffd36a'); }
+  if (!st.seen) { if (GRIM && HF_CHAP[C.id] && G.intro && G.intro.done && (DLG || S.cineL || S.paused)) return; st.seen = C.id; if (G.intro && G.intro.done) { if (GRIM && HF_CHAP[C.id]) { DLG_BAN = 'assets/hf/chap/c' + HF_CHAP[C.id] + '.jpg'; sysDlg('📖 ' + (C.title.split(' · ')[1] || C.title), (C.title.split(' · ')[0] || 'Nuovo capitolo'), C.intro, [['Andiamo', dlgClose]]); } else toast('📖 ' + C.title + ': ' + C.intro, '#ffd36a'); } }
   if (C.obj.every(o => o.chk())) {
     for (const [id, n] of C.reward.items) addItem(id, n); gainXP(C.reward.xp, G.p.x, G.p.z); SFX.levelup();
     const nx = STORY[st.ch + 1];

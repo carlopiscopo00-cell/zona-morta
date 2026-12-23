@@ -206,7 +206,7 @@ body.driving #bAtk,body.driving #bSneak{display:none!important}
 .dob{min-height:46px;border-radius:10px;background:#3a3f2e;font-weight:700;font-size:17px;text-align:left;padding:8px 14px}
 .dob:disabled{opacity:.45}.dob.red{background:#5a2a22}
 </style>
-<div class="ov" id="dlg" hidden><div class="dlg"><div class="dport"><canvas id="dCv" width="192" height="224"></canvas><span id="dEmo" hidden></span></div><div class="dh"><b id="dName"></b><small id="dTag"></small><span class="dtrust" id="dTrust"></span></div><p id="dText"></p><div class="dopts" id="dOpts"></div></div></div>
+<div class="ov" id="dlg" hidden><div class="dlg"><img id="dBan" alt="" hidden><div class="dport"><canvas id="dCv" width="192" height="224"></canvas><img id="dImg" alt="" hidden><span id="dEmo" hidden></span></div><div class="dh"><b id="dName"></b><small id="dTag"></small><span class="dtrust" id="dTrust"></span></div><p id="dText"></p><div class="dopts" id="dOpts"></div></div></div>
 <div class="buildbar" id="buildbar" hidden><b id="bName">Muro</b><button class="bb" id="bRot">Ruota</button><button class="bb go" id="bPlace">Piazza</button><button class="bb" id="bStop">Fine</button></div>
 
 <style>
@@ -425,7 +425,7 @@ b,strong,.dob,.tab,.rb,.bb,.mini,.chip,.row button,.detail .btns button,.set lab
 #dlg{background:linear-gradient(transparent 35%,rgba(8,5,2,.82) 70%)!important;align-items:flex-end}
 .dlg{margin-top:70px!important;padding:30px 14px 14px!important}
 .dport{position:absolute;left:12px;top:-74px;width:96px;height:112px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 30%,#6d5438,#24180e 75%);box-shadow:0 0 0 3px var(--edge),inset 0 0 0 2px #8a6440,0 6px 0 var(--edge),0 8px 18px rgba(0,0,0,.5);display:grid;place-items:center}
-.dport canvas{width:96px;height:112px;display:block}.dport canvas[hidden]{display:none}
+.dport canvas{width:96px;height:112px;display:block}.dport canvas[hidden]{display:none}.dport img{width:100%;height:100%;object-fit:cover;display:block}.dport img[hidden],#dBan[hidden]{display:none}#dBan{display:block;width:calc(100% + 24px);margin:-12px -12px 10px;aspect-ratio:16/9;object-fit:cover;border-radius:14px 14px 0 0;box-shadow:0 3px 0 var(--edge)}.dlg.ban .dport{display:none}
 #dEmo{font-size:52px;filter:drop-shadow(0 3px 0 var(--edge))}#dEmo[hidden]{display:none}
 .dh{left:118px!important;top:-26px!important;flex-wrap:wrap;row-gap:4px;max-width:calc(100% - 128px)!important}
 .dtrust{font:900 13px "ZM";color:#bfe6ff;text-shadow:0 2px 0 var(--edge);letter-spacing:1px;width:100%}
@@ -590,11 +590,11 @@ svg.ci{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.24em;overf
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/SkeletonUtils.js"></script>
-<script src="icons.js?v=xx19169"></script>
-<script src="zicons.js?v=xx19169"></script>
-<script src="mapicons.js?v=xx19169"></script>
+<script src="icons.js?v=xx25330"></script>
+<script src="zicons.js?v=xx25330"></script>
+<script src="mapicons.js?v=xx25330"></script>
 <script>ZICO.watch(document.body)</script>
-<script src="audio.js?v=xx19169"></script>
-<script src="game.js?v=xx19169"></script>
+<script src="audio.js?v=xx25330"></script>
+<script src="game.js?v=xx25330"></script>
 </body>
 </html>
