@@ -750,7 +750,7 @@ function weaponMesh(id) {
 }
 /* --- modelli Mixamo --- */
 const ASSETS = { ok: false, chars: {}, clips: {} };
-const HERO = () => ASSETS.chars.q_Characters_Matt ? 'q_Characters_Matt' : ASSETS.chars.alex ? 'alex' : 'survivor';
+const HERO = () => FN && ASSETS.chars.kevin3d && ASSETS.clips.p_idle ? 'kevin3d' : ASSETS.chars.q_Characters_Matt ? 'q_Characters_Matt' : ASSETS.chars.alex ? 'alex' : 'survivor';
 const QSCALE = .58;
 const QP = { jump: 'Jump', no: 'No', wave: 'Wave', idle: 'Idle', walk: 'Walk', run: 'Run', sneak: 'Walk', attack: 'Slash', punch: 'Punch', pick: 'Duck', die: 'Death', talk: 'Yes', hit: 'HitReact', idle_gun: 'Idle_Gun', walk_gun: 'Walk_Gun', run_gun: 'Run_Gun', shoot: 'Idle_Gun' };
 const QZ = { idle: 'Idle', walk: 'Walk', run: 'Run_Arms', attack: 'Punch', death: 'Death', crawl: 'Crawl', biting: 'Idle_Attack', scream: 'Idle_Attack', hit: 'HitReact' };
@@ -760,9 +760,9 @@ async function loadAssets(onp) {
   try {
     const GL = new T.GLTFLoader(), files = TOON ? ['q_Characters_Matt', 'q_Characters_Lis', 'q_Characters_Sam', 'q_Characters_Shaun', 't_Character_Soldier', 't_Character_Enemy', 't_Character_Hazmat', 'q_Zombie_Basic', 'q_Zombie_Chubby', 'q_Zombie_Ribcage', 'q_Zombie_Arm'] : ['survivor', 'zgirl', 'zcop', 'alex', 'jody']; let done = 0;
     const get = u => new Promise((res, rej) => GL.load(u, g => { onp(++done / (files.length + 1)); res(g); }, undefined, rej));
-    const opt = f => f.startsWith('q_') || f.startsWith('t_') ? get(propURL(f)).catch(() => null) : ['alex', 'jody', 'hz1', 'hz2'].includes(f) ? get('assets/' + f + '.json').catch(() => null) : get('assets/' + f + '.json');
-    if (TOON && GRIM) files.push('hz1', 'hz2');
-    const [aj, ...gs] = await Promise.all([(TOON && !GRIM ? Promise.resolve({}) : fetch('assets/anims.json').then(r => { if (!r.ok) throw new Error('anims'); return r.json(); }).catch(e => { if (TOON) return {}; throw e; })).then(j => { onp(++done / (files.length + 1)); return j; }), ...files.map(opt)]);
+    const opt = f => f.startsWith('q_') || f.startsWith('t_') ? get(propURL(f)).catch(() => null) : ['alex', 'jody', 'hz1', 'hz2', 'kevin3d', 'lia3d'].includes(f) ? get('assets/' + f + '.json').catch(() => null) : get('assets/' + f + '.json');
+    if (TOON && GRIM) files.push('hz1', 'hz2'); if (TOON && FN) files.push('kevin3d', 'lia3d');
+    const [aj, ...gs] = await Promise.all([(TOON && !SMOOTH ? Promise.resolve({}) : fetch('assets/anims.json').then(r => { if (!r.ok) throw new Error('anims'); return r.json(); }).catch(e => { if (TOON) return {}; throw e; })).then(j => { onp(++done / (files.length + 1)); return j; }), ...files.map(opt)]);
     gs.forEach((g, i) => { if (!g) return; if (files[i].startsWith('q_') || files[i].startsWith('t_')) { g.scene.userData.anims = g.animations; g.scene.userData.q = 1; toonify(g.scene); }
       const sc = g.scene; sc.updateMatrixWorld(true);
       let lo = 1e9, hi2 = -1e9; const wp = new T.Vector3();
@@ -773,7 +773,7 @@ async function loadAssets(onp) {
       ASSETS.chars[files[i]] = sc;
     });
     if (ASSETS.chars.q_Characters_Matt) { const kq = ASSETS.chars.q_Characters_Matt.userData.k; for (const n in ASSETS.chars) if (n.startsWith('q_')) ASSETS.chars[n].userData.k = kq * QSCALE * (n.includes('Zombie') ? .85 : 1); else if (n.startsWith('t_')) ASSETS.chars[n].userData.k *= QSCALE; }
-    for (const n of ['hz1', 'hz2']) if (ASSETS.chars[n]) ASSETS.chars[n].userData.k *= QSCALE;
+    for (const n of ['hz1', 'hz2', 'kevin3d', 'lia3d']) if (ASSETS.chars[n]) ASSETS.chars[n].userData.k *= QSCALE;
     for (const k in aj) ASSETS.clips[k] = T.AnimationClip.parse(aj[k]);
     await Promise.all(PROP_LIST.map(n => new Promise(res => GL.load(propURL(n), g => {
       const sc = g.scene; sc.updateMatrixWorld(true); const b = new T.Box3().setFromObject(sc), sz = b.getSize(new T.Vector3());
@@ -5343,7 +5343,7 @@ function tipNote(t, c) { toast(t, c); note(t.slice(0, 28), t.replace(/^\S*\s/, m
 function liaSay(t, k) { toast('💬 Lia: ' + t, '#ffc4d6'); SFX.click && SFX.click(); note(k || t.slice(0, 24), t, 'Lia'); }
 function spawnLia(near) {
   const a = (G.p.rot || 0) + PI * .6, x = G.p.x + Math.sin(a) * (near ? 2 : 9), z = G.p.z + Math.cos(a) * (near ? 2 : 9);
-  const n = spawnNpc({ id: 'lia', chunk: 'follow', type: 'civ', name: 'Lia', kind: 'q_Characters_Lis', x, z, lia: 1, inv: [{ id: 'bende', n: 2 }], hp: 100, max: 100 });
+  const n = spawnNpc({ id: 'lia', chunk: 'follow', type: 'civ', name: 'Lia', kind: FN && ASSETS.chars.lia3d && ASSETS.clips.p_idle ? 'lia3d' : 'q_Characters_Lis', x, z, lia: 1, inv: [{ id: 'bende', n: 2 }], hp: 100, max: 100 });
   if (!n) return null; joinParty(n); n.lia = 1; n.max = 100; n.hp = 100; liaScarf(n); saveFollowers(); return n;
 }
 function liaMeet() {
@@ -5412,7 +5412,7 @@ function liaBite() {
   }, n);
 }
 function liaScarf(n) { // una sciarpa rossa: così Lia si riconosce sempre
-  if (!n || !n.c || !n.c.m || n.scarf) return; let neck = null; n.c.m.traverse(o => { if (o.isBone && o.name === 'Neck') neck = o; }); if (!neck) return;
+  if (!n || !n.c || !n.c.m || n.scarf || n.kind === 'lia3d') return; let neck = null; n.c.m.traverse(o => { if (o.isBone && o.name === 'Neck') neck = o; }); if (!neck) return;
   n.c.m.updateMatrixWorld(true); const s = new T.Vector3(), q = new T.Quaternion(), pp = new T.Vector3(); neck.matrixWorld.decompose(pp, q, s);
   const M = new T.MeshToonMaterial({ color: L('#d8283a'), gradientMap: GRAD }), g = new T.Group();
   const ring = new T.Mesh(new T.TorusGeometry(.105, .045, 8, 18), M); ring.rotation.x = PI / 2; g.add(ring);
