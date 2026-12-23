@@ -773,7 +773,7 @@ async function loadAssets(onp) {
       ASSETS.chars[files[i]] = sc;
     });
     if (ASSETS.chars.q_Characters_Matt) { const kq = ASSETS.chars.q_Characters_Matt.userData.k; for (const n in ASSETS.chars) if (n.startsWith('q_')) ASSETS.chars[n].userData.k = kq * QSCALE * (n.includes('Zombie') ? .85 : 1); else if (n.startsWith('t_')) ASSETS.chars[n].userData.k *= QSCALE; }
-    for (const n of ['hz1', 'hz2', 'kevin3d', 'lia3d']) if (ASSETS.chars[n]) ASSETS.chars[n].userData.k *= QSCALE;
+    for (const [n, ht] of [['hz1', 1.42], ['hz2', 1.36], ['kevin3d', 1.55], ['lia3d', 1.47]]) if (ASSETS.chars[n]) { const sc = ASSETS.chars[n], b = new T.Box3().setFromObject(sc); sc.userData.k = ht / Math.max(.01, b.max.y - b.min.y); } // altezza come i personaggi stilizzati
     for (const k in aj) ASSETS.clips[k] = T.AnimationClip.parse(aj[k]);
     await Promise.all(PROP_LIST.map(n => new Promise(res => GL.load(propURL(n), g => {
       const sc = g.scene; sc.updateMatrixWorld(true); const b = new T.Box3().setFromObject(sc), sz = b.getSize(new T.Vector3());
