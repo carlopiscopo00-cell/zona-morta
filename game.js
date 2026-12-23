@@ -1204,7 +1204,7 @@ function genHouse(ch, r, hx, hz, rot, id, garage, spec, zroad, kind) {
       cut.add(wm, tpart(wm === 'brick' ? 1.6 : 2.2, Bx(w, .9, d), tint, lx, .45, lz)); cut.add('vm', part(Bx(w + .02, .05, d + .02), '#e8e0d0', lx, .92, lz));
       if (ext && len > 1.8 && !(garage && SP)) { if (len > 4.2 && !garage) { const ww = 1; addWindow(axis, axis === 'x' ? lx - len / 4 : lx, axis === 'x' ? lz : lz - len / 4, ww); addWindow(axis, axis === 'x' ? lx + len / 4 : lx, axis === 'x' ? lz : lz + len / 4, ww); } else addWindow(axis, lx, lz, Math.min(1.1, len - .8)); }
       cols.push({ t: 'b', x: wx(lx), z: wz(lz), hw: w / 2, hd: d / 2 });
-      if (ext && graffOn && !gfDone && len > 2.6 && (len <= 4.2 || len > 5)) { gfDone = true; const out = axis === 'x' ? Math.sign(fixed) : Math.sign(fixed), off = TH / 2 + .03, gi = (br() * GRAFF_TXT.length) | 0, gw = len > 4.2 ? 1.5 : Math.min(1.5, len - 1.3), gy = len > 4.2 ? 1.55 : .62;
+      if (ext && graffOn && !gfDone && len > 2.6 && (len <= 4.2 || len > 5)) { gfDone = true; const out = axis === 'x' ? Math.sign(fixed) : Math.sign(fixed), off = TH / 2 + .03, gi = (br() * GRAFF_TXT.length) | 0, gw = len > 4.2 ? 1.5 : Math.min(1.5, len - 1.3), gy = GRIM && HF_IVY.has(gi) ? H - gw * .375 - .03 : len > 4.2 ? 1.55 : .62;
         full.add('graffiti', axis === 'x' ? graffPart(gi, gw, gw * .75, lx, gy, lz + out * off, out > 0 ? 0 : PI) : graffPart(gi, gw, gw * .75, lx + out * off, gy, lz, out > 0 ? PI / 2 : -PI / 2)); }
     }
   }
@@ -1610,6 +1610,7 @@ function genChunk(cx, cz) {
     for (const [set, n] of sets) { const per = GEO_HI[set].map(() => []); for (let i = 0; i < n; i++) { const x = ox + (R5() - .5) * CS, z = oz + (R5() - .5) * CS; if (!freeAt(x, z) || occ.some(o => Math.abs(o.x - x) < (o.hx || 1) * .8 && Math.abs(o.z - z) < (o.hz || o.hx || 1) * .8)) continue; dm.position.set(x, 0, z); dm.rotation.set(0, R5() * 6.28, 0); dm.scale.setScalar(.8 + R5() * .5); dm.updateMatrix(); per[(R5() * per.length) | 0].push(dm.matrix.clone()); }
       per.forEach((ms, v) => { if (!ms.length) return; const g2 = GEO_HI[set][v], im = new T.InstancedMesh(g2, g2.userData.mats, ms.length); ms.forEach((m4, i) => im.setMatrixAt(i, m4)); im.frustumCulled = false; im.receiveShadow = true; ch.hiG.add(im); }); }
   }
+  if (GRIM) hfGround(ch, ox, oz, rX, rZ, rng(hi(cx, cz, G.seed + 919)), town);
   ch.npcs = 1; genEncounter(ch, cx, cz, ok, occ);
   if (TOON && !town && biome !== 'lake' && !spawn0 && Math.abs(cx) + Math.abs(cz) > 2) militaryCamp(ch, cx, cz, ok, occ);
   chunks.set(cx + ',' + cz, ch);
@@ -1889,7 +1890,7 @@ function bars() {
 }
 let stealthState = '';
 function setStealth(t, cls) { const k = t + cls; if (k === stealthState) return; stealthState = k; const e = $('stealth'); e.textContent = t; e.className = 'chip ' + cls; }
-const ico = id => (window.ICON && ICON[id]) || '';
+const ico = id => (GRIM && HF_ICO(id)) || (window.ICON && ICON[id]) || '';
 function cellHtml(s, attrs, extra) {
   if (!s) return `<button class="cell ${extra || ''}" ${attrs}></button>`;
   const it = IT[s.id], dur = it.dur ? `<i><b style="width:${Math.max(4, s.d / it.dur * 100)}%"></b></i>` : '';
@@ -2905,7 +2906,7 @@ const SKY = (() => {
   scene.add(g);
   const tmp = new T.Color(), blue = L('#7a92a8'), nightTop = L('#070c1c'), V = new T.Vector3();
   function tick(dt, ph) {
-    const show = camP < .985 || S.drive; g.visible = show; if (!show) return;
+    const show = camP < .985 || S.drive; hfSkyTick(1 - nightW, show && !S.cave && !S.inside); g.visible = show; if (!show) return;
     g.position.copy(cam.position);
     const fogF = Math.min(1, (S.fogI || 0) + (S.rainI || 0) * .6 + (S.cloudI || 0) * .35);
     mat.uniforms.hor.value.copy(scene.fog.color);
@@ -2913,14 +2914,48 @@ const SKY = (() => {
     const sa = (ph / CYC) * 6.283 - 1.2; V.set(Math.cos(sa) * .75, Math.sin(sa) * .85 + .1, -.5).normalize();
     if (nightW > .5) V.set(-V.x, Math.max(.25, -V.y + .4), V.z).normalize();
     const day = 1 - nightW; mat.uniforms.sunD.value.copy(V); mat.uniforms.sunC.value.set(GRIM ? '#ffb46a' : '#ffe2a8'); mat.uniforms.glow.value = day * (1 - fogF);
-    sunM.position.copy(V).multiplyScalar(120); sunM.lookAt(cam.position); sunM.material.opacity = day * (1 - fogF * .9);
+    sunM.position.copy(V).multiplyScalar(120); sunM.lookAt(cam.position); sunM.material.opacity = GRIM ? 0 : day * (1 - fogF * .9);
     const mv = V.clone(); if (nightW <= .5) mv.set(-V.x, .55, -V.z).normalize(); moonM.position.copy(mv).multiplyScalar(118); moonM.lookAt(cam.position); moonM.material.opacity = Math.max(.12, nightW) * (1 - fogF * .8); shade.material.opacity = moonM.material.opacity;
     stars.material.opacity = Math.max(0, nightW - .25) * 1.3 * (1 - fogF);
     cm.color.copy(scene.fog.color).lerp(tmp.set('#ffffff'), .7 * (1 - nightW * .8)); cm.emissive.copy(cm.color); cm.opacity = .9 - nightW * .45;
-    for (const c of clouds) { const u = c.userData; c.visible = !S.cave && !S.inside; u.a += dt * u.v * .004; c.position.set(Math.cos(u.a) * u.d, u.h, Math.sin(u.a) * u.d); }
+    for (const c of clouds) { const u = c.userData; c.visible = !GRIM && !S.cave && !S.inside; u.a += dt * u.v * .004; c.position.set(Math.cos(u.a) * u.d, u.h, Math.sin(u.a) * u.d); }
   }
   return { tick };
 })();
+/*<hf>*/
+// stile crudo: grafica generata con Higgsfield (Nano Banana 3 / Seedream) — icone, scritte, erba, cielo, schermata iniziale
+const HF = 'assets/hf/';
+const HF_ICONS = new Set('carne acqua ascia piccone lancia libro medicinali ruota torcia stufato pesce katana coltello mazza asciaf chiodata machete spranga cappello giacca jeans picconef pistola fucile pompa mitra revolver cecchino pala munizioni zaino smartwatch tanica lingotto braccialetto spada legno metallo pile bacche'.split(' '));
+function HF_ICO(id) { const f = id.startsWith('libro') ? 'libro' : id === 'tanicav' ? 'tanica' : id === 'spadaf' ? 'spada' : id; return HF_ICONS.has(f) ? `<img src="${HF}icons/${f}.png" alt="" draggable="false">` : ''; }
+const HF_IVY = new Set([10, 11]);
+const hfImg = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = HF + src; });
+const hfTex = (src, rep) => { const t = new T.TextureLoader().load(HF + src); t.encoding = T.sRGBEncoding; t.anisotropy = 4; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
+if (GRIM) {
+  // scritte vere con la bomboletta e edera, nello stesso atlante 4x3 delle scritte
+  Promise.all(['g_zona', 'g_aiuto', 'g_infetti', 'g_x', 'g_freccia', 'g_teschio', 'g_zona', 'g_infetti', 'g_x', 'g_aiuto', 'v_edera', 'v_edera'].map((n, i) => hfImg((i >= 10 ? 'veg/' : 'decals/') + n + '.png'))).then(ims => {
+    if (ims.some(x => !x)) return; const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 768; const g = cv.getContext('2d'), cw = 256, chh = 256;
+    ims.forEach((im, i) => { const k = Math.min((cw - 12) / im.width, (chh - 12) / im.height), w = im.width * k, h = im.height * k, x = (i % 4) * cw + (cw - w) / 2, y = ((i / 4) | 0) * chh + (i >= 10 ? 6 : (chh - h) / 2); g.drawImage(im, x, y, w, h); });
+    const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.anisotropy = 4; TM.graffiti.map = t; TM.graffiti.alphaTest = .08; TM.graffiti.needsUpdate = true; });
+  // erba alta vera al posto dei ciuffi disegnati
+  GRASSM.map = hfTex('veg/v_erba.png'); GRASSM.alphaTest = .35; GRASSM.needsUpdate = true;
+  // titolo: illustrazione dietro il menu iniziale
+  const st = document.getElementById('start'); if (st) st.style.background = `linear-gradient(rgba(10,8,6,.35),rgba(10,8,6,.78)),url(${HF}title.jpg) center/cover`;
+}
+// cielo del tramonto: panorama sul fondo, solo di giorno e all'aperto
+const HF_SKY = GRIM ? (() => { const t = hfTex('sky_tramonto.jpg'); t.wrapS = T.MirroredRepeatWrapping; t.repeat.set(4, 1);
+  const m = new T.Mesh(new T.CylinderGeometry(132, 132, 95, 48, 1, true), new T.MeshBasicMaterial({ map: t, side: T.BackSide, fog: false, depthWrite: false, transparent: true }));
+  m.renderOrder = -9; m.frustumCulled = false; scene.add(m); return m; })() : null;
+function hfSkyTick(dayK, on) { if (!HF_SKY) return; HF_SKY.visible = on && dayK > .02; if (!HF_SKY.visible) return; HF_SKY.position.set(cam.position.x, cam.position.y + 30, cam.position.z); HF_SKY.material.opacity = Math.min(1, dayK * 1.2); HF_SKY.material.color.setScalar(.55 + .45 * dayK); }
+// crepe e sangue secco sulle strade
+const HF_DEC = GRIM ? ['d_crepe', 'd_blood'].map(n => new T.MeshLambertMaterial({ map: hfTex('decals/' + n + '.png'), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })) : null;
+const HF_DGEO = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+function hfGround(ch, ox, oz, rX, rZ, r, town) {
+  if (!HF_DEC || (!rX && !rZ)) return; const n = town ? 6 : 3;
+  for (let i = 0; i < n; i++) { const along = (r() - .5) * 30, side = (r() - .5) * 5, blood = r() < .25, m = new T.Mesh(HF_DGEO, HF_DEC[blood ? 1 : 0]);
+    const s = blood ? .9 + r() * .9 : 2.2 + r() * 2.2; m.scale.set(s, 1, s); m.rotation.y = r() * 6.28; if (rX && (!rZ || r() < .5)) m.position.set(ox + along, .025 + i * .001, oz + side); else m.position.set(ox + side, .025 + i * .001, oz + along);
+    m.renderOrder = 1; m.receiveShadow = true; ch.group.add(m); }
+}
+/*</hf>*/
 /* ================= DISEGNO ================= */
 function light(t) {
   const ph = G.t % CYC;
@@ -5665,6 +5700,6 @@ function comRender() {
 { const hb = document.getElementById('bCom'); if (hb) hb.onclick = () => openCom(); }
 /*</com>*/
 
-window.ZM = { scene, T, cam, missionPanel, objHint, CARM_, UAL, addItem, STORY, sagaTick, sagaEnd, rapimento, allies, trust, SCUOLA, LIACAR, feritoEvent, gretaTalk, allyTalk, ENDINGS, ATLAS, biomeOf, FLIPS, SPLAT, BMAP, barrNeeds, barrHouseDlg, startBarrHouse, finishBarrHouse, drawPlan, ensureWatch,  saveFollowers, openCom, comTurn, comDay, comFound, comMembers, store,  caveLevel, spawnFeast, feasts, tapWorld, favorTick, npcDie, dropBag, shelterFor, toScreen, corpses: () => corpses, killZombie, followerMenu, enterCave, exitCave, buildCave, caveAt, hero, camOcc, camInHouse, startBuild, stopBuild, furnMenu, furnTick, syncBuilds, camInHouse, TREEHID, TM, roadX, roadZ, spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
+window.ZM = { scene, T, cam, chunks, openPanel, missionPanel, objHint, CARM_, UAL, addItem, STORY, sagaTick, sagaEnd, rapimento, allies, trust, SCUOLA, LIACAR, feritoEvent, gretaTalk, allyTalk, ENDINGS, ATLAS, biomeOf, FLIPS, SPLAT, BMAP, barrNeeds, barrHouseDlg, startBarrHouse, finishBarrHouse, drawPlan, ensureWatch,  saveFollowers, openCom, comTurn, comDay, comFound, comMembers, store,  caveLevel, spawnFeast, feasts, tapWorld, favorTick, npcDie, dropBag, shelterFor, toScreen, corpses: () => corpses, killZombie, followerMenu, enterCave, exitCave, buildCave, caveAt, hero, camOcc, camInHouse, startBuild, stopBuild, furnMenu, furnTick, syncBuilds, camInHouse, TREEHID, TM, roadX, roadZ, spawnNpc, favorStart, favorObj, fav: () => FAVS, recruitMenu, mem, npcHit, nearestRoad, raidStart, raid: () => RAID, npcs: () => npcs, openDialog, stTgt: () => { const o = storyObj(); return o && (o.tgt || STORY_TGT[o.t] || (() => "none"))(); }, addBuild, onScr, litAt, HT, handL, useItem, hitFoe, babble, barrHp, blockedAt, nearWin, vaultTarget, doVault, tutObj, TUT, voicePitch,  dlgClose, dodge, freeAim, aimPick, cam, aimRay, ANM, GEO_HI, propInst, scene, PROPS, sysDlg, carMenu, liaN, SF, sleep, storyTick, RECIPES, PIECES, IT, count, take, forceHouse, save, loadMode, finishSearch, startSearch, get HI_OK() { return HI_OK; }, ROCCA, carMenu, startDrive, exitCar, learnBook, storyTick, STORY, DEPOT, ensureStoryCar, nearCar, openContainer, joinParty, followerMenu, bio, partyTick, talkMenu, poiAt, townName, worldTick, settle, ans, spawnAnimal, cookMeat, spawnFeast, spawnMigration, spawnTraveler, feasts, watchOn, markMenu, die, spawnEvent, ZT, biomeOf, attack, pickTarget, updateChunks, SPEC, gainXP, openSkills, addBuild, syncBuilds, npcs, spawnNpc, openDialog, betray, refreshHero: () => refreshHero(), tick: (dt, n) => { for (let i = 0; i < n; i++) { if (!S.paused) step(dt); light(0); animate(dt, i * dt); } }, spawnZombie, get G() { return G; }, get hero() { return hero; }, ASSETS, S, zs, builds, chunks, act, context, step, openPanel, houseAt, addItem };
 requestAnimationFrame(loop);
 }
