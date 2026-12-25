@@ -1,0 +1,18 @@
+<html><body style="margin:0;background:#888"><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+// anteprima: ?f=a.json,b.json  — ogni modello in 3 pose (ferma, corsa, attacco)
+const files = new URLSearchParams(location.search).get('f').split(','), W = 1200, H = 500;
+const R = new THREE.WebGLRenderer({antialias: true}); R.setSize(W, H); R.outputEncoding = THREE.sRGBEncoding; document.body.appendChild(R.domElement);
+const S = new THREE.Scene(); S.background = new THREE.Color('#8a8f96'); S.add(new THREE.HemisphereLight('#fff', '#555', 1.2)); const d = new THREE.DirectionalLight('#fff', 1.2); d.position.set(2, 4, 3); S.add(d);
+const poses = [null, 'p_run', 'p_attack'], times = [0, .4, .45], zp = {p_run: 'z_run', p_attack: 'z_attack'};
+const tot = files.length * 3, C = new THREE.PerspectiveCamera(30, W / H, .1, 200); C.position.set(0, 1, 1.6 + tot * 0.95); C.lookAt(0, .9, 0);
+fetch('anims.json').then(r => r.json()).then(aj => {
+  const clips = {}; for (const k in aj) clips[k] = THREE.AnimationClip.parse(aj[k]);
+  const jobs = []; files.forEach((f, fi) => poses.forEach((p, pi) => jobs.push(new Promise(r => new THREE.GLTFLoader().load(f, x => r([x.scene, f, p, fi * 3 + pi]))))));
+  Promise.all(jobs).then(ms => { ms.forEach(([m, f, p, i]) => { const b = new THREE.Box3().setFromObject(m); m.scale.setScalar(1.8 / (b.max.y - b.min.y)); m.position.x = (i - (tot - 1) / 2) * 1.1; S.add(m);
+      const cn = p && (/^z/.test(f.split('/').pop()) || /zombie/.test(f) ? zp[p] : p);
+      if (cn && clips[cn]) { const mx = new THREE.AnimationMixer(m); mx.clipAction(clips[cn]).play(); mx.update(times[poses.indexOf(p)]); } });
+    S.updateMatrixWorld(true); R.render(S, C); document.title = 'done'; });
+});
+</script></body></html>
