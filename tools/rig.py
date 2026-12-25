@@ -127,6 +127,9 @@ for c_ in np.where(szs < 0.15 * len(V))[0]:
     if len(vs) == 0: continue
     if (lab[vs] > 0).mean() > 0.5: continue
     _, nn_ = tr.query(V[vs]); acc_w[vs] = acc_w[armv[nn_]]; print('reassigned island', len(vs))
+zr = acc_w.sum(1) <= 1e-12
+if zr.any():
+    ok_ = np.where(~zr)[0]; _, nn_ = cKDTree(V[ok_]).query(V[zr]); acc_w[zr] = acc_w[ok_[nn_]]; print('filled empty weights', zr.sum())
 top = np.argsort(-acc_w, 1)[:, :4]; topw = np.take_along_axis(acc_w, top, 1); topw /= topw.sum(1, keepdims=True)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from mask import fmask
 from scipy.ndimage import uniform_filter, binary_erosion
